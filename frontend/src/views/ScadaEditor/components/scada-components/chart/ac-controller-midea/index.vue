@@ -54,7 +54,7 @@
             <!-- 电源按钮 -->
             <div
               class="acm-power-btn"
-              :class="{ on: isOn }"
+              :class="{ on: isPowerOn }"
               :style="[powerBtnStyle, powerBtnBgStyle]"
               @click="togglePower"
             >
@@ -232,6 +232,13 @@ const isOn = computed(() => {
   const v = modeDisplayVal.value
   // eslint-disable-next-line eqeqeq
   return v != config.value.modeDisplayOffValue
+})
+
+// 电源按钮状态反馈（根据开关点位判断，开机 = 值不等于关机值）
+const isPowerOn = computed(() => {
+  const v = powerVal.value
+  // eslint-disable-next-line eqeqeq
+  return v != config.value.powerOffValue
 })
 
 // 模式设定（写入用）
@@ -476,7 +483,7 @@ const powerBtnStyle = computed(() => ({
 }))
 
 const powerBtnBgStyle = computed(() => ({
-  background: isOn.value
+  background: isPowerOn.value
     ? config.value.powerButtonOnColor
     : config.value.powerButtonOffColor,
 }))
@@ -783,7 +790,7 @@ const handleApiError = (e: unknown) => {
 
 const togglePower = async () => {
   if (props.editing || writing.value) return
-  const target = isOn.value ? config.value.powerOffValue : config.value.powerOnValue
+  const target = isPowerOn.value ? config.value.powerOffValue : config.value.powerOnValue
   if (!bindings.value?.power) {
     powerVal.value = target
     return
