@@ -9,7 +9,7 @@
           popper-class="scada-select-dropdown"
         >
           <el-option
-            v-for="role in userStore.permissionMatrix?.roles || []"
+            v-for="role in filteredRoles"
             :key="role.name"
             :label="getRoleLabel(role)"
             :value="role.name"
@@ -161,6 +161,7 @@ function getRoleLabel(role: { name: string; display_name?: string }): string {
 }
 
 const {
+  filteredRoles,
   activePermissionRole,
   permissionEditData,
   isEditingPermissions,
@@ -265,8 +266,8 @@ const {
   border-right: none;
 }
 
-.matrix-table tr:last-child th,
-.matrix-table tr:last-child td {
+.matrix-table tbody tr:last-child th,
+.matrix-table tbody tr:last-child td {
   border-bottom: none;
 }
 

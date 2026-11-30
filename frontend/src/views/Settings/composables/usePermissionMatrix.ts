@@ -9,10 +9,13 @@ export function usePermissionMatrix() {
   const { t } = useI18n()
   const userStore = useUserStore()
 
+  /** 过滤掉 admin，权限编辑只允许配置 operator / viewer 等角色 */
+  const filteredRoles = computed(() =>
+    (userStore.permissionMatrix?.roles || []).filter(r => r.name !== 'admin')
+  )
+
   const activePermissionRole = ref(
-    userStore.permissionMatrix?.roles?.length
-      ? userStore.permissionMatrix.roles[0].name
-      : ''
+    filteredRoles.value.length ? filteredRoles.value[0].name : ''
   )
   const permissionEditData = ref<Record<string, Record<string, boolean>>>({})
   const isEditingPermissions = ref(false)
@@ -89,13 +92,14 @@ export function usePermissionMatrix() {
     }
   }
 
-  watch(() => userStore.permissionMatrix, (matrix) => {
-    if (matrix?.roles?.length && !activePermissionRole.value) {
-      activePermissionRole.value = matrix.roles[0].name
+  watch(filteredRoles, (roles) => {
+    if (roles.length && !activePermissionRole.value) {
+      activePermissionRole.value = roles[0].name
     }
   })
 
   return {
+    filteredRoles,
     activePermissionRole,
     permissionEditData,
     isEditingPermissions,
