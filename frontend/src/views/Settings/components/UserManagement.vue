@@ -149,14 +149,14 @@
           <el-icon :size="14"><Plus /></el-icon>
           <span>{{ $t('settings.user.add') }}</span>
         </div>
-        <div
+        <!-- <div
           v-if="activeTab === 'roles' && userStore.hasPermission('users', 'create')"
           class="action-btn add"
           @click="openCreateRoleDialog"
         >
           <el-icon :size="14"><Plus /></el-icon>
           <span>{{ $t('settings.role.add') }}</span>
-        </div>
+        </div> -->
       </div>
     </div>
 
