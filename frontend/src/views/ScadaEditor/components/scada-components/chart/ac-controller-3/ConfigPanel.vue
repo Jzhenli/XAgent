@@ -1303,14 +1303,36 @@
           </div>
         </div>
       </el-collapse-item>
+
+      <!-- ⑦ 权限控制 -->
+      <el-collapse-item :name="'permissions'">
+        <template #title>
+          <span class="collapse-title">
+            {{ t("componentConfig.permissionSection") }}
+          </span>
+        </template>
+
+        <div class="form-group">
+          <label>{{ t("componentConfig.powerWriteRole") }}</label>
+          <el-checkbox-group
+            style="display: flex; flex-wrap: nowrap; gap: 16px;"
+            :model-value="resolvePowerWriteRoles()"
+            @update:model-value="handlePermissionChange($event as string[])"
+          >
+            <el-checkbox value="admin" disabled>Admin</el-checkbox>
+            <el-checkbox value="operator">Operator</el-checkbox>
+          </el-checkbox-group>
+        </div>
+      </el-collapse-item>
     </el-collapse>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, ref, onMounted } from "vue";
 import { useI18n } from "vue-i18n";
 import { usePointStore } from "@/stores/points";
+import { useUserStore } from "@/stores/users";
 import { useScadaConfig } from "../../../../hooks/useScadaEditor";
 import type {
   ScadaComponent,
@@ -1321,6 +1343,7 @@ import type {
 
 const { t } = useI18n();
 const pointStore = usePointStore();
+const userStore = useUserStore();
 
 const props = defineProps<{
   component: ScadaComponent;
@@ -1422,6 +1445,29 @@ const parseAndUpdate = (key: string, e: Event) => {
 // 颜色更新
 const handleColorChange = (field: string, val: string | null) => {
   updateConfig(field as any, val || "");
+};
+
+// 确保角色列表已加载
+onMounted(() => {
+  if (userStore.roles.length === 0) {
+    userStore.fetchRoles().catch(() => {});
+  }
+});
+
+// 兼容新旧权限字段，统一返回可写角色数组
+const resolvePowerWriteRoles = (): string[] => {
+  const perms = config.value.permissions;
+  if (perms?.powerWriteRoles) return perms.powerWriteRoles;
+  // 兼容旧字段：powerWriteRole 非空 → 转为数组；空 → 默认全选
+  if (perms?.powerWriteRole) return ['admin', perms.powerWriteRole];
+  return ['admin', 'operator'];
+};
+
+const handlePermissionChange = (roles: string[]) => {
+  // 强制确保 admin 永远在数组中（UI 层 disabled 只是视觉保证，逻辑层再兜底一次）
+  const safe = roles.includes('admin') ? roles : ['admin', ...roles];
+  const current = config.value.permissions ?? {};
+  updateConfig('permissions', { ...current, powerWriteRoles: safe });
 };
 </script>
 
@@ -1619,5 +1665,10 @@ const handleColorChange = (field: string, val: string | null) => {
   margin: 0 0 8px;
   padding-top: 4px;
   border-top: 1px dashed rgba(0, 0, 0, 0.1);
+}
+
+/* 禁用复选框文字颜色与正常项保持一致 */
+.form-group :deep(.el-checkbox.is-disabled .el-checkbox__label) {
+  color: var(--el-text-color-regular);
 }
 </style>

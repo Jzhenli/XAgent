@@ -2086,7 +2086,10 @@
     "xPosition": "X Position (px)",
     "yPosition": "Y Position (px)",
     "text": "Text",
-    "label": "Label"
+    "label": "Label",
+    "permissionSection": "Permission Control",
+    "powerWriteRole": "Power Switch Write Control",
+    "allRolesCanWrite": "All roles can write"
   },
   "scadaComponentCategories": {
     "gauge": "Gauges",

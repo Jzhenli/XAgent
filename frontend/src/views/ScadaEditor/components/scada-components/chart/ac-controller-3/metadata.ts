@@ -121,6 +121,11 @@ const defaultConfig: AcController3ComponentConfig = {
   fanHighVisible: true,
   fanHighLabel: 'componentConfig.acFanSpeedHigh',
   fanHighValue: 3,
+
+  // 权限控制（旧字段 powerWriteRole 已弃用，兼容读取）
+  permissions: {
+    powerWriteRoles: ['admin', 'operator'],
+  },
 }
 
 export const acController3Meta: ScadaComponentMeta = {

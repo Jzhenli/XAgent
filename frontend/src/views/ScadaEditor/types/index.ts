@@ -1014,6 +1014,14 @@ export interface AcController3ComponentConfig extends BaseComponentConfig {
   fanHighLabel: string
   fanHighValue: number | string
 
+  // ── 权限控制（预留扩展结构，目前仅 power）──
+  permissions?: {
+    /** 电源开关可写角色数组（角色 name 列表，admin 永远在列表中；默认 ['admin','operator']） */
+    powerWriteRoles?: string[]
+    /** @deprecated 已弃用，请使用 powerWriteRoles，保留用于向后兼容 */
+    powerWriteRole?: string
+  }
+
   // [ac3-type-refresh] ensure IDE picks up latest fields
 }
 

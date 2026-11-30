@@ -2086,7 +2086,10 @@
     "xPosition": "水平位置 (px)",
     "yPosition": "垂直位置 (px)",
     "text": "文本",
-    "label": "标签"
+    "label": "标签",
+    "permissionSection": "权限控制",
+    "powerWriteRole": "电源开关可写控制",
+    "allRolesCanWrite": "所有角色可写"
   },
   "scadaComponentCategories": {
     "gauge": "仪表",

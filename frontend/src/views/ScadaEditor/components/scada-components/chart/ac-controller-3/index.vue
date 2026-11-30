@@ -49,7 +49,7 @@
             <!-- 电源按钮 -->
             <div
               class="ac3-power-btn"
-              :class="{ on: isOn }"
+              :class="{ on: isOn, disabled: !canWritePower }"
               :style="[powerBtnStyle, powerBtnBgStyle]"
               @click="togglePower"
             >
@@ -138,6 +138,7 @@ import type { ScadaComponent, AcController3ComponentConfig, PointBinding } from 
 import { useScadaBinding } from '@/views/ScadaEditor/hooks'
 import { useScadaConfig } from '@/views/ScadaEditor/hooks/useScadaEditor'
 import { ScadaPointReaderKey, type ScadaPointReader } from '@/utils/scadaPointReader'
+import { useUserStore } from '@/stores/users'
 import { inject } from 'vue'
 import { Icon } from '@/icon/index'
 
@@ -153,9 +154,29 @@ const resolve = (v: string | undefined) =>
   (v?.startsWith('componentConfig.') || v?.startsWith('scadaComponents.')) ? t(v) : v
 
 const injectedReader = inject(ScadaPointReaderKey, null) as ScadaPointReader | null
+const userStore = useUserStore()
 
 const config = computed(() => props.component.config as AcController3ComponentConfig)
 const bindings = computed(() => config.value.bindings)
+
+// ── 权限控制：电源开关可写角色校验 ──
+const resolvePowerWriteRoles = (cfg: AcController3ComponentConfig): string[] => {
+  const perms = cfg.permissions;
+  if (perms?.powerWriteRoles) return perms.powerWriteRoles;
+  // 兼容旧字段
+  if (perms?.powerWriteRole) return ['admin', perms.powerWriteRole];
+  return ['admin', 'operator'];
+};
+
+const canWritePower = computed(() => {
+  if (props.editing) return true;
+  const currentRole = userStore.currentUser?.role_name;
+  if (!currentRole) return false;
+  const roles = resolvePowerWriteRoles(config.value);
+  // admin 永远可写；或在权限数组中包含当前角色
+  if (currentRole === 'admin') return true;
+  return roles.includes(currentRole);
+});
 
 // 编辑模式下通过配置开关实时控制弹框显隐
 const { updateConfig } = useScadaConfig(
@@ -579,6 +600,10 @@ const handleApiError = (e: unknown) => {
 // 电源开关
 const togglePower = async () => {
   if (props.editing || writing.value) return
+  if (!canWritePower.value) {
+    ElMessage.warning(t('scadaComponents.noPermissionToOperate') || '当前角色无操作权限')
+    return
+  }
   const target = isOn.value ? 0 : 1
   if (!bindings.value?.power) {
     powerVal.value = target
@@ -813,6 +838,12 @@ const handleWriteFan = async (f: FanItem) => {
 .ac3-power-btn.on {
   background: rgba(255, 255, 255, 0.3);
   box-shadow: 0 0 12px rgba(255, 255, 255, 0.4);
+}
+
+.ac3-power-btn.disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  pointer-events: none;
 }
 
 /* 中部内容：absolute 居中 */
