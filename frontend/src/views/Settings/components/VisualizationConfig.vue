@@ -50,6 +50,16 @@
             {{ $t("settings.visualization.auto_jump_preview_hint") }}
           </span>
         </el-form-item>
+        <el-form-item :label="$t('settings.visualization.alert_polling_enabled')">
+          <el-switch
+            v-model="systemStore.visualizationConfig.alertPollingEnabled"
+            active-text=""
+            inactive-text=""
+          />
+          <span class="config-unit">
+            {{ $t("settings.visualization.alert_polling_enabled_hint") }}
+          </span>
+        </el-form-item>
         <el-form-item :label="$t('settings.visualization.last_preview_url')">
           <el-input
             v-model="systemStore.visualizationConfig.lastPreviewUrl"

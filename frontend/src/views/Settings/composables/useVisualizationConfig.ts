@@ -7,6 +7,7 @@ import { settingsApi } from '@/api/settings'
 const SETTINGS_KEY = 'visualization.polling_interval'
 const AUTO_JUMP_PREVIEW_KEY = 'visualization.auto_jump_preview'
 const LAST_PREVIEW_URL_KEY = 'visualization.last_preview_url'
+const ALERT_POLLING_ENABLED_KEY = 'visualization.alert_polling_enabled'
 const DEFAULT_POLLING_INTERVAL = 3000
 
 export function useVisualizationConfig() {
@@ -14,30 +15,31 @@ export function useVisualizationConfig() {
   const systemStore = useSystemStore()
   const configLoading = ref(false)
 
-  /** 从后端加载可视化配置，读不到则使用默认值 */
+  /** 从后端批量加载可视化配置，读不到则使用默认值 */
   async function loadVisualizationConfig() {
     try {
-      const value = await settingsApi.get<number>(SETTINGS_KEY)
-      if (value !== null && typeof value === 'number') {
-        systemStore.visualizationConfig.pollingInterval = value
-      } else {
-        systemStore.visualizationConfig.pollingInterval = DEFAULT_POLLING_INTERVAL
-      }
+      const { settings } = await settingsApi.list()
 
-      const autoJumpValue = await settingsApi.get<boolean>(AUTO_JUMP_PREVIEW_KEY)
-      if (autoJumpValue !== null && typeof autoJumpValue === 'boolean') {
-        systemStore.visualizationConfig.autoJumpPreview = autoJumpValue
-      } else {
-        systemStore.visualizationConfig.autoJumpPreview = false
-      }
+      const value = settings[SETTINGS_KEY]
+      systemStore.visualizationConfig.pollingInterval =
+        value !== null && typeof value === 'number' ? value : DEFAULT_POLLING_INTERVAL
 
-      const savedUrl = await settingsApi.get<string>(LAST_PREVIEW_URL_KEY)
+      const autoJumpValue = settings[AUTO_JUMP_PREVIEW_KEY]
+      systemStore.visualizationConfig.autoJumpPreview =
+        autoJumpValue !== null && typeof autoJumpValue === 'boolean' ? autoJumpValue : false
+
+      const savedUrl = settings[LAST_PREVIEW_URL_KEY]
       systemStore.visualizationConfig.lastPreviewUrl = savedUrl ?? ''
+
+      const alertPollingValue = settings[ALERT_POLLING_ENABLED_KEY]
+      systemStore.visualizationConfig.alertPollingEnabled =
+        alertPollingValue !== null && typeof alertPollingValue === 'boolean' ? alertPollingValue : false
     } catch (err) {
       console.warn('Failed to load visualization config from backend:', err)
       systemStore.visualizationConfig.pollingInterval = DEFAULT_POLLING_INTERVAL
       systemStore.visualizationConfig.autoJumpPreview = false
       systemStore.visualizationConfig.lastPreviewUrl = ''
+      systemStore.visualizationConfig.alertPollingEnabled = false
     }
   }
 
@@ -49,6 +51,7 @@ export function useVisualizationConfig() {
         settingsApi.set(SETTINGS_KEY, systemStore.visualizationConfig.pollingInterval),
         settingsApi.set(AUTO_JUMP_PREVIEW_KEY, systemStore.visualizationConfig.autoJumpPreview),
         settingsApi.set(LAST_PREVIEW_URL_KEY, systemStore.visualizationConfig.lastPreviewUrl),
+        settingsApi.set(ALERT_POLLING_ENABLED_KEY, systemStore.visualizationConfig.alertPollingEnabled),
       ])
       ElMessage.success(t('settings.config_saved'))
     } catch (err) {

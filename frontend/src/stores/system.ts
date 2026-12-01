@@ -27,6 +27,7 @@ export interface VisualizationConfig {
   pollingInterval: number
   autoJumpPreview: boolean
   lastPreviewUrl: string
+  alertPollingEnabled: boolean
 }
 
 export const useSystemStore = defineStore('system', () => {
@@ -53,7 +54,8 @@ export const useSystemStore = defineStore('system', () => {
   const visualizationConfig = ref<VisualizationConfig>({
     pollingInterval: 3000,
     autoJumpPreview: false,
-    lastPreviewUrl: ''
+    lastPreviewUrl: '',
+    alertPollingEnabled: false
   })
 
   const loading = ref(false)

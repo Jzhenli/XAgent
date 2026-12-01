@@ -232,6 +232,8 @@ import {
 } from "@element-plus/icons-vue";
 import { useAlertStore } from "@/stores/alerts";
 import { useUserStore } from "@/stores/users";
+import { useSystemStore } from "@/stores/system";
+import { useVisualizationConfig } from "@/views/Settings/composables/useVisualizationConfig";
 import { useResponsive } from "@/utils/useResponsive";
 import { useDesktopNotification } from "@/views/Alarms/hooks/useDesktopNotification";
 import ThemeSwitcher from "@/components/ThemeSwitcher.vue";
@@ -280,7 +282,23 @@ const route = useRoute();
 const router = useRouter();
 const alertStore = useAlertStore();
 const userStore = useUserStore();
+const systemStore = useSystemStore();
+const { loadVisualizationConfig } = useVisualizationConfig();
 const { isTablet, isMobile, width, height } = useResponsive();
+
+// ==================== 告警轮询开关：保存后立刻生效 ====================
+watch(
+  () => systemStore.visualizationConfig.alertPollingEnabled,
+  (enabled) => {
+    if (enabled) {
+      if (!alertStore.pollingActive) {
+        alertStore.startPolling(5000);
+      }
+    } else {
+      alertStore.stopPolling();
+    }
+  },
+);
 
 // ==================== 桌面通知 ====================
 const desktopNotification = useDesktopNotification();
@@ -482,9 +500,12 @@ onMounted(async () => {
   // 从后端异步加载版本信息
   fetchVersionInfo();
 
-  // 初始化告警数据并启动轮询
+  // 加载可视化配置（含告警轮询开关），再决定是否启动告警轮询
+  await loadVisualizationConfig();
   await alertStore.fetchChannels();
-  alertStore.startPolling(5000);
+  if (systemStore.visualizationConfig.alertPollingEnabled) {
+    alertStore.startPolling(5000);
+  }
 
   // 标签页隐藏时暂停轮询, 恢复时重启
   document.addEventListener("visibilitychange", handleVisibilityChange);
@@ -493,7 +514,7 @@ onMounted(async () => {
 function handleVisibilityChange() {
   if (document.hidden) {
     alertStore.stopPolling();
-  } else {
+  } else if (systemStore.visualizationConfig.alertPollingEnabled) {
     alertStore.startPolling(5000);
   }
 }
