@@ -917,7 +917,8 @@
       "auto_jump_preview_hint": "重启设备后打开软件，直接进入预览页面",
       "alert_polling_enabled": "开启告警轮询",
       "alert_polling_enabled_hint": "周期性获取最新告警记录",
-      "last_preview_url": "上次预览地址"
+      "last_preview_url": "上次预览地址",
+      "write_value_priority": "点位写值优先级"
     },
     "config_saved": "可视化配置已保存",
     "config_load_failed": "配置加载失败",

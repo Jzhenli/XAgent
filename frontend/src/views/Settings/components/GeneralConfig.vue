@@ -151,6 +151,15 @@
             {{ $t("settings.visualization.alert_polling_enabled_hint") }}
           </span>
         </el-form-item>
+        <el-form-item :label="$t('settings.visualization.write_value_priority')">
+          <el-input-number
+            v-model="draft.writeValuePriority"
+            class="plain-input-number"
+            :min="1"
+            :max="16"
+            :step="1"
+          />
+        </el-form-item>
       </el-form>
     </div>
   </div>

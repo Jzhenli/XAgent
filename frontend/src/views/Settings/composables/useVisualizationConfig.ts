@@ -8,13 +8,16 @@ const SETTINGS_KEY = 'visualization.polling_interval'
 const AUTO_JUMP_PREVIEW_KEY = 'visualization.auto_jump_preview'
 const LAST_PREVIEW_URL_KEY = 'visualization.last_preview_url'
 const ALERT_POLLING_ENABLED_KEY = 'visualization.alert_polling_enabled'
+const WRITE_VALUE_PRIORITY_KEY = 'visualization.write_value_priority'
 const DEFAULT_POLLING_INTERVAL = 3000
+const DEFAULT_WRITE_VALUE_PRIORITY = 16
 
 const createDefaultDraft = (): VisualizationConfig => ({
   pollingInterval: DEFAULT_POLLING_INTERVAL,
   autoJumpPreview: false,
   lastPreviewUrl: '',
   alertPollingEnabled: false,
+  writeValuePriority: DEFAULT_WRITE_VALUE_PRIORITY,
 })
 
 export function useVisualizationConfig() {
@@ -49,12 +52,17 @@ export function useVisualizationConfig() {
       const alertPollingValue = settings[ALERT_POLLING_ENABLED_KEY]
       systemStore.visualizationConfig.alertPollingEnabled =
         alertPollingValue !== null && typeof alertPollingValue === 'boolean' ? alertPollingValue : false
+
+      const priorityValue = settings[WRITE_VALUE_PRIORITY_KEY]
+      systemStore.visualizationConfig.writeValuePriority =
+        priorityValue !== null && typeof priorityValue === 'number' ? priorityValue : DEFAULT_WRITE_VALUE_PRIORITY
     } catch (err) {
       console.warn('Failed to load visualization config from backend:', err)
       systemStore.visualizationConfig.pollingInterval = DEFAULT_POLLING_INTERVAL
       systemStore.visualizationConfig.autoJumpPreview = false
       systemStore.visualizationConfig.lastPreviewUrl = ''
       systemStore.visualizationConfig.alertPollingEnabled = false
+      systemStore.visualizationConfig.writeValuePriority = DEFAULT_WRITE_VALUE_PRIORITY
     } finally {
       // 无论成功失败都把 store 当前值同步到草稿，保证表单有可回显的数据
       syncDraftFromStore()
@@ -78,6 +86,8 @@ export function useVisualizationConfig() {
         changedEntries.push([LAST_PREVIEW_URL_KEY, d.lastPreviewUrl])
       if (d.alertPollingEnabled !== s.alertPollingEnabled)
         changedEntries.push([ALERT_POLLING_ENABLED_KEY, d.alertPollingEnabled])
+      if (d.writeValuePriority !== s.writeValuePriority)
+        changedEntries.push([WRITE_VALUE_PRIORITY_KEY, d.writeValuePriority])
 
       // 2. 全部没变化 → 直接返回，不发请求也不弹 toast
       if (changedEntries.length === 0) return

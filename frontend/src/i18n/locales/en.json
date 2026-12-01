@@ -916,7 +916,8 @@
       "auto_jump_preview_hint": "After restarting the device and opening the app, go directly to the preview page",
       "alert_polling_enabled": "Enable Alert Polling",
       "alert_polling_enabled_hint": "Periodically fetch latest alerts",
-      "last_preview_url": "Last Preview URL"
+      "last_preview_url": "Last Preview URL",
+      "write_value_priority": "Write Priority"
     },
     "config_saved": "Visualization config saved",
     "config_load_failed": "Config Load Failed",

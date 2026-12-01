@@ -916,7 +916,8 @@
       "auto_jump_preview_hint": "重啟設備後打開軟體，直接進入預覽頁面",
       "alert_polling_enabled": "開啟告警輪詢",
       "alert_polling_enabled_hint": "週期性取得最新告警記錄",
-      "last_preview_url": "上次預覽地址"
+      "last_preview_url": "上次預覽地址",
+      "write_value_priority": "點位寫值優先級"
     },
     "config_saved": "可視化配置已儲存",
     "config_load_failed": "設定載入失敗",
