@@ -276,7 +276,7 @@
         </div>
 
         <!-- 操作区：启用开关 + 更多操作下拉 -->
-        <div class="device-item-actions" @click.stop>
+        <div v-if="canUpdate || canDelete" class="device-item-actions" @click.stop>
           <el-switch
             v-if="canUpdate"
             :model-value="device.enabled"
@@ -284,6 +284,7 @@
             @change="emit('toggle', device.asset)"
           />
           <el-dropdown
+            v-if="canUpdate || canDelete"
             trigger="click"
             popper-class="device-dropdown-popper"
             :teleported="false"
