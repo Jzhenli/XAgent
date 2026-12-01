@@ -19,7 +19,7 @@
           <div
             v-if="
               !isEditingPermissions &&
-              userStore.hasPermission('users', 'update')
+              currentUserRole === 'admin'
             "
             class="action-btn btn-primary"
             @click="startEditPermissions"
@@ -138,6 +138,7 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import { Edit, Check, Close } from "@element-plus/icons-vue";
 import { useUserStore } from "@/stores/users";
@@ -145,6 +146,8 @@ import { usePermissionMatrix } from "../composables/usePermissionMatrix";
 
 const { t, te } = useI18n();
 const userStore = useUserStore();
+
+const currentUserRole = computed(() => userStore.currentUser?.role_name ?? "");
 
 /**
  * 获取角色的本地化显示名称：若为内置角色且 display_name 未被用户修改，则翻译；

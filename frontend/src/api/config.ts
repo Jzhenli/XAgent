@@ -99,7 +99,7 @@ export const configApi = {
    */
   getDownloadUrl(filename: string): string {
     // 获取API基础URL
-    const baseURL = api.defaults.baseURL || ''
+    const baseURL = (api.defaults.baseURL || '').replace(/\/$/, '')
     // 获取token
     const token = this.getToken()
     // 返回带token的下载URL

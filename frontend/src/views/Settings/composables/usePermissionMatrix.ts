@@ -42,12 +42,16 @@ export function usePermissionMatrix() {
 
   /**
    * 锁定矩阵：这些 (resource, action) 组合在编辑模式下不允许修改。
-   * 当前 dashboard 只有 view 有权限场景，create/update/delete 为占位，禁用编辑。
+   * dashboard 只有 view 有权限场景，create/update/delete 为占位；
+   * logs 是纯只读模块，create/update/delete 为占位；
+   * alerts 由规则自动产生，不允许角色直接创建；
+   * settings 是单体，不允许创建/删除类型的动作。
    */
   const LOCKED_CELLS: Record<string, Set<string>> = {
     dashboard: new Set(['create', 'update', 'delete']),
     alerts: new Set(['create']),
     settings: new Set(['create', 'delete']),
+    logs: new Set(['create', 'update', 'delete']),
   }
 
   function isCellLocked(resource: string, action: string): boolean {

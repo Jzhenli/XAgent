@@ -57,6 +57,8 @@ interface MenuItem {
   i18nKey: string;
   /** 查看所需权限，无则默认可见 */
   permission?: { resource: string; action: string };
+  /** 若存在，仅当前用户角色名等于该值时可见 */
+  roleName?: string;
 }
 
 const props = defineProps<{
@@ -102,13 +104,14 @@ const menuItems: MenuItem[] = [
     key: "permissions",
     icon: "lock",
     i18nKey: "settings.menu.permissions",
-    permission: { resource: "users", action: "view" },
+    roleName: "admin",
   },
 ];
 
 /** 根据当前用户权限过滤后的可见菜单项 */
 const visibleMenuItems = computed(() =>
   menuItems.filter((item) => {
+    if (item.roleName && userStore.currentUser?.role_name !== item.roleName) return false;
     if (!item.permission) return true;
     return userStore.hasPermission(
       item.permission.resource,

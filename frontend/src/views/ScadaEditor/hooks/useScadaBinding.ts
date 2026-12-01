@@ -7,6 +7,7 @@ import { ScadaPointReaderKey, type ScadaPointReader, type ScadaPointValue } from
 import { usePolling } from '@/hooks/usePolling'
 import type { PointDisplay } from '@/stores/points'
 import type { ScadaComponent } from '../types'
+import { useUserStore } from '@/stores/users'
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // 点位绑定
@@ -69,6 +70,7 @@ export function useScadaBinding(
   const { transform } = options
   const { t } = useI18n()
   const pointStore = usePointStore()
+  const userStore = useUserStore()
   const injectedReader = inject(ScadaPointReaderKey, null)
   const scada = useScadaEditor()
 
@@ -159,6 +161,10 @@ export function useScadaBinding(
   const writeValue = async (value: any): Promise<{ success: boolean; message: string }> => {
     if (scada.isEditing.value) {
       return { success: false, message: t('scadaBinding.noBoundPoint') }
+    }
+
+    if (!userStore.hasPermission('control', 'update')) {
+      return { success: false, message: t('common.noPermission') }
     }
 
     if (!binding.value || !boundPoint.value) {

@@ -27,8 +27,10 @@ import DataHandleManager from './DataHandleManager'
 import WriteValueModal from './modal/WriteValueModal.vue'
 import ConfigModal from './modal/ConfigModal.vue'
 import { useScadaPointReader, ScadaPointReaderKey } from '@/utils/scadaPointReader'
+import { useUserStore } from '@/stores/users'
 
 const { t } = useI18n()
+const userStore = useUserStore()
 
 const props = defineProps<{
   project?: any
@@ -74,6 +76,10 @@ const parsedGraphics = computed(() => {
 
 const itemclick = (params: any) => {
   if (params.action === 'setValue') {
+    if (!userStore.hasPermission('control', 'update')) {
+      ElMessage.warning(t('common.noPermission'))
+      return
+    }
     clickParam.value = params
     isShowModal.value = true
   } else if (params.action === 'configPopup') {

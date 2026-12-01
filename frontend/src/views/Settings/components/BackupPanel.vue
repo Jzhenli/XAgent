@@ -6,6 +6,7 @@
       <div class="settings-header-actions">
         <!-- 创建备份 -->
         <div
+          v-if="userStore.hasPermission('backup', 'create')"
           class="action-btn accent"
           :class="{ loading: exportLoading }"
           @click="handleCreateClick"
@@ -17,6 +18,7 @@
 
         <!-- 导入备份 -->
         <el-upload
+          v-if="userStore.hasPermission('backup', 'update')"
           :show-file-list="false"
           accept=".zip"
           :auto-upload="false"
@@ -78,13 +80,13 @@
 
       <el-table-column :label="$t('settings.actions_label')" width="200" align="center">
         <template #default="{ row }">
-          <el-button type="primary" link size="small" @click="restoreBackup(row)">
+          <el-button v-if="userStore.hasPermission('backup', 'update')" type="primary" link size="small" @click="restoreBackup(row)">
             {{ $t('settings.backup.restore') }}
           </el-button>
           <el-button type="default" link size="small" @click="downloadBackup(row)">
             {{ $t('settings.backup.download') }}
           </el-button>
-          <el-button type="danger" link size="small" @click="deleteBackup(row)">
+          <el-button v-if="userStore.hasPermission('backup', 'delete')" type="danger" link size="small" @click="deleteBackup(row)">
             {{ $t('common.delete') }}
           </el-button>
         </template>
@@ -92,7 +94,7 @@
 
       <template #empty>
         <el-empty :description="$t('settings.backup.no_backup')">
-          <el-button type="primary" size="small" @click="createBackup">
+          <el-button v-if="userStore.hasPermission('backup', 'create')" type="primary" size="small" @click="createBackup">
             {{ $t('settings.backup.create_now') }}
           </el-button>
         </el-empty>
@@ -108,8 +110,10 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import type { UploadFile } from 'element-plus'
 import { Refresh, Upload, Download, Document } from '@element-plus/icons-vue'
 import { configApi, type ConfigBackup } from '@/api/config'
+import { useUserStore } from '@/stores/users'
 
 const { t } = useI18n()
+const userStore = useUserStore()
 
 /** 通用错误提取工具 */
 type ErrorLike = { response?: { data?: { detail?: string } }; message?: string }
