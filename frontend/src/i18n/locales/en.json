@@ -918,7 +918,7 @@
       "alert_polling_enabled_hint": "Periodically fetch latest alerts",
       "last_preview_url": "Last Preview URL"
     },
-    "config_saved": "Config Saved",
+    "config_saved": "Visualization config saved",
     "config_load_failed": "Config Load Failed",
     "config_save_failed": "Config Save Failed",
     "operation_failed": "Operation Failed",

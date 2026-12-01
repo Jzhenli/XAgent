@@ -10,8 +10,6 @@
         @save="handleSave"
       />
 
-      <VisualizationConfig v-if="activeMenu === 'visualization'" />
-      
       <LogViewer v-if="activeMenu === 'logs'" />
 
       <BackupPanel v-if="activeMenu === 'backup'" />
@@ -38,7 +36,7 @@ import LogViewer from "./components/LogViewer.vue";
 import BackupPanel from "./components/BackupPanel.vue";
 import UserManagement from "./components/UserManagement.vue";
 import PermissionMatrix from "./components/PermissionMatrix.vue";
-import VisualizationConfig from "./components/VisualizationConfig.vue";
+import { useVisualizationConfig } from "./composables/useVisualizationConfig";
 
 const { t } = useI18n();
 
@@ -54,7 +52,7 @@ const useCompactLayout = computed(() => {
   return false;
 });
 
-const VALID_MENUS = ["general", "logs", "backup", "users", "permissions", "visualization"] as const;
+const VALID_MENUS = ["general", "logs", "backup", "users", "permissions"] as const;
 type SettingsMenu = typeof VALID_MENUS[number];
 
 const initialMenu: SettingsMenu =
@@ -69,6 +67,8 @@ const userStore = useUserStore();
 const { systemConfig, configLoading, loadSystemConfig, handleSave } =
   useGeneralConfig();
 
+const { loadVisualizationConfig } = useVisualizationConfig();
+
 onMounted(async () => {
   userStore.restoreSession();
   await Promise.all([
@@ -76,6 +76,7 @@ onMounted(async () => {
     userStore.fetchRoles(),
     userStore.fetchPermissionMatrix(),
     loadSystemConfig(),
+    loadVisualizationConfig(),
   ]);
 });
 </script>

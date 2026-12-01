@@ -78,11 +78,6 @@ const userStore = useUserStore();
 const menuItems: MenuItem[] = [
   { key: "general", icon: "setting", i18nKey: "settings.menu.general" },
   {
-    key: "visualization",
-    icon: "dashboard",
-    i18nKey: "settings.menu.visualization",
-  },
-  {
     key: "users",
     icon: "users",
     i18nKey: "settings.menu.users",

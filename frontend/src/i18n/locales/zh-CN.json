@@ -919,7 +919,7 @@
       "alert_polling_enabled_hint": "周期性获取最新告警记录",
       "last_preview_url": "上次预览地址"
     },
-    "config_saved": "配置已保存",
+    "config_saved": "可视化配置已保存",
     "config_load_failed": "配置加载失败",
     "config_save_failed": "配置保存失败",
     "operation_failed": "操作失败",

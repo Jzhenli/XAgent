@@ -94,12 +94,72 @@
         </el-form-item>
       </el-form>
     </div>
+
+    <!-- 可视化配置 -->
+    <div class="config-group">
+      <div class="config-group-title viz-group-header">
+        <span>{{ $t("settings.menu.visualization") }}</span>
+        <div v-if="canUpdate" class="viz-save-row">
+          <div
+            class="action-btn download"
+            :class="{ loading: vizLoading }"
+            @click="handleSaveVisualization"
+          >
+            <span v-if="vizLoading" class="btn-spinner"></span>
+            {{ $t("settings.general.save_config") }}
+          </div>
+        </div>
+      </div>
+      <el-form
+        label-width="140px"
+        label-position="left"
+        class="settings-form"
+        v-loading="vizLoading"
+      >
+        <el-form-item :label="$t('settings.visualization.polling_interval')">
+          <el-input-number
+            v-model="draft.pollingInterval"
+            class="plain-input-number"
+            :min="1000"
+            :max="30000"
+            :step="500"
+          />
+          <span class="config-unit">
+            {{ $t("settings.visualization.milliseconds") }}
+          </span>
+        </el-form-item>
+        <el-form-item :label="$t('settings.visualization.auto_jump_preview')">
+          <el-switch
+            v-model="draft.autoJumpPreview"
+          />
+          <span class="config-unit">
+            {{ $t("settings.visualization.auto_jump_preview_hint") }}
+          </span>
+        </el-form-item>
+        <el-form-item :label="$t('settings.visualization.last_preview_url')">
+          <el-input
+            v-model="draft.lastPreviewUrl"
+            placeholder="/scada/vant"
+            class="plain-input"
+          />
+        </el-form-item>
+        <el-form-item :label="$t('settings.visualization.alert_polling_enabled')">
+          <el-switch
+            v-model="draft.alertPollingEnabled"
+          />
+          <span class="config-unit">
+            {{ $t("settings.visualization.alert_polling_enabled_hint") }}
+          </span>
+        </el-form-item>
+      </el-form>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted } from 'vue'
 import { useUserStore } from '@/stores/users'
+import { useVisualizationConfig } from '../composables/useVisualizationConfig'
 
 const userStore = useUserStore()
 const canUpdate = computed(() => userStore.hasPermission('settings', 'update'))
@@ -152,6 +212,14 @@ const emit = defineEmits<{
   /** 保存配置事件 */
   (e: "save"): void;
 }>();
+
+/** 可视化配置 composable（独立保存） */
+const { draft, configLoading: vizLoading, handleSaveVisualization, loadVisualizationConfig } =
+  useVisualizationConfig();
+
+onMounted(() => {
+  loadVisualizationConfig();
+});
 
 /** 可选日志级别列表 */
 const logLevels = ["DEBUG", "INFO", "WARNING", "ERROR"] as const;
@@ -379,6 +447,31 @@ const storageFields: NumberField<keyof StorageConfig>[] = [
   border-right-color: transparent;
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
+}
+
+.viz-group-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.viz-save-row {
+  margin-top: 0;
+}
+
+:deep(.el-input.plain-input) {
+  max-width: 320px;
+}
+
+:deep(.el-input.plain-input .el-input__wrapper) {
+  box-shadow: none !important;
+  border: 1px solid var(--border-base, #dcdfe6) !important;
+  border-radius: 4px !important;
+  background: var(--bg-card, #fff) !important;
+}
+
+:deep(.el-input.plain-input .el-input__wrapper.is-focus) {
+  border-color: var(--color-primary, #409eff) !important;
 }
 </style>
 
