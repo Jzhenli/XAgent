@@ -61,20 +61,32 @@ export function useVisualizationConfig() {
     }
   }
 
-  /** 保存可视化配置到后端：先把草稿写入 store，再提交后端 */
+  /** 保存可视化配置到后端：只提交被修改的字段 */
   async function handleSaveVisualization() {
     configLoading.value = true
     try {
-      // 1. 草稿 → 全局 store（此时才对其他监听者生效）
-      Object.assign(systemStore.visualizationConfig, draft.value)
+      // 1. 对比 draft 与 store，收集需要提交的字段
+      const changedEntries: Array<[key: string, value: any]> = []
+      const d = draft.value
+      const s = systemStore.visualizationConfig
 
-      // 2. 持久化到后端
-      await Promise.all([
-        settingsApi.set(SETTINGS_KEY, draft.value.pollingInterval),
-        settingsApi.set(AUTO_JUMP_PREVIEW_KEY, draft.value.autoJumpPreview),
-        settingsApi.set(LAST_PREVIEW_URL_KEY, draft.value.lastPreviewUrl),
-        settingsApi.set(ALERT_POLLING_ENABLED_KEY, draft.value.alertPollingEnabled),
-      ])
+      if (d.pollingInterval !== s.pollingInterval)
+        changedEntries.push([SETTINGS_KEY, d.pollingInterval])
+      if (d.autoJumpPreview !== s.autoJumpPreview)
+        changedEntries.push([AUTO_JUMP_PREVIEW_KEY, d.autoJumpPreview])
+      if (d.lastPreviewUrl !== s.lastPreviewUrl)
+        changedEntries.push([LAST_PREVIEW_URL_KEY, d.lastPreviewUrl])
+      if (d.alertPollingEnabled !== s.alertPollingEnabled)
+        changedEntries.push([ALERT_POLLING_ENABLED_KEY, d.alertPollingEnabled])
+
+      // 2. 全部没变化 → 直接返回，不发请求也不弹 toast
+      if (changedEntries.length === 0) return
+
+      // 3. 草稿 → 全局 store（全量赋值，Vue 浅比较会跳过值未变的字段）
+      Object.assign(s, d)
+
+      // 4. 只对变化的字段调用后端
+      await Promise.all(changedEntries.map(([key, value]) => settingsApi.set(key, value)))
       ElMessage.success(t('settings.config_saved'))
     } catch (err) {
       ElMessage.error(t('settings.config_save_failed'))
