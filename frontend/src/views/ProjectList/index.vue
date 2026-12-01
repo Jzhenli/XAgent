@@ -6,7 +6,7 @@
         <div class="btn btn-preview" @click="handleStartSlideshow">
           {{ $t("scada.previewAll") }}
         </div>
-        <div class="btn btn-create" @click="openCreateDialog">
+        <div v-if="canCreate" class="btn btn-create" @click="openCreateDialog">
           <el-icon :size="16"><Plus /></el-icon>
           <span>{{ $t("scada.newProject") }}</span>
         </div>
@@ -30,7 +30,11 @@
                 <el-icon :size="18"><Refresh /></el-icon>
                 <span>{{ $t("common.refresh") }}</span>
               </el-dropdown-item>
-              <el-dropdown-item command="import" class="dropdown-item-import">
+              <el-dropdown-item
+                v-if="canCreate"
+                command="import"
+                class="dropdown-item-import"
+              >
                 <el-icon :size="18"><Upload /></el-icon>
                 <span>{{ $t("common.import") }}</span>
               </el-dropdown-item>
@@ -64,6 +68,9 @@
           :key="project.id"
           :project="project"
           :format-time="formatTime"
+          :can-create="canCreate"
+          :can-update="canUpdate"
+          :can-delete="canDelete"
           @preview="handlePreview"
           @edit="handleEdit"
           @settings="openEditDialog"
@@ -117,7 +124,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from "vue";
+import { ref, onMounted, computed } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 import { ElMessage, ElMessageBox } from "element-plus";
@@ -132,6 +139,7 @@ import {
 import { projectApi } from "@/api/projects";
 import type { ProjectBrief, ProjectCreateRequest } from "@/api/projects";
 import type { PanelType } from "@/views/ScadaEditor/types";
+import { useUserStore } from "@/stores/users";
 import ProjectCard from "./components/ProjectCard.vue";
 import CreateDialog from "./components/CreateDialog.vue";
 import EditDialog from "./components/EditDialog.vue";
@@ -139,6 +147,12 @@ import ProjectSelectDialog from "./components/ProjectSelectDialog.vue";
 
 const { t } = useI18n();
 const router = useRouter();
+const userStore = useUserStore();
+
+// ==================== 权限控制 ====================
+const canCreate = computed(() => userStore.hasPermission("scada", "create"));
+const canUpdate = computed(() => userStore.hasPermission("scada", "update"));
+const canDelete = computed(() => userStore.hasPermission("scada", "delete"));
 
 // 项目列表（概要，不含 data）
 const projects = ref<ProjectBrief[]>([]);

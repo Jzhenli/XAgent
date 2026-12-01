@@ -794,7 +794,7 @@
       "settings": "系統設定",
       "users": "使用者管理",
       "logs": "紀錄檔檢視",
-      "backup": "設定管理",
+      "backup": "備份管理",
       "control": "控制命令"
     },
     "actions": {

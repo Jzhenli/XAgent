@@ -80,6 +80,7 @@
                     :model-value="
                       permissionEditData[resource]?.[action] ?? false
                     "
+                    :disabled="isCellLocked(resource, action)"
                     @change="togglePermission(resource, action)"
                   />
                 </template>
@@ -168,6 +169,7 @@ const {
   RESOURCE_LABELS,
   ACTION_LABELS,
   currentRolePermissions,
+  isCellLocked,
   startEditPermissions,
   cancelEditPermissions,
   savePermissions,

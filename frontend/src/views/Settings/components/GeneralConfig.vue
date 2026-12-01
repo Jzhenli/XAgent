@@ -3,10 +3,11 @@
     <div class="settings-header">
       <h3>{{ $t("settings.menu.general") }}</h3>
       <div class="settings-header-actions">
-        <span class="config-hint-inline save-hint">
+        <span v-if="canUpdate" class="config-hint-inline save-hint">
           {{ $t("settings.general.storage_config_hint") }}
         </span>
         <div
+          v-if="canUpdate"
           class="action-btn download"
           :class="{ loading: configLoading }"
           @click="emit('save')"
@@ -97,6 +98,12 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
+import { useUserStore } from '@/stores/users'
+
+const userStore = useUserStore()
+const canUpdate = computed(() => userStore.hasPermission('settings', 'update'))
+
 /** 日志配置数据结构 */
 interface LoggingConfig {
   level: string;

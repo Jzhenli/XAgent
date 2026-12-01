@@ -10,6 +10,8 @@
         @save="handleSave"
       />
 
+      <VisualizationConfig v-if="activeMenu === 'visualization'" />
+      
       <LogViewer v-if="activeMenu === 'logs'" />
 
       <BackupPanel v-if="activeMenu === 'backup'" />
@@ -18,7 +20,7 @@
 
       <PermissionMatrix v-if="activeMenu === 'permissions'" />
 
-      <VisualizationConfig v-if="activeMenu === 'visualization'" />
+      
     </div>
   </div>
 </template>

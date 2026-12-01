@@ -794,7 +794,7 @@
       "settings": "System Settings",
       "users": "User Management",
       "logs": "Log Viewer",
-      "backup": "Config Management",
+      "backup": "Backup Management",
       "control": "Control Commands"
     },
     "actions": {

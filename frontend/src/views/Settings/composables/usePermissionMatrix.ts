@@ -20,7 +20,7 @@ export function usePermissionMatrix() {
   const permissionEditData = ref<Record<string, Record<string, boolean>>>({})
   const isEditingPermissions = ref(false)
 
-  const RESOURCE_LABELS: Record<string, string> = {
+  const RESOURCE_LABELS = computed<Record<string, string>>(() => ({
     dashboard: t('settings.resources.dashboard'),
     devices: t('settings.resources.devices'),
     rules: t('settings.resources.rules'),
@@ -31,13 +31,27 @@ export function usePermissionMatrix() {
     logs: t('settings.resources.logs'),
     backup: t('settings.resources.backup'),
     control: t('settings.resources.control'),
-  }
+  }))
 
-  const ACTION_LABELS: Record<string, string> = {
+  const ACTION_LABELS = computed<Record<string, string>>(() => ({
     view: t('settings.actions.view'),
     create: t('settings.actions.create'),
     update: t('settings.actions.update'),
     delete: t('settings.actions.delete'),
+  }))
+
+  /**
+   * 锁定矩阵：这些 (resource, action) 组合在编辑模式下不允许修改。
+   * 当前 dashboard 只有 view 有权限场景，create/update/delete 为占位，禁用编辑。
+   */
+  const LOCKED_CELLS: Record<string, Set<string>> = {
+    dashboard: new Set(['create', 'update', 'delete']),
+    alerts: new Set(['create']),
+    settings: new Set(['create', 'delete']),
+  }
+
+  function isCellLocked(resource: string, action: string): boolean {
+    return LOCKED_CELLS[resource]?.has(action) ?? false
   }
 
   const currentRolePermissions = computed(() => {
@@ -68,6 +82,7 @@ export function usePermissionMatrix() {
   }
 
   function togglePermission(resource: string, action: string) {
+    if (isCellLocked(resource, action)) return
     if (!permissionEditData.value[resource]) {
       permissionEditData.value[resource] = {}
     }
@@ -79,7 +94,9 @@ export function usePermissionMatrix() {
       permissionEditData.value[resource] = {}
     }
     for (const action of (userStore.permissionMatrix?.actions || [])) {
-      permissionEditData.value[resource][action] = true
+      if (!isCellLocked(resource, action)) {
+        permissionEditData.value[resource][action] = true
+      }
     }
   }
 
@@ -88,7 +105,9 @@ export function usePermissionMatrix() {
       permissionEditData.value[resource] = {}
     }
     for (const action of (userStore.permissionMatrix?.actions || [])) {
-      permissionEditData.value[resource][action] = false
+      if (!isCellLocked(resource, action)) {
+        permissionEditData.value[resource][action] = false
+      }
     }
   }
 
@@ -106,6 +125,7 @@ export function usePermissionMatrix() {
     RESOURCE_LABELS,
     ACTION_LABELS,
     currentRolePermissions,
+    isCellLocked,
     startEditPermissions,
     cancelEditPermissions,
     savePermissions,

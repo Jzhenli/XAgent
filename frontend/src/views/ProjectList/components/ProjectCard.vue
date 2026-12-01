@@ -39,6 +39,7 @@
     </div>
     <div class="project-actions">
       <Icon
+        v-if="canUpdate"
         name="edit"
         type="mono-line"
         :size="24"
@@ -46,6 +47,7 @@
         @click="$emit('edit', project)"
       />
       <Icon
+        v-if="canUpdate"
         name="setting"
         type="mono-line"
         :size="24"
@@ -53,6 +55,7 @@
         @click="$emit('settings', project)"
       />
       <Icon
+        v-if="canDelete"
         name="delete"
         type="mono-line"
         :size="24"
@@ -70,10 +73,20 @@ import { useThemeStore } from "@/stores/theme";
 
 const themeStore = useThemeStore();
 
-defineProps<{
-  project: ProjectBrief;
-  formatTime: (timestamp: number) => string;
-}>();
+withDefaults(
+  defineProps<{
+    project: ProjectBrief;
+    formatTime: (timestamp: number) => string;
+    canCreate?: boolean;
+    canUpdate?: boolean;
+    canDelete?: boolean;
+  }>(),
+  {
+    canCreate: true,
+    canUpdate: true,
+    canDelete: true,
+  }
+);
 
 defineEmits<{
   (e: "preview", project: ProjectBrief): void;

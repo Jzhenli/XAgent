@@ -87,6 +87,7 @@
                 <span>{{ t("devices.importPoints") }}</span>
               </el-dropdown-item>
               <el-dropdown-item
+                v-if="userStore.hasPermission('devices', 'delete')"
                 command="clearAll"
                 class="dropdown-item-danger"
                 :disabled="clearingAll"
