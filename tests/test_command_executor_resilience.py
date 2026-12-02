@@ -55,6 +55,7 @@ class _SwallowingWrite:
         self.release = asyncio.Event()
         self.complete_after = asyncio.Event()
 
+    # 旧式 3 参数签名：验证分发层条件传参对未声明 priority 的插件保持兼容
     async def write_setpoint(self, asset, point, value):
         try:
             await self.release.wait()

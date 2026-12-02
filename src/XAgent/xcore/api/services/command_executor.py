@@ -357,11 +357,19 @@ class CommandExecutor(ILifecycle):
             if not hasattr(instance, "write_setpoint"):
                 raise AttributeError(f"Plugin {command.target_service} does not support write_setpoint")
 
+            # 请求级可选参数按需传参：仅当请求显式携带时才追加，
+            # 未声明该参数的插件（旧签名/KNX/Modbus）保持 3 参数兼容
+            extra_kwargs: Dict[str, Any] = {}
+            priority = command.parameters.get("priority")
+            if priority is not None:
+                extra_kwargs["priority"] = priority
+
             return await asyncio.wait_for(
                 instance.write_setpoint(
                     command.target_asset,
                     command.parameters.get("point"),
-                    command.parameters.get("value")
+                    command.parameters.get("value"),
+                    **extra_kwargs
                 ),
                 timeout=self.default_timeout
             )

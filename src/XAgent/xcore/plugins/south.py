@@ -238,15 +238,22 @@ class SouthPluginBase(IPlugin):
         self._running = False
         logger.info(f"South plugin stopped: {self._service_name}")
 
-    async def write_setpoint(self, asset: str, point: str, value: Any) -> bool:
+    async def write_setpoint(
+        self, asset: str, point: str, value: Any, priority: Optional[int] = None
+    ) -> bool:
         """
         写入点位值
-        
+
         Args:
             asset: 资产名称
             point: 点位名称
             value: 写入值
-        
+            priority: 请求级写优先级（协议相关语义，如 BACnet 的 1-16）。
+                可选契约参数：未声明该参数的实现不会收到它
+                （分发层仅当请求显式携带时才传入）；支持该协议的
+                实现显式传入时覆盖点位静态配置。若请求携带了
+                priority 而实现未声明该参数，调用将以 TypeError 失败
+
         Returns:
             写入是否成功
         """
