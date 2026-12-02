@@ -406,6 +406,7 @@ export interface DiscoveredPoint {
   description?: string
   writable: boolean
   data_type: string
+  state_text?: string[] | null
 }
 
 export interface DiscoverPointsResponse {
