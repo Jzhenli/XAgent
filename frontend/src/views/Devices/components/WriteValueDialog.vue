@@ -76,6 +76,27 @@
       </template>
     </div>
 
+    <!-- 仅 BACnet 协议显示优先级输入 (1-16, 可空) -->
+    <div v-if="form.pluginName === 'bacnet'" class="write-form priority-section">
+      <div class="target-label">
+        <span class="dot-pulse" />
+        {{ t('devices.priority') }}
+      </div>
+      <div class="input-glow-wrapper">
+        <el-input-number
+          v-model="form.priority"
+          :min="1"
+          :max="16"
+          :step="1"
+          :controls="true"
+          controls-position="right"
+          size="large"
+          :placeholder="t('devices.priorityPlaceholder')"
+        />
+      </div>
+      <div class="write-hint">{{ t('devices.priorityHint') }}</div>
+    </div>
+
     <!-- 底部按钮区：使用 div.action-btn 统一项目弹框按钮风格 -->
     <template #footer>
       <div class="dialog-footer">

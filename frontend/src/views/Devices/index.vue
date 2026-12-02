@@ -352,6 +352,8 @@ const writeForm = ref<WriteFormData>({
   currentValue: "",
   value: "",
   boolValue: false,
+  pluginName: "",
+  priority: "",
 });
 
 // ==================== Hooks 初始化 ====================

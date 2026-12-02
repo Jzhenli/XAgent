@@ -39,13 +39,16 @@ export const controlApi = {
     targetAsset: string,
     point: string,
     value: number | boolean | string,
+    extraParams?: Record<string, unknown>,
     expiry = 30
   ): Promise<ControlCommandResponse> {
+    const parameters: Record<string, unknown> = { point, value }
+    if (extraParams) Object.assign(parameters, extraParams)
     return this.submitCommand({
       target_service: targetService,
       target_asset: targetAsset,
       operation: 'write_setpoint',
-      parameters: { point, value },
+      parameters,
       expiry
     })
   }

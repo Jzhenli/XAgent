@@ -64,6 +64,8 @@ export interface WriteFormData {
   currentValue: string
   value: string
   boolValue: boolean
+  pluginName: string
+  priority: number | ''
 }
 
 /**

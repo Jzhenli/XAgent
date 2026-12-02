@@ -487,7 +487,7 @@ export const usePointStore = defineStore('points', () => {
    * @param pointName 点位名
    * @param value 要写入的值
    */
-  async function writePoint(deviceAsset: string, pointName: string, value: number | boolean | string): Promise<{ success: boolean; message: string }> {
+  async function writePoint(deviceAsset: string, pointName: string, value: number | boolean | string, extraParams?: Record<string, unknown>): Promise<{ success: boolean; message: string }> {
     const device = devices.value.find(d => d.asset === deviceAsset)
     if (!device) {
       return { success: false, message: i18n.global.t('writePoint.deviceNotFound', { asset: deviceAsset }) }
@@ -507,7 +507,8 @@ export const usePointStore = defineStore('points', () => {
         device.pluginName,
         deviceAsset,
         pointName,
-        value
+        value,
+        extraParams
       )
 
       if (response.status === 'ACCEPTED') {

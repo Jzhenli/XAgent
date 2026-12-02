@@ -569,6 +569,8 @@ export function usePointManagement(
       : '--'
     writeForm.value = ''
     writeForm.boolValue = point.currentValue === true || point.currentValue === 1
+    writeForm.pluginName = currentDevicePluginName.value
+    writeForm.priority = ''
     showWriteDialog.value = true
   }
 
@@ -587,10 +589,17 @@ export function usePointManagement(
         }
       }
 
+      // 组装 BACnet priority (仅填写了才带)
+      let extraParams: Record<string, unknown> | undefined
+      if (writeForm.pluginName === 'bacnet' && writeForm.priority !== '' && writeForm.priority !== null && writeForm.priority !== undefined) {
+        extraParams = { priority: Number(writeForm.priority) }
+      }
+
       const result = await pointStore.writePoint(
         writeForm.deviceAsset,
         writeForm.pointName,
-        value
+        value,
+        extraParams
       )
 
       if (result.success) {
