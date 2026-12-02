@@ -460,25 +460,50 @@ class BACnetPlugin(SouthPluginBase):
             logger.error(f"Poll error: {e}")
             return await self._create_offline_reading()
     
-    async def write_setpoint(self, asset: str, point: str, value: Any) -> bool:
-        """写入点位值"""
+    async def write_setpoint(
+        self, asset: str, point: str, value: Any, priority: Optional[int] = None
+    ) -> bool:
+        """写入点位值
+
+        Args:
+            asset: 资产名称
+            point: 点位名称
+            value: 写入值
+            priority: 请求级写优先级（1-16）。显式传入时覆盖点位配置
+                write_priority；非法值直接失败而非静默降级；None 时
+                使用点位配置（未配置则设备按最低优先级 16 写入）
+        """
         if not self._connected or not self._app:
             logger.error("Not connected to BACnet device")
             return False
-        
+
         write_info = self._write_points.get(point)
         if not write_info:
             logger.error(f"Point {point} not found or not writable")
             return False
-        
+
+        # 请求级 priority 显式覆盖点位配置；校验失败则拒绝写入，
+        # 避免调用方以为写入高优先级而实际按默认 16 落盘
+        priority_override: Optional[int] = None
+        if priority is not None:
+            priority_override = self._normalize_write_priority(priority, point)
+            if priority_override is None:
+                logger.error(
+                    f"Point {point}: invalid request-level priority {priority!r}, "
+                    f"write aborted"
+                )
+                return False
+
         point_config = write_info.get("config")
         raw_value = self._reverse_transform_value(value, point_config) if point_config else value
         if raw_value is None and value is not None:
             logger.error(f"Failed to reverse transform value {value} for point {point}")
             return False
-        
+
         try:
-            success = await self._write_point_value(write_info, raw_value)
+            success = await self._write_point_value(
+                write_info, raw_value, priority_override=priority_override
+            )
             if success:
                 logger.info(f"Successfully wrote {value} to {point}")
             else:
@@ -970,8 +995,19 @@ class BACnetPlugin(SouthPluginBase):
             return None
         return normalized
 
-    async def _write_point_value(self, point_info: Dict[str, Any], value: Any) -> bool:
-        """写入单个点位值 (bacpypes3)"""
+    async def _write_point_value(
+        self,
+        point_info: Dict[str, Any],
+        value: Any,
+        priority_override: Optional[int] = None
+    ) -> bool:
+        """写入单个点位值 (bacpypes3)
+
+        Args:
+            point_info: 点位信息
+            value: 写入值
+            priority_override: 请求级优先级（已校验），非空时覆盖点位配置
+        """
         if not self._app:
             return False
 
@@ -989,10 +1025,12 @@ class BACnetPlugin(SouthPluginBase):
             device_address = f"{self._host}:{self._port}"
             object_identifier = f"{object_type},{object_instance}"
 
-            priority = self._normalize_write_priority(
-                self._get_point_config(point_info["config"], "write_priority"),
-                point_info.get("name"),
-            )
+            priority = priority_override
+            if priority is None:
+                priority = self._normalize_write_priority(
+                    self._get_point_config(point_info["config"], "write_priority"),
+                    point_info.get("name"),
+                )
             if priority is not None:
                 logger.debug(
                     f"Writing {object_identifier}.{property_id} at priority {priority}"

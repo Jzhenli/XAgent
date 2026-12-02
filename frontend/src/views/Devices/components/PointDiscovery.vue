@@ -710,6 +710,10 @@ const handleBatchAdd = async () => {
         object_instance: point.object_instance,
         writable: point.writable,
       };
+      // multiState 状态文本表随 config 落库，供轮询侧翻译 value_text
+      if (point.state_text && point.state_text.length > 0) {
+        config.state_text = point.state_text;
+      }
       if (batchEditForm.value.scale !== null)
         config.scale = batchEditForm.value.scale;
       if (batchEditForm.value.offset !== null)
