@@ -1,7 +1,7 @@
 """BACnet Data Converter - Converts BACnet device data to standard format"""
 
 import logging
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 from .constants import BACNET_DATA_TYPES, INTERNAL_ERROR_CODES
 from XAgent.xcore.transform import ScaleOffsetTransformer
@@ -118,6 +118,14 @@ class BACnetConverter:
                 "writable": self._get_point_config(config, "writable", False),
                 "raw_value": raw_value
             }
+
+            # multiState 状态文本翻译（读侧展示用；写侧仍为整数枚举）
+            # state_text 来自点位 config（发现时从设备 stateText 属性缓存落库）
+            state_text, value_text = self._translate_state_text(raw_value, config)
+            if state_text is not None:
+                metadata["state_text"] = state_text
+            if value_text is not None:
+                metadata["value_text"] = value_text
             
             if error_code is not None:
                 metadata["error_code"] = error_code
@@ -141,6 +149,43 @@ class BACnetConverter:
         
         return points
     
+    def _translate_state_text(
+        self,
+        raw_value: Any,
+        config: Dict[str, Any]
+    ) -> Tuple[Optional[List[str]], Optional[str]]:
+        """
+        multiState 状态文本翻译
+
+        Args:
+            raw_value: 原始枚举值（presentValue，1-based）
+            config: 点位配置（state_text 为发现时缓存的文本表）
+
+        Returns:
+            (state_text, value_text)：配置缺失/脏数据/枚举越界时
+            对应项为 None，调用方按需写入 metadata
+        """
+        state_text = self._get_point_config(config, "state_text")
+        if not isinstance(state_text, list) or not state_text:
+            return None, None
+        if not all(isinstance(t, str) for t in state_text):
+            # 轮询热路径：配置类静态错误降级为 debug，避免周期性刷屏
+            logger.debug(f"Invalid state_text in point config: {state_text!r}")
+            return None, None
+        # bool 是 int 子类，显式排除避免 True/False 被当作枚举值
+        if not isinstance(raw_value, int) or isinstance(raw_value, bool):
+            return state_text, None
+        idx = raw_value - 1  # presentValue=1 对应 state_text[0]
+        if not 0 <= idx < len(state_text):
+            # 轮询热路径：与脏数据分支同为周期性重复，降 debug 防刷屏；
+            # 越界可由 metadata 自诊断（有 state_text 无 value_text 即越界）
+            logger.debug(
+                f"presentValue {raw_value} out of range for state_text "
+                f"(len={len(state_text)})"
+            )
+            return state_text, None
+        return state_text, state_text[idx]
+
     def _convert_value(
         self,
         raw_value: Any,

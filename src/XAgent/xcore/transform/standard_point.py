@@ -135,6 +135,11 @@ def to_storage_point(point: Dict[str, Any]) -> Dict[str, Any]:
         # or 而非 get 默认值：quality 键存在但为 None 时也要回退 good
         "quality": point.get("quality") or DataQuality.GOOD.value,
     }
+    # multiState 状态文本翻译随行保留，readings API/趋势查询可直接展示；
+    # 无翻译（非 multiState/降级）时不写键，保持落库格式精简
+    value_text = (point.get("metadata") or {}).get("value_text")
+    if value_text is not None:
+        result["value_text"] = value_text
     if result["quality"] != DataQuality.GOOD.value:
         error_code = (point.get("metadata") or {}).get("error_code")
         if error_code is not None:

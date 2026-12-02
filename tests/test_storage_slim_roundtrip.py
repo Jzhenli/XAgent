@@ -109,6 +109,20 @@ def test_to_storage_point_name_key_fallback():
     assert sp["point_name"] == "legacy"
 
 
+def test_to_storage_point_keeps_value_text():
+    """multiState 翻译文本随行落库：metadata.value_text 非空时保留到 slim 格式"""
+    point = _full_point("ms1", 2)
+    point["metadata"]["value_text"] = "On"
+    sp = to_storage_point(point)
+    assert sp == {"point_name": "ms1", "value": 2, "quality": "good", "value_text": "On"}
+
+
+def test_to_storage_point_omits_value_text_when_absent():
+    """无翻译（非 multiState/降级）时不写键，落库格式保持精简"""
+    sp = to_storage_point(_full_point("p1", 1.0))
+    assert sp == {"point_name": "p1", "value": 1.0, "quality": "good"}
+
+
 def test_to_storage_point_quality_none_falls_back_good():
     """quality 键存在但为 None 时必须回退 good，而非落库 None"""
     sp = to_storage_point({"point_name": "p1", "value": 1, "quality": None})
@@ -145,6 +159,21 @@ def test_slim_roundtrip_latest_by_device(storage):
     assert len(readings) == 1
     assert readings[0].data == {"p1": 7}
     assert readings[0].standard_points[0]["value"] == 7
+
+
+def test_slim_roundtrip_value_text_survives(storage):
+    """multiState 翻译文本落库后经 query 读回保持不变（readings API 可见）"""
+    s, _ = storage
+    ts = 1792658939.0
+    ms = _full_point("ms1", 2)
+    ms["metadata"]["value_text"] = "On"
+    plain = _full_point("p1", 1.0)
+    asyncio.run(s.save_batch([_reading(ts, [ms, plain])]))
+
+    readings = asyncio.run(s.query(asset="dev_1", limit=10))
+    sp_by_name = {p["point_name"]: p for p in readings[0].standard_points}
+    assert sp_by_name["ms1"]["value_text"] == "On"
+    assert "value_text" not in sp_by_name["p1"]
 
 
 def test_slim_roundtrip_point_trend(storage):

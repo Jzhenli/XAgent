@@ -69,6 +69,11 @@ class DeviceDiscoveryService:
         "positiveIntegerValue": True,
         "accumulator": False,
     }
+
+    # 携带 stateText 属性的对象类型（状态文本随点位 config 落库供轮询侧映射）
+    _MULTISTATE_OBJECT_TYPES = frozenset({
+        "multiStateInput", "multiStateOutput", "multiStateValue",
+    })
     
     def __init__(self, plugin_loader: Any):
         """初始化发现服务
@@ -297,6 +302,24 @@ class DeviceDiscoveryService:
                 plugin_instance, object_type, object_instance, "description", optional=True
             )
 
+            # multiState 对象读取状态文本表（可选属性，读不到则不翻译）。
+            # presentValue=1 对应 stateText[0]，随点位 config 落库供轮询侧映射
+            state_text = None
+            if object_type in self._MULTISTATE_OBJECT_TYPES:
+                state_text = await self._read_property(
+                    plugin_instance, object_type, object_instance, "stateText", optional=True
+                )
+                # 归一化：非字符串列表（mock/兼容实现异常）置 None，
+                # 避免单点位脏数据导致响应模型校验失败、全量发现 504
+                if not isinstance(state_text, list) or not all(
+                    isinstance(t, str) for t in state_text
+                ):
+                    logger.warning(
+                        f"Unexpected stateText value for {object_type}:{object_instance}, "
+                        f"ignoring: {state_text!r}"
+                    )
+                    state_text = None
+
             # 默认可写性（基于对象类型语义）
             writable = self._get_default_writable(object_type)
 
@@ -311,7 +334,8 @@ class DeviceDiscoveryService:
                 "object_name": object_name or f"{object_type}_{object_instance}",
                 "description": description or "",
                 "writable": writable,
-                "data_type": data_type
+                "data_type": data_type,
+                "state_text": state_text,
             }
 
             logger.info(f"Read point: {point_info['object_name']}")

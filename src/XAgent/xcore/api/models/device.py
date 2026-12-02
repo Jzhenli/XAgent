@@ -217,6 +217,10 @@ class DiscoveredPoint(BaseModel):
     description: Optional[str] = Field(default="", description="描述")
     writable: bool = Field(..., description="是否可写")
     data_type: str = Field(..., description="系统内部数据类型")
+    state_text: Optional[List[str]] = Field(
+        default=None,
+        description="multiState 对象的状态文本表（presentValue=1 对应第 1 项），非 multiState 类型为 null"
+    )
 
 
 class DiscoverPointsResponse(BaseModel):
