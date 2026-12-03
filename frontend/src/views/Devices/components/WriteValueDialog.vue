@@ -18,8 +18,8 @@
       </div>
       <div class="cyber-panel-value">
         <span class="value-text">
-          {{ form.currentValue || '—' }}
-          <span v-if="form.unit" class="value-unit">{{ form.unit }}</span>
+          {{ currentValueDisplay }}
+          <span v-if="form.unit && form.pointType === 'analog'" class="value-unit">{{ form.unit }}</span>
         </span>
         <div class="scan-line" />
       </div>
@@ -46,18 +46,43 @@
           {{ t('devices.targetValue') }}
         </div>
 
-        <!-- 数字量：使用 el-switch 控制布尔值 -->
-        <template v-if="form.pointType === 'digital'">
-          <div class="write-bool-control">
-            <el-switch
-              v-model="form.boolValue"
-              :active-text="t('devices.on')"
-              :inactive-text="t('devices.off')"
-            />
+        <!-- 状态量：el-select（state_text 下拉） -->
+        <template v-if="form.pointType === 'state'">
+          <div class="input-glow-wrapper">
+            <el-select
+              v-model="form.stateValue"
+              size="large"
+              class="scada-select"
+              style="width: 100%"
+              popper-class="scada-select-dropdown"
+            >
+              <el-option
+                v-for="opt in form.stateOptions"
+                :key="opt.value"
+                :label="opt.label"
+                :value="opt.value"
+              />
+            </el-select>
           </div>
         </template>
 
-        <!-- 模拟量：使用 el-input 输入数值，单位显示在 append 插槽 -->
+        <!-- 开关量：el-select（true/false 下拉） -->
+        <template v-else-if="form.pointType === 'binary'">
+          <div class="input-glow-wrapper">
+            <el-select
+              v-model="form.selectedBool"
+              size="large"
+              class="scada-select"
+              style="width: 100%"
+              popper-class="scada-select-dropdown"
+            >
+              <el-option label="true" :value="true" />
+              <el-option label="false" :value="false" />
+            </el-select>
+          </div>
+        </template>
+
+        <!-- 模拟量 / 其他全部：el-input -->
         <template v-else>
           <div class="input-glow-wrapper">
             <el-input
@@ -100,8 +125,8 @@
       </div>
     </div>
 
-    <!-- 模拟量单位提示文字 (仅非 BACnet 或 BACnet 并列后仍需保留) -->
-    <div v-if="form.pointType !== 'digital' && form.unit" class="write-hint">
+    <!-- 模拟量单位提示文字 (仅 analog 类型显示) -->
+    <div v-if="form.pointType === 'analog' && form.unit" class="write-hint">
       {{ t('devices.writeHint') }}
     </div>
 
@@ -175,6 +200,33 @@ const dialogVisible = computed({
 
 // ==================== 业务计算 ====================
 
+/** 当前值展示：根据 pointType 翻译显示文本 */
+const currentValueDisplay = computed(() => {
+  const f = props.form
+  const raw = f.currentValue
+  if (raw === undefined || raw === null || raw === '') return '—'
+
+  if (f.pointType === 'state') {
+    // state 类型：用 stateOptions 把数字翻译回文本
+    const num = Number(raw)
+    if (!isNaN(num)) {
+      const opt = f.stateOptions.find(o => o.value === num)
+      if (opt) return opt.label
+    }
+    return raw
+  }
+
+  if (f.pointType === 'binary') {
+    // binary 类型：直接显示 true/false
+    if (raw === 'true' || raw === '1') return 'true'
+    if (raw === 'false' || raw === '0') return 'false'
+    return raw
+  }
+
+  // analog 或空：直接显示原始值 + 单位
+  return raw
+})
+
 /** 当前设备名称 (优先显示设备名，降级显示 asset 标识) */
 const deviceName = computed(() => {
   return deviceStore.getDeviceByAsset(props.form.deviceAsset)?.name || props.form.deviceAsset
@@ -185,15 +237,19 @@ const priorityOptions = computed(() => Array.from({ length: 16 }, (_, i) => i + 
 
 /**
  * 提交按钮禁用条件：
- * - 模拟量类型且输入值为空时禁用
- * - 数字量类型 (开关) 始终可提交
+ * - binary 类型需选中 true/false
+ * - state 类型需选中枚举值
+ * - analog 类型需输入值非空
  */
 const isSubmitDisabled = computed(() => {
-  return props.form.pointType !== 'digital' && !props.form.value.trim()
+  if (props.form.pointType === 'binary') return props.form.selectedBool === null
+  if (props.form.pointType === 'state') return props.form.stateValue === null || props.form.stateValue === undefined
+  // analog 或空
+  return !props.form.value?.trim?.()
 })
 
 watch(() => props.form, (newForm) => {
-  //console.log('isDigital', newForm)
+  console.log('isDigital', newForm)
 }, {deep: true})
 </script>
 

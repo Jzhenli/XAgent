@@ -351,7 +351,9 @@ const writeForm = ref<WriteFormData>({
   unit: "",
   currentValue: "",
   value: "",
-  boolValue: false,
+  selectedBool: null,
+  stateValue: null,
+  stateOptions: [],
   pluginName: "",
   priority: null,
 });

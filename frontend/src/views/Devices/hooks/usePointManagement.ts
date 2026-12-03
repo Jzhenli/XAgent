@@ -557,20 +557,75 @@ export function usePointManagement(
     }
   }
 
+  /**
+   * 根据 point.config.object_type + pluginName 判断写值交互类型
+   * - 非 BACnet → analog
+   * - BACnet multiState + state_text 非空 → state
+   * - BACnet binary → binary
+   * - 其他 BACnet → analog
+   * - 旧数据（无 object_type / 无 state_text 时）→ analog（兼容）
+   */
+  function resolveWritePointType(
+    point: PointDisplay,
+    pluginName: string
+  ): 'state' | 'binary' | 'analog' {
+    const BINARY_TYPES = ['binaryInput', 'binaryOutput', 'binaryValue']
+    const MULTISTATE_TYPES = ['multiStateInput', 'multiStateOutput', 'multiStateValue']
+
+    if (pluginName !== 'bacnet') return 'analog'
+
+    const config = point.config || {}
+    const objectType = (config.object_type as string) || ''
+    if (!objectType) return 'analog'
+
+    if (MULTISTATE_TYPES.includes(objectType)) {
+      const stateText = (config.state_text as string[] | undefined)
+      if (stateText && stateText.length > 0) return 'state'
+      return 'analog'
+    }
+
+    if (BINARY_TYPES.includes(objectType)) return 'binary'
+
+    return 'analog'
+  }
+
   const handleWritePoint = (point: PointDisplay, writeForm: WriteFormData) => {
     if (!selectedDeviceAsset.value) return
-    const isDigital = point.type === 'digital' || point.standard_data_type === 'bool'
+    const pluginName = currentDevicePluginName.value
+    const writeType = resolveWritePointType(point, pluginName)
     writeForm.deviceAsset = selectedDeviceAsset.value
     writeForm.pointName = point.name
-    writeForm.pointType = isDigital ? 'digital' : 'analog'
+    writeForm.pointType = writeType
     writeForm.unit = point.unit || ''
     writeForm.currentValue = point.currentValue !== undefined && point.currentValue !== null
       ? String(point.currentValue)
       : '--'
-    writeForm.value = ''
-    writeForm.boolValue = point.currentValue === true || point.currentValue === 1
-    writeForm.pluginName = currentDevicePluginName.value
+    writeForm.pluginName = pluginName
     writeForm.priority = null
+    writeForm.value = ''
+    writeForm.selectedBool = null
+    writeForm.stateValue = null
+    writeForm.stateOptions = []
+
+    // binary：当前值初始化为 selectedBool
+    if (writeType === 'binary') {
+      if (point.currentValue === true || point.currentValue === 1) {
+        writeForm.selectedBool = true
+      } else if (point.currentValue === false || point.currentValue === 0) {
+        writeForm.selectedBool = false
+      }
+    }
+
+    // state：构建下拉选项
+    if (writeType === 'state') {
+      const stateText = (point.config?.state_text as string[]) || []
+      writeForm.stateOptions = stateText.map((label, idx) => ({
+        label, value: idx + 1
+      }))
+      writeForm.stateValue = (typeof point.currentValue === 'number')
+        ? point.currentValue : null
+    }
+
     showWriteDialog.value = true
   }
 
@@ -578,8 +633,10 @@ export function usePointManagement(
     writing.value = true
     try {
       let value: number | boolean | string
-      if (writeForm.pointType === 'digital') {
-        value = writeForm.boolValue
+      if (writeForm.pointType === 'binary') {
+        value = writeForm.selectedBool ?? false
+      } else if (writeForm.pointType === 'state') {
+        value = writeForm.stateValue ?? 1
       } else {
         const numVal = Number(writeForm.value)
         if (writeForm.value.trim() !== '' && !isNaN(numVal)) {

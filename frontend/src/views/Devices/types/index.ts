@@ -59,11 +59,13 @@ export interface PointFormData {
 export interface WriteFormData {
   deviceAsset: string
   pointName: string
-  pointType: 'analog' | 'digital' | ''
+  pointType: 'analog' | 'binary' | 'state' | ''
   unit: string
   currentValue: string
   value: string
-  boolValue: boolean
+  selectedBool: boolean | null
+  stateValue: number | null
+  stateOptions: { label: string; value: number }[]
   pluginName: string
   priority: number | null
 }
