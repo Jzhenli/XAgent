@@ -486,8 +486,6 @@
     "writePlaceholderEmpty": "Enter value to write",
     "writeHint": "The value will be sent to the device. Please confirm the write value is within a reasonable range",
     "priority": "Priority",
-    "priorityPlaceholder": "Leave blank for default (16)",
-    "priorityHint": "BACnet write priority ranges 1-16; smaller = higher. Leave blank to use point config or device default.",
     "confirmWrite": "Confirm Write",
     "selectDeviceToViewPoints": "Please select a device from the left to view the point list",
     "qualityGood": "Good",

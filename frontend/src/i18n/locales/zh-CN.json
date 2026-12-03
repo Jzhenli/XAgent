@@ -487,8 +487,6 @@
     "writePlaceholderEmpty": "请输入要写入的值",
     "writeHint": "输入数值后将下发到设备，请确认写入值在合理范围内",
     "priority": "写值优先级",
-    "priorityPlaceholder": "留空使用设备默认 (16)",
-    "priorityHint": "BACnet 协议写值优先级范围 1-16，值越小优先级越高。不填则使用点位配置或设备默认优先级。",
     "confirmWrite": "确认写入",
     "selectDeviceToViewPoints": "请从左侧选择一个设备查看点位列表",
     "qualityGood": "良好",

@@ -37,64 +37,72 @@
       </div>
     </div>
 
-    <!-- 写值输入区：根据点位类型切换不同的输入控件 -->
-    <div class="write-form">
-      <div class="target-label">
-        <span class="dot-pulse" />
-        {{ t('devices.targetValue') }}
-      </div>
-      
-      <!-- 数字量：使用 el-switch 控制布尔值 -->
-      <template v-if="form.pointType === 'digital'">
-        <div class="write-bool-control">
-          <el-switch 
-            v-model="form.boolValue"
-            :active-text="t('devices.on')"
-            :inactive-text="t('devices.off')"
-          />
+    <!-- 写值输入区：值输入与优先级并列 (各占一半) -->
+    <div class="write-form write-row">
+      <!-- 左列：目标值 -->
+      <div class="write-col">
+        <div class="target-label">
+          <span class="dot-pulse" />
+          {{ t('devices.targetValue') }}
         </div>
-      </template>
 
-      <!-- 模拟量：使用 el-input 输入数值，单位显示在 append 插槽 -->
-      <template v-else>
+        <!-- 数字量：使用 el-switch 控制布尔值 -->
+        <template v-if="form.pointType === 'digital'">
+          <div class="write-bool-control">
+            <el-switch
+              v-model="form.boolValue"
+              :active-text="t('devices.on')"
+              :inactive-text="t('devices.off')"
+            />
+          </div>
+        </template>
+
+        <!-- 模拟量：使用 el-input 输入数值，单位显示在 append 插槽 -->
+        <template v-else>
+          <div class="input-glow-wrapper">
+            <el-input
+              v-model="form.value"
+              :placeholder="t('devices.writePlaceholderEmpty')"
+              clearable
+              size="large"
+            >
+              <template v-if="form.unit" #append>
+                <span class="input-unit">{{ form.unit }}</span>
+              </template>
+            </el-input>
+          </div>
+        </template>
+      </div>
+
+      <!-- 右列：BACnet 优先级 (仅 BACnet 协议显示，占一半宽度) -->
+      <div v-if="form.pluginName === 'bacnet'" class="write-col">
+        <div class="target-label">
+          <span class="dot-pulse" />
+          {{ t('devices.priority') }}
+        </div>
         <div class="input-glow-wrapper">
-          <el-input 
-            v-model="form.value" 
-            :placeholder="t('devices.writePlaceholderEmpty')"
+          <el-select
+            v-model="form.priority"
             clearable
             size="large"
+            class="scada-select"
+            popper-class="scada-select-dropdown"
+            style="width: 100%"
           >
-            <template v-if="form.unit" #append>
-              <span class="input-unit">{{ form.unit }}</span>
-            </template>
-          </el-input>
+            <el-option
+              v-for="n in priorityOptions"
+              :key="n"
+              :label="String(n)"
+              :value="n"
+            />
+          </el-select>
         </div>
-        <!-- 单位提示文字 -->
-        <div v-if="form.unit" class="write-hint">
-          {{ t('devices.writeHint') }}
-        </div>
-      </template>
+      </div>
     </div>
 
-    <!-- 仅 BACnet 协议显示优先级输入 (1-16, 可空) -->
-    <div v-if="form.pluginName === 'bacnet'" class="write-form priority-section">
-      <div class="target-label">
-        <span class="dot-pulse" />
-        {{ t('devices.priority') }}
-      </div>
-      <div class="input-glow-wrapper">
-        <el-input-number
-          v-model="form.priority"
-          :min="1"
-          :max="16"
-          :step="1"
-          :controls="true"
-          controls-position="right"
-          size="large"
-          :placeholder="t('devices.priorityPlaceholder')"
-        />
-      </div>
-      <div class="write-hint">{{ t('devices.priorityHint') }}</div>
+    <!-- 模拟量单位提示文字 (仅非 BACnet 或 BACnet 并列后仍需保留) -->
+    <div v-if="form.pointType !== 'digital' && form.unit" class="write-hint">
+      {{ t('devices.writeHint') }}
     </div>
 
     <!-- 底部按钮区：使用 div.action-btn 统一项目弹框按钮风格 -->
@@ -131,7 +139,7 @@
  * 父组件通过 v-model 控制弹框显隐，通过 form 传入当前点位信息，
  * 通过 @submit 事件触发写值提交。
  */
-import { computed } from 'vue'
+import { computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useDeviceStore } from '@/stores/devices'
 import type { WriteFormData } from '../types'
@@ -172,6 +180,9 @@ const deviceName = computed(() => {
   return deviceStore.getDeviceByAsset(props.form.deviceAsset)?.name || props.form.deviceAsset
 })
 
+/** BACnet 优先级下拉选项 1-16 */
+const priorityOptions = computed(() => Array.from({ length: 16 }, (_, i) => i + 1))
+
 /**
  * 提交按钮禁用条件：
  * - 模拟量类型且输入值为空时禁用
@@ -180,6 +191,10 @@ const deviceName = computed(() => {
 const isSubmitDisabled = computed(() => {
   return props.form.pointType !== 'digital' && !props.form.value.trim()
 })
+
+watch(() => props.form, (newForm) => {
+  //console.log('isDigital', newForm)
+}, {deep: true})
 </script>
 
 <style>
@@ -530,6 +545,29 @@ const isSubmitDisabled = computed(() => {
 /* ========== 写值输入区 ========== */
 .write-form {
   padding: 0;
+}
+
+/* 并列布局：值输入 + 优先级选择 */
+.write-form.write-row {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.write-col {
+  flex: 1;
+  min-width: 0;
+}
+
+.write-col :deep(.scada-select .el-select__wrapper) {
+  min-height: 41px;
+  padding: 5px 11px;
+  font-size: 14px;
+}
+
+/* 非 BACnet 时单列撑满 */
+.write-form.write-row > .write-col:only-child {
+  flex: 1 1 100%;
 }
 
 .target-label {
