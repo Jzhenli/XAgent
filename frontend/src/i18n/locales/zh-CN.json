@@ -619,6 +619,7 @@
     "batchAddPointsAllFailed": "添加 {count} 个点位全部失败",
     "objectTypeSelection": "对象类型选择",
     "objectTypeHint": "AI/AO/AV：模拟量；BI/BO/BV：二进制；MI/MO/MV：多状态",
+    "objectTypePlaceholder": "不选将搜索所有对象类型",
     "pointFilterPlaceholder": "搜索点位名称、描述、类型或ID...",
     "noMatchingPoints": "未找到匹配的点位",
     "clearSearch": "清空搜索",

@@ -618,6 +618,7 @@
     "batchAddPointsAllFailed": "新增 {count} 個點位全部失敗",
     "objectTypeSelection": "物件類型選擇",
     "objectTypeHint": "AI/AO/AV：類比量；BI/BO/BV：二進位；MI/MO/MV：多狀態",
+    "objectTypePlaceholder": "不選將搜尋所有物件類型",
     "pointFilterPlaceholder": "搜尋點位名稱、描述、類型或 ID...",
     "noMatchingPoints": "沒有符合的點位",
     "clearSearch": "清空搜尋",

@@ -146,3 +146,40 @@
 .scada-select-dropdown.el-popper .el-select-dropdown__wrap {
   background: var(--scada-select-bg);
 }
+
+/* ==================== 多选模式 · 已选标签 ==================== */
+/* light 主题 — tag 背景稍浅、边框柔和、文字深 */
+.scada-select .el-select__tags .el-tag,
+.scada-select .el-select__selection .el-tag {
+  background-color: var(--el-fill-color-light, #f5f7fa);
+  border-color: var(--el-border-color-lighter, #e4e7ed);
+  color: var(--el-text-color-regular, #606266);
+}
+
+.scada-select .el-select__tags .el-tag .el-tag__close,
+.scada-select .el-select__selection .el-tag .el-tag__close {
+  color: var(--el-text-color-secondary, #909399);
+}
+
+.scada-select .el-select__tags .el-tag .el-tag__close:hover,
+.scada-select .el-select__selection .el-tag .el-tag__close:hover {
+  color: var(--el-color-danger, #f56c6c);
+}
+
+/* dark 主题 — tag 背景稍深、边框清晰、文字亮 */
+[data-theme="dark"] .scada-select .el-select__tags .el-tag,
+[data-theme="dark"] .scada-select .el-select__selection .el-tag {
+  background-color: var(--scada-select-bg, #16213e);
+  border-color: var(--scada-select-border, rgba(34, 211, 238, 0.25));
+  color: var(--el-text-color-primary, #e4e7ed);
+}
+
+[data-theme="dark"] .scada-select .el-select__tags .el-tag .el-tag__close,
+[data-theme="dark"] .scada-select .el-select__selection .el-tag .el-tag__close {
+  color: var(--el-text-color-secondary, #a3a6ad);
+}
+
+[data-theme="dark"] .scada-select .el-select__tags .el-tag .el-tag__close:hover,
+[data-theme="dark"] .scada-select .el-select__selection .el-tag .el-tag__close:hover {
+  color: var(--el-color-danger, #f56c6c);
+}

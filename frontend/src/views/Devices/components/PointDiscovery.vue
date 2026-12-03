@@ -58,23 +58,21 @@
         <el-form label-width="80px">
           <el-form-item :label="t('devices.objectType')">
             <div class="object-type-wrapper">
-              <el-checkbox-group
+              <el-select
                 v-model="selectedObjectTypes"
-                class="compact-checkbox-group"
+                multiple
+                clearable
+                class="scada-select"
+                popper-class="scada-select-dropdown"
+                :placeholder="t('devices.objectTypePlaceholder')"
               >
-                <el-checkbox value="analogInput">AI</el-checkbox>
-                <el-checkbox value="analogOutput">AO</el-checkbox>
-                <el-checkbox value="analogValue">AV</el-checkbox>
-                <el-checkbox value="binaryInput">BI</el-checkbox>
-                <el-checkbox value="binaryOutput">BO</el-checkbox>
-                <el-checkbox value="binaryValue">BV</el-checkbox>
-                <el-checkbox value="multiStateInput">MI</el-checkbox>
-                <el-checkbox value="multiStateOutput">MO</el-checkbox>
-                <el-checkbox value="multiStateValue">MV</el-checkbox>
-                <el-checkbox value="integerValue">IV</el-checkbox>
-                <el-checkbox value="positiveIntegerValue">PIV</el-checkbox>
-                <el-checkbox value="accumulator">ACC</el-checkbox>
-              </el-checkbox-group>
+                <el-option
+                  v-for="opt in OBJECT_TYPE_OPTIONS"
+                  :key="opt.value"
+                  :value="opt.value"
+                  :label="opt.label"
+                />
+              </el-select>
               <span class="object-type-hint">
                 {{ t("devices.objectTypeHint") }}
               </span>
@@ -246,7 +244,6 @@
           type="primary"
           :icon="Search"
           :loading="searching"
-          :disabled="selectedObjectTypes.length === 0"
           @click="handleDiscoverPoints"
         >
           {{ t("devices.startPointDiscovery") }}
@@ -458,23 +455,23 @@ onUnmounted(() => {
 
 // ========== 搜索状态 ==========
 
-/** 默认勾选全部对象类型 */
-const DEFAULT_OBJECT_TYPES = [
-  "analogInput",
-  "analogOutput",
-  "analogValue",
-  "binaryInput",
-  "binaryOutput",
-  "binaryValue",
-  "multiStateInput",
-  "multiStateOutput",
-  "multiStateValue",
-  "integerValue",
-  "positiveIntegerValue",
-  "accumulator",
+/** 对象类型下拉选项（多选下拉：不选即搜所有类型） */
+const OBJECT_TYPE_OPTIONS = [
+  { value: "analogInput", label: "AI" },
+  { value: "analogOutput", label: "AO" },
+  { value: "analogValue", label: "AV" },
+  { value: "binaryInput", label: "BI" },
+  { value: "binaryOutput", label: "BO" },
+  { value: "binaryValue", label: "BV" },
+  { value: "multiStateInput", label: "MI" },
+  { value: "multiStateOutput", label: "MO" },
+  { value: "multiStateValue", label: "MV" },
+  { value: "integerValue", label: "IV" },
+  { value: "positiveIntegerValue", label: "PIV" },
+  { value: "accumulator", label: "ACC" },
 ];
 
-const selectedObjectTypes = ref<string[]>([...DEFAULT_OBJECT_TYPES]);
+const selectedObjectTypes = ref<string[]>([]);
 const searching = ref(false);
 const searchProgress = ref(0);
 const discoveredPoints = ref<DiscoveredPoint[]>([]);
@@ -1184,16 +1181,6 @@ const handleClose = () => {
   overflow: visible;
 }
 
-.compact-checkbox-group {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px 16px;
-}
-
-.compact-checkbox-group .el-checkbox {
-  margin-right: 0;
-}
-
 /* ========== 搜索过滤 ========== */
 .filter-section {
   display: flex;
@@ -1293,10 +1280,6 @@ const handleClose = () => {
     width: 24px;
     margin: 0 6px;
   }
-
-  .compact-checkbox-group {
-    gap: 10px 14px;
-  }
 }
 
 @media (min-width: 768px) and (max-width: 1023px) {
@@ -1384,10 +1367,6 @@ const handleClose = () => {
   .el-form-item :deep(.el-form-item__label) {
     font-size: 15px;
     padding-right: 14px;
-  }
-
-  .compact-checkbox-group {
-    gap: 14px 18px;
   }
 }
 </style>

@@ -618,6 +618,7 @@
     "batchAddPointsAllFailed": "Failed to add {count} points",
     "objectTypeSelection": "Object Type Selection",
     "objectTypeHint": "AI/AO/AV: Analog; BI/BO/BV: Binary; MI/MO/MV: Multi-state",
+    "objectTypePlaceholder": "Leave empty to search all object types",
     "pointFilterPlaceholder": "Search point name, description, type or ID...",
     "noMatchingPoints": "No matching points",
     "clearSearch": "Clear search",
