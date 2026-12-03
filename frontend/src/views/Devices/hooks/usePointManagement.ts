@@ -2,6 +2,7 @@ import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { usePointStore } from '@/stores/points'
 import { useDeviceStore } from '@/stores/devices'
+import { useSystemStore } from '@/stores/system'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import type { PointConfig } from '@/api/types'
 import type { PointDisplay } from '@/stores/points'
@@ -14,6 +15,7 @@ export function usePointManagement(
   const { t } = useI18n()
   const pointStore = usePointStore()
   const deviceStore = useDeviceStore()
+  const systemStore = useSystemStore()
 
   const showPointDialog = ref(false)
   const pointFormRef = ref()
@@ -601,7 +603,7 @@ export function usePointManagement(
       ? String(point.currentValue)
       : '--'
     writeForm.pluginName = pluginName
-    writeForm.priority = null
+    writeForm.priority = systemStore.visualizationConfig.writeValuePriority ?? null
     writeForm.value = ''
     writeForm.selectedBool = null
     writeForm.stateValue = null
