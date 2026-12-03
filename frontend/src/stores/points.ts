@@ -22,6 +22,7 @@ export interface PointDisplay {
   type?: 'analog' | 'digital'
   writable: boolean
   currentValue?: number | boolean | string
+  valueText?: string
   minValue?: number
   maxValue?: number
   lastUpdate?: string
@@ -259,6 +260,7 @@ export const usePointStore = defineStore('points', () => {
               ? (currentValue as number | boolean | string)
               : undefined
           ),
+          valueText: standardPoint?.value_text,
           quality: (standardPoint?.quality as 'good' | 'bad' | 'uncertain') ?? point.quality,
           lastUpdate: timestamp
             ? new Date(timestamp * 1000).toLocaleString('zh-CN')

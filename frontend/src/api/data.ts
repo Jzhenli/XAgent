@@ -19,6 +19,7 @@ export interface StandardPoint {
   data_type?: string
   quality?: string
   timestamp?: number
+  value_text?: string
 }
 
 export interface ReadingsResponse {

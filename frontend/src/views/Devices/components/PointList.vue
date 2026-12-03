@@ -124,7 +124,7 @@
               v-if="row.currentValue !== undefined && row.currentValue !== null"
               class="current-value"
             >
-              {{ row.currentValue }}{{ row.unit ? " " + row.unit : "" }}
+              {{ row.valueText ?? row.currentValue }}{{ row.unit && !row.valueText ? " " + row.unit : "" }}
             </span>
             <span v-else class="text-muted">--</span>
           </template>

@@ -54,7 +54,8 @@ export function parseStandardPoints(rawSp: any[]): { standardPoints: Map<string,
       unit: point.unit,
       data_type: point.data_type,
       quality: point.quality,
-      timestamp: point.timestamp
+      timestamp: point.timestamp,
+      value_text: point.value_text
     })
 
     if (point.timestamp && !timestamp) {
@@ -95,6 +96,7 @@ export function mapPointToDisplay(point: PointConfig, readingData?: ReadingData)
     type: isDigital ? 'digital' : 'analog',
     writable: isPointWritable(point),
     currentValue,
+    valueText: standardPoint?.value_text,
     minValue: (metadata.minValue as number) ?? (metadata.range as number[])?.[0],
     maxValue: (metadata.maxValue as number) ?? (metadata.range as number[])?.[1],
     lastUpdate,
