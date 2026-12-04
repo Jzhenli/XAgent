@@ -603,7 +603,9 @@ export function usePointManagement(
       ? String(point.currentValue)
       : '--'
     writeForm.pluginName = pluginName
-    writeForm.priority = systemStore.visualizationConfig.writeValuePriority ?? null
+    writeForm.priority = (point.metadata?.priority as number | undefined)
+      ?? systemStore.visualizationConfig.writeValuePriority
+      ?? null
     writeForm.value = ''
     writeForm.selectedBool = null
     writeForm.stateValue = null
@@ -662,6 +664,21 @@ export function usePointManagement(
       )
 
       if (result.success) {
+        // BACnet priority 持久化到 metadata
+        if (writeForm.pluginName === 'bacnet' && writeForm.priority !== null && writeForm.priority !== undefined) {
+          try {
+            const currentPoint = pointStore.devices
+              .find(d => d.asset === writeForm.deviceAsset)
+              ?.points.find(p => p.name === writeForm.pointName)
+            const currentMetadata = currentPoint?.metadata || {}
+            await pointStore.updatePoint(writeForm.deviceAsset, writeForm.pointName, {
+              metadata: { ...currentMetadata, priority: Number(writeForm.priority) }
+            })
+          } catch (metaErr) {
+            console.warn('Failed to persist BACnet priority to metadata:', metaErr)
+          }
+        }
+
         ElMessage.success(result.message)
         showWriteDialog.value = false
       } else {
