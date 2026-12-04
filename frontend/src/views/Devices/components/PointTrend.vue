@@ -75,28 +75,30 @@
     <div v-if="pointStore.selectedPoint" class="trend-content">
       <el-card shadow="never" class="search-result-card chart-card">
         <div class="chart-container">
-          <!-- 加载中：接口请求中 / 抽屉首次打开未就绪 -->
-          <div v-if="isTrendLoading" class="chart-loading">
-            <el-icon class="chart-loading__spinner">
-              <Loading />
-            </el-icon>
-            <span class="chart-loading__text">{{ t("pointTrend.loading") }}</span>
-          </div>
-          <!-- 空态：接口返回空数据或请求失败 -->
+          <!-- 图表始终常驻挂载，避免 v-if 销毁重建导致闪烁 -->
+          <v-chart
+            v-if="chartReady && pointStore.selectedPoint"
+            :option="chartOption"
+            :autoresize="true"
+            class="trend-chart"
+          />
+          <!-- 空态遮罩：接口返回空数据 -->
           <div
-            v-else-if="pointStore.selectedPoint && trendData.length === 0"
+            v-if="chartReady && pointStore.selectedPoint && trendData.length === 0 && !pointStore.pointTrendLoading"
             class="chart-empty"
           >
             <span class="chart-empty__icon">📊</span>
             <p>{{ t("pointTrend.noHistoryData") }}</p>
           </div>
-          <!-- 图表 -->
-          <v-chart
-            v-else
-            :option="chartOption"
-            class="trend-chart"
-            autoresize
-          />
+          <!-- 加载中遮罩：接口请求中 或 首次打开未就绪 -->
+          <transition name="fade">
+            <div v-if="isTrendLoading" class="chart-loading">
+              <el-icon class="chart-loading__spinner">
+                <Loading />
+              </el-icon>
+              <span class="chart-loading__text">{{ t("pointTrend.loading") }}</span>
+            </div>
+          </transition>
         </div>
       </el-card>
 
@@ -663,6 +665,11 @@ const chartOption = computed(() => {
     : t("pointTrend.value");
 
   return {
+    // 平滑过渡：显式配置动画时长与缓动，数据更新时不再突兀
+    animation: true,
+    animationDuration: 600,
+    animationEasing: "cubicInOut" as const,
+    animationThreshold: 2000,
     title: {
       text: `${point.description || point.name} (${point.name})`,
       left: "center",
@@ -980,6 +987,21 @@ onUnmounted(() => {
   align-items: center;
   justify-content: center;
   gap: 12px;
+  /* 纯半透明遮罩，避免 backdrop-filter 在低端平板上触发 CPU 软件模糊 */
+  background: var(--bg-card);
+  opacity: 0.85;
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* fade 过渡：loading 遮罩淡入淡出，避免生硬闪现 */
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.2s ease;
+}
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
 }
 
 .chart-loading__spinner {
@@ -1001,6 +1023,8 @@ onUnmounted(() => {
   align-items: center;
   justify-content: center;
   color: var(--text-secondary);
+  background: var(--bg-card);
+  z-index: 1;
 }
 
 .chart-empty__icon {
