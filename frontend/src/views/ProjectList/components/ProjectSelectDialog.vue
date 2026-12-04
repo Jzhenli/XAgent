@@ -31,7 +31,7 @@
             @change="(checked) => handleToggle(index, checked)"
           />
           <div class="project-info">
-            <span class="project-name" :title="item.name">{{ item.name }}</span>
+            <span class="project-name" :title="decodeName(item.name)">{{ decodeName(item.name) }}</span>
             <el-tag
               :type="item.type === 'Dashboard' ? 'info' : 'warning'"
               size="small"
@@ -71,6 +71,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import type { PanelType } from "@/views/ScadaEditor/types";
+import { decodeName } from "../utils";
 
 interface ProjectSelectItem {
   name: string;

@@ -9,7 +9,7 @@
           :color="{ normal: 'var(--text-primary)' }"
           @click="handleGoBack"
         />
-        <span class="project-name">{{ currentPanel?.name || 'Loading...' }}</span>
+        <span class="project-name">{{ currentPanel ? decodeName(currentPanel.name) : 'Loading...' }}</span>
       </div>
       <div class="header-actions">
         <div class="action-btn" @click="handlePreview">
@@ -36,7 +36,7 @@
     </div>
 
     <div v-if="isPreviewMode" class="preview-header">
-      <span class="preview-title">{{ currentPanel!.name }}</span>
+      <span class="preview-title">{{ decodeName(currentPanel!.name) }}</span>
       <div class="preview-actions">
         <el-button size="small" @click="handleExitPreview">{{ $t('scada.exitPreview') }}</el-button>
       </div>
@@ -180,6 +180,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { FullScreen, View, Download, Upload, Check } from '@element-plus/icons-vue'
 import { Icon } from '@/icon'
 import { clamp } from './utils/math'
+import { decodeName } from '@/views/ProjectList/utils'
 import { useScadaData } from './hooks/useScadaEditor'
 import { useScadaNavigationGuard } from './hooks/useScadaNavigationGuard'
 import ComponentPalette from './components/ComponentPalette.vue'

@@ -71,6 +71,7 @@ import { useScadaPolling } from "@/views/ScadaEditor/hooks/useScadaBinding";
 import { useScadaPointReader, ScadaPointReaderKey } from "@/utils/scadaPointReader";
 import { projectApi } from "@/api/projects";
 import type { Project } from "@/types/project";
+import { decodeName, extractSortOrder } from "@/views/ProjectList/utils";
 import { useSystemStore } from "@/stores/system";
 import { ArrowLeft, Loading } from "@element-plus/icons-vue";
 import ScadaCanvas from "@/views/ScadaEditor/components/ScadaCanvas.vue";
@@ -107,7 +108,7 @@ const {
 const tabs = computed(() =>
   panels.value.map((panel) => ({
     key: panel.id,
-    name: panel.name || t('vant.noPanel'),
+    name: decodeName(panel.name) || t('vant.noPanel'),
   })),
 );
 
@@ -135,7 +136,16 @@ const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() 
 const fetchPanels = async () => {
   try {
     const res = await projectApi.list();
-    const sorted = (res.items ?? []).sort((a, b) => a.createdAt - b.createdAt);
+    // 按项目 name 里的排序序号排列，无序号的旧数据回退到 createdAt
+    const sorted = (res.items ?? []).sort((a, b) => {
+      const oa = extractSortOrder(a.name);
+      const ob = extractSortOrder(b.name);
+      if (oa !== Infinity || ob !== Infinity) {
+        // 至少一个带序号前缀，按序号排；没前缀的排末尾（Infinity）
+        return oa - ob;
+      }
+      return a.createdAt - b.createdAt;
+    });
     panels.value = sorted;
   } catch {
     ElMessage.error(t('vant.loadPanelsFailed'));

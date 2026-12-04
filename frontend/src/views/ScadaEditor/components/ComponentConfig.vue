@@ -242,7 +242,7 @@
         <div class="section-title">{{ t("componentConfig.panelInfo") }}</div>
         <div class="info-item">
           <span class="info-label">{{ t("componentConfig.panelName") }}</span>
-          <span class="info-value">{{ currentPanel.name }}</span>
+          <span class="info-value">{{ decodeName(currentPanel.name) }}</span>
         </div>
         <div class="info-item">
           <span class="info-label">{{
@@ -274,6 +274,7 @@ import { useI18n } from "vue-i18n";
 import { usePointStore } from "@/stores/points";
 import { getConfigPanel } from "../component-registry";
 import { useScadaProps } from "../hooks/useScadaProps";
+import { decodeName } from "@/views/ProjectList/utils";
 
 const { t } = useI18n();
 const pointStore = usePointStore();

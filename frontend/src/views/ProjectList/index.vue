@@ -62,7 +62,16 @@
     </div>
 
     <div v-else class="scrollable-content">
-      <div class="project-grid">
+      <VueDraggable
+        v-model="projects"
+        class="project-grid"
+        :animation="200"
+        ghost-class="drag-ghost"
+        chosen-class="drag-chosen"
+        drag-class="drag-dragging"
+        handle=".project-card"
+        @end="handleDragEnd"
+      >
         <ProjectCard
           v-for="project in projects"
           :key="project.id"
@@ -76,7 +85,7 @@
           @settings="openEditDialog"
           @delete="handleDelete"
         />
-      </div>
+      </VueDraggable>
     </div>
 
     <CreateDialog
@@ -128,6 +137,7 @@ import { ref, onMounted, computed } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 import { ElMessage, ElMessageBox } from "element-plus";
+import { VueDraggable } from "vue-draggable-plus";
 import {
   Plus,
   VideoPlay,
@@ -144,6 +154,13 @@ import ProjectCard from "./components/ProjectCard.vue";
 import CreateDialog from "./components/CreateDialog.vue";
 import EditDialog from "./components/EditDialog.vue";
 import ProjectSelectDialog from "./components/ProjectSelectDialog.vue";
+import {
+  encodeName,
+  decodeName,
+  extractSortOrder,
+  hasSortPrefix,
+  getMaxSortOrder,
+} from "./utils";
 
 const { t } = useI18n();
 const router = useRouter();
@@ -194,6 +211,35 @@ const getErrorMessage = (error: unknown, fallback: string): string => {
   return fallback;
 };
 
+/** 旧数据迁移：为无排序前缀的项目按 createdAt 分配序号并批量保存 */
+const migrateOldProjects = async (items: ProjectBrief[]): Promise<ProjectBrief[]> => {
+  // 按 createdAt 升序排旧项目
+  const sorted = [...items].sort((a, b) => a.createdAt - b.createdAt);
+
+  // 为每个项目分配新序号并发起更新请求
+  const updates = sorted.map((project, index) => {
+    const actualName = decodeName(project.name);
+    const newName = encodeName(actualName, index + 1);
+    return projectApi.update(project.id, {
+      name: newName,
+      updatedAt: Date.now(),
+    });
+  });
+
+  try {
+    await Promise.all(updates);
+    ElMessage.info("已为旧项目自动排序");
+  } catch {
+    ElMessage.warning("自动排序部分失败");
+  }
+
+  // 返回带排序前缀的本地数据，避免再次请求
+  return sorted.map((project, index) => ({
+    ...project,
+    name: encodeName(decodeName(project.name), index + 1),
+  }));
+};
+
 /** 从后端加载项目列表（概要，不含 data） */
 const loadProjects = async (): Promise<boolean> => {
   if (loading.value) return false;
@@ -202,16 +248,60 @@ const loadProjects = async (): Promise<boolean> => {
 
   try {
     const res = await projectApi.listBrief();
-    projects.value = (res?.items ?? []).sort(
-      (a, b) => a.createdAt - b.createdAt,
-    );
+    let items = res?.items ?? [];
 
+    // 检查是否有旧数据（无排序前缀），需要先迁移
+    const needsMigration = items.some((p) => !hasSortPrefix(p.name));
+    if (needsMigration) {
+      items = await migrateOldProjects(items);
+    } else {
+      // 正常按排序前缀排序
+      items = items.sort(
+        (a, b) => extractSortOrder(a.name) - extractSortOrder(b.name),
+      );
+    }
+
+    projects.value = items;
     return true;
   } catch (error) {
     ElMessage.error(getErrorMessage(error, t("common.error")));
     return false;
   } finally {
     loading.value = false;
+  }
+};
+
+/** 拖拽结束：重新分配排序序号并批量保存 */
+const handleDragEnd = async () => {
+  const updates = projects.value
+    .map((project, index) => {
+      const actualName = decodeName(project.name);
+      const newName = encodeName(actualName, index + 1);
+
+      // 如果名称没变，跳过
+      if (project.name === newName) return null;
+
+      return {
+        id: project.id,
+        newName,
+      };
+    })
+    .filter((u): u is { id: string; newName: string } => u !== null);
+
+  if (updates.length === 0) return;
+
+  try {
+    await Promise.all(
+      updates.map((u) =>
+        projectApi.update(u.id, {
+          name: u.newName,
+          updatedAt: Date.now(),
+        }),
+      ),
+    );
+  } catch (error) {
+    ElMessage.error(getErrorMessage(error, "排序保存失败"));
+    await loadProjects();
   }
 };
 
@@ -255,9 +345,14 @@ const handleCreate = async () => {
   try {
     const now = Date.now();
 
+    // 新项目分配当前最大排序 + 1
+    const maxOrder = getMaxSortOrder(projects.value.map((p) => p.name));
+    const newSortOrder = maxOrder + 1;
+    const encodedName = encodeName(dialogName.value.trim(), newSortOrder);
+
     const res = await projectApi.create({
       id: `panel-${now}`,
-      name: dialogName.value.trim(),
+      name: encodedName,
       type: dialogType.value,
       description: dialogDescription.value.trim(),
       data: {},
@@ -277,9 +372,13 @@ const handleCreate = async () => {
 };
 
 /** 打开编辑项目对话框 */
+const editingProjectRawName = ref<string>("");
+
 const openEditDialog = (project: ProjectBrief) => {
   editingProjectId.value = project.id;
-  dialogName.value = project.name;
+  editingProjectRawName.value = project.name;
+  // 编辑时显示解码后的实际名称（去掉排序前缀）
+  dialogName.value = decodeName(project.name);
   dialogDescription.value = project.description || "";
   showEditDialog.value = true;
 };
@@ -289,8 +388,15 @@ const handleSaveEdit = async () => {
   if (!editingProjectId.value) return;
 
   try {
+    // 从原始 name 中提取原排序序号
+    const originalOrder = extractSortOrder(editingProjectRawName.value);
+    // 如果原始项目有排序前缀，保留原排序；否则按未处理处理
+    const savedName = isFinite(originalOrder)
+      ? encodeName(dialogName.value, originalOrder)
+      : dialogName.value;
+
     const res = await projectApi.update(editingProjectId.value, {
-      name: dialogName.value,
+      name: savedName,
       description: dialogDescription.value,
       updatedAt: Date.now(),
     });
@@ -480,7 +586,19 @@ const handleImportFileChange = async (event: Event) => {
 const handleImportConfirm = async (indices: number[]) => {
   importConfirmLoading.value = true;
   try {
-    const requests = indices.map((i) => parsedImportProjects.value[i]);
+    // 当前已有的最大排序序号
+    const maxOrder = getMaxSortOrder(projects.value.map((p) => p.name));
+    let orderCursor = maxOrder + 1;
+
+    const requests = indices.map((i) => {
+      const req = parsedImportProjects.value[i];
+      // 为导入的项目分配连续排序序号，追加到现有项目之后
+      return {
+        ...req,
+        name: encodeName(decodeName(req.name), orderCursor++),
+      };
+    });
+
     const results = await Promise.allSettled(
       requests.map((request) => projectApi.create(request)),
     );
@@ -591,6 +709,24 @@ const formatTime = (timestamp: number) => {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
   gap: 20px;
+}
+
+/* 拖拽视觉反馈 */
+.project-grid :deep(.drag-ghost) {
+  opacity: 0.5;
+  background: var(--el-color-primary-light-9, rgba(102, 102, 255, 0.1));
+  border: 2px dashed var(--el-color-primary);
+  border-radius: 10px;
+}
+
+.project-grid :deep(.drag-chosen) {
+  cursor: grabbing;
+}
+
+.project-grid :deep(.drag-dragging) {
+  transform: scale(1.02);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2);
+  z-index: 100;
 }
 
 .loading-state {

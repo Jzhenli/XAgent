@@ -2,7 +2,7 @@
   <el-card class="project-card" shadow="hover">
     <div class="project-info">
       <div class="project-title-row">
-        <span class="project-name">{{ project.name }}</span>
+        <span class="project-name">{{ displayName }}</span>
         <el-tag
           :type="project.type === 'Dashboard' ? 'info' : 'warning'"
           size="small"
@@ -67,13 +67,15 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from "vue";
 import { Icon } from "@/icon/index";
 import type { ProjectBrief } from "@/api/projects";
 import { useThemeStore } from "@/stores/theme";
+import { decodeName } from "../utils";
 
 const themeStore = useThemeStore();
 
-withDefaults(
+const props = withDefaults(
   defineProps<{
     project: ProjectBrief;
     formatTime: (timestamp: number) => string;
@@ -87,6 +89,9 @@ withDefaults(
     canDelete: true,
   }
 );
+
+/** 解码项目名（去掉排序前缀，仅用于显示） */
+const displayName = computed(() => decodeName(props.project.name));
 
 defineEmits<{
   (e: "preview", project: ProjectBrief): void;
