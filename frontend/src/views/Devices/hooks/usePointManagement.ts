@@ -586,7 +586,7 @@ export function usePointManagement(
       return 'analog'
     }
 
-    if (BINARY_TYPES.includes(objectType)) return 'binary'
+    if (BINARY_TYPES.includes(objectType)) return 'analog'
 
     return 'analog'
   }
