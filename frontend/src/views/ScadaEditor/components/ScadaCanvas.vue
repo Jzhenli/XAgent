@@ -172,7 +172,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
+import { computed, onMounted, onUnmounted } from 'vue'
 import { useScadaCanvas } from '../hooks/useScadaCanvas'
 import { getComponent } from '../registry'
 import type { GuideLine, ResizeHandle } from '../types'
@@ -259,42 +259,6 @@ const handleDocumentPointerDown = () => {
 onMounted(() => {
   document.addEventListener('pointerdown', handleDocumentPointerDown)
 })
-
-watch(
-  () => currentPanel.value?.components,
-  () => {
-    const components = currentPanel.value?.components ?? []
-    
-    // 按类型分组统计 mount 耗时
-    const typeStartTimes: Record<string, number> = {}
-    components.forEach(c => {
-      if (!typeStartTimes[c.type]) typeStartTimes[c.type] = performance.now()
-    })
-    
-    console.time('ScadaCanvas_TOTAL_PATCH')
-    nextTick(() => {
-      console.timeEnd('ScadaCanvas_TOTAL_PATCH')
-      
-      // 按类型打印每个组的耗时（近似值）
-      const typeCounts: Record<string, { count: number; time: number }> = {}
-      components.forEach(c => {
-        if (!typeCounts[c.type]) {
-          typeCounts[c.type] = { count: 0, time: performance.now() - typeStartTimes[c.type] }
-        }
-        typeCounts[c.type].count++
-      })
-      
-      console.table(
-        Object.entries(typeCounts).map(([type, data]) => ({
-          组件类型: type,
-          数量: data.count,
-          单组件平均耗时: (data.time / data.count).toFixed(2) + ' ms'
-        }))
-      )
-    })
-  },
-  { deep: true, flush: 'pre' }
-)
 
 onUnmounted(() => {
   document.removeEventListener('pointerdown', handleDocumentPointerDown)

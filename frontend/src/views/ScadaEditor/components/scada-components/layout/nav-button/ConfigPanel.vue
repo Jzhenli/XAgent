@@ -164,11 +164,11 @@
         <el-option
           v-for="p in projects"
           :key="p.id"
-          :label="p.name"
+          :label="decodeName(p.name)"
           :value="p.id"
         >
           <div class="project-option">
-            <span class="project-name">{{ p.name }}</span>
+            <span class="project-name">{{ decodeName(p.name) }}</span>
             <span class="project-type-tag" :class="p.type === 'Dashboard' ? 'type-dashboard' : 'type-graphic'">
               {{ p.type === 'Dashboard' ? t('scada.dashboardType') : t('scada.graphicType') }}
             </span>
@@ -190,6 +190,7 @@ import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useScadaConfig } from '../../../../hooks/useScadaEditor'
 import { projectApi } from '@/api/projects'
+import { decodeName } from '../../../../../ProjectList/utils'
 import XIcon from '@/icon/index.vue'
 import type { ScadaComponent, NavButtonComponentConfig } from '../../../../types'
 import type { Project } from '@/types/project'
