@@ -919,7 +919,8 @@
       "alert_polling_enabled": "Enable Alert Polling",
       "alert_polling_enabled_hint": "Periodically fetch latest alerts",
       "last_preview_url": "Last Preview URL",
-      "write_value_priority": "Write Priority"
+      "write_value_priority": "Write Priority",
+      "enable_floating_ball": "Enable Floating Ball"
     },
     "config_saved": "Visualization config saved",
     "config_load_failed": "Config Load Failed",

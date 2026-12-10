@@ -160,6 +160,11 @@
             :step="1"
           />
         </el-form-item>
+        <!-- <el-form-item :label="$t('settings.visualization.enable_floating_ball')">
+          <el-switch
+            v-model="draft.enableFloatingBall"
+          />
+        </el-form-item> -->
       </el-form>
     </div>
   </div>

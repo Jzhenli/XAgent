@@ -29,6 +29,7 @@ export interface VisualizationConfig {
   lastPreviewUrl: string
   alertPollingEnabled: boolean
   writeValuePriority: number
+  enableFloatingBall: boolean
 }
 
 export const useSystemStore = defineStore('system', () => {
@@ -57,7 +58,8 @@ export const useSystemStore = defineStore('system', () => {
     autoJumpPreview: false,
     lastPreviewUrl: '',
     alertPollingEnabled: false,
-    writeValuePriority: 16
+    writeValuePriority: 16,
+    enableFloatingBall: false
   })
 
   const loading = ref(false)

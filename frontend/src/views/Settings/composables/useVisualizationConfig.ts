@@ -9,6 +9,7 @@ const AUTO_JUMP_PREVIEW_KEY = 'visualization.auto_jump_preview'
 const LAST_PREVIEW_URL_KEY = 'visualization.last_preview_url'
 const ALERT_POLLING_ENABLED_KEY = 'visualization.alert_polling_enabled'
 const WRITE_VALUE_PRIORITY_KEY = 'visualization.write_value_priority'
+const ENABLE_FLOATING_BALL_KEY = 'visualization.enable_floating_ball'
 const DEFAULT_POLLING_INTERVAL = 3000
 const DEFAULT_WRITE_VALUE_PRIORITY = 16
 
@@ -18,6 +19,7 @@ const createDefaultDraft = (): VisualizationConfig => ({
   lastPreviewUrl: '',
   alertPollingEnabled: false,
   writeValuePriority: DEFAULT_WRITE_VALUE_PRIORITY,
+  enableFloatingBall: false,
 })
 
 export function useVisualizationConfig() {
@@ -56,6 +58,10 @@ export function useVisualizationConfig() {
       const priorityValue = settings[WRITE_VALUE_PRIORITY_KEY]
       systemStore.visualizationConfig.writeValuePriority =
         priorityValue !== null && typeof priorityValue === 'number' ? priorityValue : DEFAULT_WRITE_VALUE_PRIORITY
+
+      const floatingBallValue = settings[ENABLE_FLOATING_BALL_KEY]
+      systemStore.visualizationConfig.enableFloatingBall =
+        floatingBallValue !== null && typeof floatingBallValue === 'boolean' ? floatingBallValue : false
     } catch (err) {
       console.warn('Failed to load visualization config from backend:', err)
       systemStore.visualizationConfig.pollingInterval = DEFAULT_POLLING_INTERVAL
@@ -63,6 +69,7 @@ export function useVisualizationConfig() {
       systemStore.visualizationConfig.lastPreviewUrl = ''
       systemStore.visualizationConfig.alertPollingEnabled = false
       systemStore.visualizationConfig.writeValuePriority = DEFAULT_WRITE_VALUE_PRIORITY
+      systemStore.visualizationConfig.enableFloatingBall = false
     } finally {
       // 无论成功失败都把 store 当前值同步到草稿，保证表单有可回显的数据
       syncDraftFromStore()
@@ -88,6 +95,8 @@ export function useVisualizationConfig() {
         changedEntries.push([ALERT_POLLING_ENABLED_KEY, d.alertPollingEnabled])
       if (d.writeValuePriority !== s.writeValuePriority)
         changedEntries.push([WRITE_VALUE_PRIORITY_KEY, d.writeValuePriority])
+      if (d.enableFloatingBall !== s.enableFloatingBall)
+        changedEntries.push([ENABLE_FLOATING_BALL_KEY, d.enableFloatingBall])
 
       // 2. 全部没变化 → 直接返回，不发请求也不弹 toast
       if (changedEntries.length === 0) return
