@@ -132,14 +132,17 @@ export const deviceApi = {
   // ========== 点位发现相关API ==========
 
   async discoverPoints(asset: string, request: DiscoverPointsRequest): Promise<DiscoverPointsResponse> {
-    const res = await api.post(`/api/devices/${asset}/discover-points`, request)
+    // 点位发现涉及网络扫描与对象枚举，耗时可能较长，放宽到 120 秒
+    const res = await api.post(`/api/devices/${asset}/discover-points`, request, {
+      timeout: 120000
+    })
     return res.data
   },
 
   async batchAddPoints(asset: string, request: BatchAddPointsRequest): Promise<BatchAddPointsResponse> {
     // 批量添加含一次插件重载（可能走网络连接测试），放宽超时
     const res = await api.post(`/api/devices/${asset}/points/batch`, request, {
-      timeout: 60000
+      timeout: 120000
     })
     return res.data
   }
