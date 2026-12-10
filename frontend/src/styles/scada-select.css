@@ -161,6 +161,26 @@
   color: var(--el-text-color-secondary, #909399);
 }
 
+/* ===== 点位绑定弹框触发图标 ===== */
+.pbm-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  margin-left: auto;
+  flex-shrink: 0;
+  cursor: pointer;
+  font-size: 14px;
+  color: rgba(255, 255, 255, 1);
+  transition: color 0.2s ease;
+  line-height: 1;
+}
+
+.pbm-trigger:hover {
+  color: var(--scada-cyan);
+}
+
 .scada-select .el-select__tags .el-tag .el-tag__close:hover,
 .scada-select .el-select__selection .el-tag .el-tag__close:hover {
   color: var(--el-color-danger, #f56c6c);

@@ -57,7 +57,16 @@
       </div>
 
       <div v-if="showPointBinding" class="config-section">
-        <div class="section-title">{{ t("componentConfig.pointBinding") }}</div>
+        <div class="section-title">
+          {{ t("componentConfig.pointBinding") }}
+          <span class="section-title-actions">
+            <span
+              class="pbm-trigger"
+              :title="t('componentConfig.bindingModalOpenHint')"
+              @click="openBindingModal"
+            >🔍</span>
+          </span>
+        </div>
         <div class="form-group">
           <label>{{ t("componentConfig.device") }}</label>
           <el-select
@@ -265,6 +274,14 @@
       <span class="empty-icon">📦</span>
       <p>{{ t("componentConfig.selectComponentHint") }}</p>
     </div>
+
+    <!-- 点位绑定弹框 -->
+    <PointBindingModal
+      :visible="bindingModal.visible.value"
+      :current-binding="bindingModal.lastBinding.value"
+      @close="bindingModal.close"
+      @confirm="bindingModal.handleConfirm"
+    />
   </div>
 </template>
 
@@ -274,10 +291,15 @@ import { useI18n } from "vue-i18n";
 import { usePointStore } from "@/stores/points";
 import { getConfigPanel } from "../component-registry";
 import { useScadaProps } from "../hooks/useScadaProps";
+import { useScadaEditor } from "../hooks/useScadaEditor";
 import { decodeName } from "@/views/ProjectList/utils";
+import PointBindingModal from "../modal/PointBindingModal.vue";
+import { usePointBindingModal } from "../hooks/usePointBindingModal";
 
 const { t } = useI18n();
 const pointStore = usePointStore();
+const scada = useScadaEditor();
+const bindingModal = usePointBindingModal();
 
 const bgImageInput = ref<HTMLInputElement | null>(null);
 
@@ -347,6 +369,38 @@ const showPointBinding = computed(() => {
   if (!component.value) return false;
   return !POINT_BINDINGLESS_TYPES.has(component.value.type);
 });
+
+/** 打开点位绑定弹框 */
+const openBindingModal = () => {
+  if (!component.value) return;
+  bindingModal.open({
+    currentBinding: component.value.binding ?? null,
+    onConfirm: (binding) => {
+      if (!component.value) return;
+      if (binding) {
+        const device = pointStore.devices.find(
+          (d) => d.asset === binding.deviceId
+        );
+        const point = device?.points.find((p) => p.name === binding.pointName);
+        scada.updateComponent(component.value.id, {
+          binding: {
+            deviceId: binding.deviceId,
+            pointName: binding.pointName,
+            pointDescription: point?.description,
+            unit: point?.unit,
+          },
+        });
+        // 同步回填本地状态，确保下拉框显示最新值
+        selectedDevice.value = binding.deviceId;
+        selectedPoint.value = binding.pointName;
+      } else {
+        scada.updateComponent(component.value.id, { binding: null });
+        selectedDevice.value = "";
+        selectedPoint.value = "";
+      }
+    },
+  });
+};
 
 const triggerBgImageUpload = () => {
   bgImageInput.value?.click();
@@ -433,6 +487,14 @@ const triggerBgImageUpload = () => {
   display: flex;
   align-items: center;
   gap: 8px;
+  justify-content: space-between;
+}
+
+.section-title-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .section-title::before {

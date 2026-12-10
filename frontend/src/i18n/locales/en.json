@@ -2094,7 +2094,14 @@
     "label": "Label",
     "permissionSection": "Permission Control",
     "powerWriteRole": "Power Switch Write Control",
-    "allRolesCanWrite": "All roles can write"
+    "allRolesCanWrite": "All roles can write",
+    "bindingModalTitle": "Select Point Binding",
+    "bindingModalSearchPlaceholder": "Search device name, point name or description...",
+    "bindingModalEmpty": "No matching points found",
+    "bindingModalNoDevice": "No device data available",
+    "bindingModalDevicePointCount": "{count} points",
+    "bindingModalMatchedCount": "{count} matched results",
+    "bindingModalClear": "Clear Binding"
   },
   "scadaComponentCategories": {
     "gauge": "Gauges",

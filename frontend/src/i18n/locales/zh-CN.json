@@ -2095,7 +2095,14 @@
     "label": "标签",
     "permissionSection": "权限控制",
     "powerWriteRole": "电源开关可写控制",
-    "allRolesCanWrite": "所有角色可写"
+    "allRolesCanWrite": "所有角色可写",
+    "bindingModalTitle": "点位绑定选择",
+    "bindingModalSearchPlaceholder": "搜索设备名、点位名或描述...",
+    "bindingModalEmpty": "没有匹配的点位",
+    "bindingModalNoDevice": "暂无设备数据",
+    "bindingModalDevicePointCount": "{count} 个点位",
+    "bindingModalMatchedCount": "共 {count} 个匹配结果",
+    "bindingModalClear": "清空绑定"
   },
   "scadaComponentCategories": {
     "gauge": "仪表",

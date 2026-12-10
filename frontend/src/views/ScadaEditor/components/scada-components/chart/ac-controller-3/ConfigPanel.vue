@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <div class="config-section">
     <div class="section-title">
       {{ t("componentConfig.acController3Config") }}
@@ -16,6 +16,7 @@
         <div class="binding-group">
           <div class="binding-label">
             {{ t("componentConfig.powerBinding") }}
+            <span class="pbm-trigger" @click="openBindingModal('power')">🔍</span>
           </div>
           <div class="form-group">
             <label>{{ t("componentConfig.device") }}</label>
@@ -64,6 +65,7 @@
         <div class="binding-group">
           <div class="binding-label">
             {{ t("componentConfig.setpointBinding") }}
+            <span class="pbm-trigger" @click="openBindingModal('setpoint')">🔍</span>
           </div>
           <div class="form-group">
             <label>{{ t("componentConfig.device") }}</label>
@@ -114,6 +116,7 @@
         <div class="binding-group">
           <div class="binding-label">
             {{ t("componentConfig.currentValueBindingConfig") }}
+            <span class="pbm-trigger" @click="openBindingModal('currentValue')">🔍</span>
           </div>
           <div class="form-group">
             <label>{{ t("componentConfig.device") }}</label>
@@ -164,6 +167,7 @@
         <div class="binding-group">
           <div class="binding-label">
             {{ t("componentConfig.modeBinding") }}
+            <span class="pbm-trigger" @click="openBindingModal('mode')">🔍</span>
           </div>
           <div class="form-group">
             <label>{{ t("componentConfig.device") }}</label>
@@ -210,6 +214,7 @@
         <div class="binding-group binding-group--last">
           <div class="binding-label">
             {{ t("componentConfig.fanSpeedBinding") }}
+            <span class="pbm-trigger" @click="openBindingModal('fanSpeed')">🔍</span>
           </div>
           <div class="form-group">
             <label>{{ t("componentConfig.device") }}</label>
@@ -1325,6 +1330,14 @@
         </div>
       </el-collapse-item>
     </el-collapse>
+
+    <!-- 点位绑定弹框 -->
+    <PointBindingModal
+      :visible="bindingModal.visible.value"
+      :current-binding="bindingModal.lastBinding.value"
+      @close="bindingModal.close"
+      @confirm="bindingModal.handleConfirm"
+    />
   </div>
 </template>
 
@@ -1334,6 +1347,8 @@ import { useI18n } from "vue-i18n";
 import { usePointStore } from "@/stores/points";
 import { useUserStore } from "@/stores/users";
 import { useScadaConfig } from "../../../../hooks/useScadaEditor";
+import PointBindingModal from "../../../../modal/PointBindingModal.vue";
+import { usePointBindingModal } from "../../../../hooks/usePointBindingModal";
 import type {
   ScadaComponent,
   AcController3ComponentConfig,
@@ -1344,6 +1359,7 @@ import type {
 const { t } = useI18n();
 const pointStore = usePointStore();
 const userStore = useUserStore();
+const bindingModal = usePointBindingModal();
 
 const props = defineProps<{
   component: ScadaComponent;
@@ -1424,6 +1440,21 @@ const handlePointChange = (key: BindingKey, pointName: string) => {
   };
   currentBindings.value = { ...currentBindings.value, [key]: newBinding };
   updateConfig("bindings", currentBindings.value);
+};
+
+/** 打开点位绑定弹框 */
+const openBindingModal = (key: BindingKey) => {
+  bindingModal.open({
+    currentBinding: currentBindings.value[key] ?? null,
+    onConfirm: (binding) => {
+      if (!binding) {
+        handleDeviceChange(key, "");
+      } else {
+        handleDeviceChange(key, binding.deviceId);
+        handlePointChange(key, binding.pointName);
+      }
+    },
+  });
 };
 
 // 渐变色更新
