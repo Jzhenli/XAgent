@@ -20,7 +20,7 @@
 import asyncio
 import logging
 import time
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Set
 
 from XAgent.xcore.plugins.south import SouthPluginBase
 from XAgent.xcore.services.bacnet_compat import abort_pending_transactions, patch_bacpypes
@@ -42,7 +42,15 @@ from .constants import (
     DEFAULT_HEARTBEAT_TIMEOUT,
     DEFAULT_HEARTBEAT_RETRIES,
     DEFAULT_WRITE_TIMEOUT,
+    DEFAULT_COV_ENABLED,
+    DEFAULT_COV_LIFETIME,
+    DEFAULT_COV_CONFIRMED,
+    DEFAULT_COV_MAX_POINTS,
+    DEFAULT_COV_SUBSCRIBE_CONCURRENCY,
+    DEFAULT_COV_UNSUBSCRIBE_TIMEOUT,
+    DEFAULT_COV_BASELINE_INTERVAL,
 )
+from .cov import BACnetCOVManager
 
 logger = logging.getLogger(__name__)
 
@@ -51,6 +59,7 @@ _Application = None
 _DeviceObject = None
 _NetworkPortObject = None
 _ErrorRejectAbortNack = None
+_Address = None
 
 
 class BACnetAppManager:
@@ -69,7 +78,26 @@ class BACnetAppManager:
     _local_port: int = 47809  # 固定使用 47809（设备轮询专用）
     _lock: Optional[asyncio.Lock] = None  # 延迟创建，确保在有 event loop 时初始化
     _reference_count: int = 0
-    
+
+    # COV subscriberProcessIdentifier 全局池（共享 app 的 _cov_contexts key
+    # 是 (address, pid)，多设备插件共存时 pid 必须全局唯一）
+    _cov_pids: Set[int] = set()
+    _next_cov_pid: int = 1
+
+    @classmethod
+    def acquire_cov_pid(cls) -> int:
+        """分配一个全局唯一的 COV subscriberProcessIdentifier"""
+        while cls._next_cov_pid in cls._cov_pids:
+            cls._next_cov_pid += 1
+        pid = cls._next_cov_pid
+        cls._cov_pids.add(pid)
+        cls._next_cov_pid += 1
+        return pid
+
+    @classmethod
+    def release_cov_pid(cls, pid: int) -> None:
+        cls._cov_pids.discard(pid)
+
     @classmethod
     async def get_shared_app(cls) -> Any:
         """
@@ -178,7 +206,7 @@ class BACnetAppManager:
 
 def _check_bacnet_available():
     global BACNET_AVAILABLE, _Application, _DeviceObject
-    global _NetworkPortObject, _ErrorRejectAbortNack
+    global _NetworkPortObject, _ErrorRejectAbortNack, _Address
 
     if BACNET_AVAILABLE is not None:
         return BACNET_AVAILABLE
@@ -188,11 +216,13 @@ def _check_bacnet_available():
         from bacpypes3.local.device import DeviceObject
         from bacpypes3.local.networkport import NetworkPortObject
         from bacpypes3.apdu import ErrorRejectAbortNack
+        from bacpypes3.pdu import Address
 
         _Application = Application
         _DeviceObject = DeviceObject
         _NetworkPortObject = NetworkPortObject
         _ErrorRejectAbortNack = ErrorRejectAbortNack
+        _Address = Address
         BACNET_AVAILABLE = True
         patch_bacpypes()
     except ImportError as e:
@@ -242,6 +272,13 @@ class BACnetPlugin(SouthPluginBase):
                 "max_concurrent_reads": {"type": "integer", "default": 20, "title": "最大并发读取数"},
                 "batch_read_enabled": {"type": "boolean", "default": True, "title": "批量读取开关"},
                 "batch_size": {"type": "integer", "default": 50, "title": "批量大小"},
+                "cov_enabled": {"type": "boolean", "default": DEFAULT_COV_ENABLED, "title": "启用COV订阅"},
+                "cov_lifetime": {"type": "integer", "default": DEFAULT_COV_LIFETIME, "title": "COV订阅有效期(秒,0=永久)"},
+                "cov_confirmed": {"type": "boolean", "default": DEFAULT_COV_CONFIRMED, "title": "使用确认型COV通知"},
+                "cov_max_points": {"type": "integer", "default": DEFAULT_COV_MAX_POINTS, "title": "COV最大订阅点数(0=不限)"},
+                "cov_subscribe_concurrency": {"type": "integer", "default": DEFAULT_COV_SUBSCRIBE_CONCURRENCY, "title": "COV订阅并发数(<=32)"},
+                "cov_unsubscribe_timeout": {"type": "number", "default": DEFAULT_COV_UNSUBSCRIBE_TIMEOUT, "title": "COV退订超时(秒)"},
+                "cov_baseline_interval": {"type": "number", "default": DEFAULT_COV_BASELINE_INTERVAL, "title": "COV基线全量读间隔(秒)"},
             },
         }
 
@@ -267,6 +304,39 @@ class BACnetPlugin(SouthPluginBase):
     def _create_data_converter(self) -> BACnetConverter:
         """创建数据转换器"""
         return BACnetConverter()
+
+    @staticmethod
+    def _safe_int(config: Dict[str, Any], key: str, default: int) -> int:
+        try:
+            return int(config.get(key, default))
+        except (TypeError, ValueError):
+            logger.warning(f"Invalid config {key}={config.get(key)!r}, using {default}")
+            return default
+
+    @staticmethod
+    def _safe_float(config: Dict[str, Any], key: str, default: float) -> float:
+        try:
+            return float(config.get(key, default))
+        except (TypeError, ValueError):
+            logger.warning(f"Invalid config {key}={config.get(key)!r}, using {default}")
+            return default
+
+    @staticmethod
+    def _make_object_identifier(object_type: Any, instance: Any) -> Any:
+        """构造 bacpypes3 的 ObjectIdentifier（ReadPropertyMultiple 要求枚举对象）
+
+        bacpypes3 0.0.106 的 read_property_multiple 只接受 ObjectIdentifier
+        对象或字符串；字符串会走 parse_object_identifier，但设备回传的 oid
+        是枚举对象，用字符串匹配会失败。这里统一用枚举对象构造，保证
+        请求与响应里的 oid 可直接比较。
+        """
+        from bacpypes3.primitivedata import ObjectIdentifier, ObjectType
+
+        normalized = BACnetCOVManager.normalize_object_type(str(object_type))
+        enum_value = getattr(ObjectType, normalized, None)
+        if enum_value is None:
+            raise ValueError(f"unknown BACnet object type: {object_type!r}")
+        return ObjectIdentifier((enum_value, int(instance)))
     
     def __init__(self, config: Dict[str, Any], storage: Any, event_bus: Any):
         super().__init__(config, storage, event_bus)
@@ -294,7 +364,16 @@ class BACnetPlugin(SouthPluginBase):
         
         self._semaphore: Optional[asyncio.Semaphore] = None
         self._device_supports_batch: Optional[bool] = None
-        
+
+        # COV 订阅配置（非法值回落默认值，避免插件整体加载失败）
+        self._cov_enabled = config.get("cov_enabled", DEFAULT_COV_ENABLED)
+        self._cov_lifetime = self._safe_int(config, "cov_lifetime", DEFAULT_COV_LIFETIME)
+        self._cov_confirmed = config.get("cov_confirmed", DEFAULT_COV_CONFIRMED)
+        self._cov_max_points = self._safe_int(config, "cov_max_points", DEFAULT_COV_MAX_POINTS)
+        self._cov_concurrency = self._safe_int(config, "cov_subscribe_concurrency", DEFAULT_COV_SUBSCRIBE_CONCURRENCY)
+        self._cov_unsubscribe_timeout = self._safe_float(config, "cov_unsubscribe_timeout", DEFAULT_COV_UNSUBSCRIBE_TIMEOUT)
+        self._cov_baseline_interval = self._safe_float(config, "cov_baseline_interval", DEFAULT_COV_BASELINE_INTERVAL)
+
         self._points: List[Dict[str, Any]] = config.get("points", [])
         self._app: Any = None  # 将使用共享实例
         self._device_online = False
@@ -303,9 +382,18 @@ class BACnetPlugin(SouthPluginBase):
         self._point_order: List[str] = []
         self._point_map: Dict[str, Dict[str, Any]] = {}
         self._write_points: Dict[str, Dict[str, Any]] = {}
-        
+
+        # COV 运行状态
+        self._cov_manager: Optional[BACnetCOVManager] = None
+        self._cov_eligible: List[Dict[str, Any]] = []  # 可订阅点位（presentValue）
+        self._point_cache: Dict[str, Any] = {}  # 点位最新值缓存（基线 + COV 更新）
+        self._cov_baseline_done = False
+        self._last_baseline: float = 0.0
+
         if not self._points:
             logger.warning(f"No points configured for BACnet device {self._asset_name}")
+        elif self._cov_enabled:
+            logger.info(f"COV subscription enabled for {self._asset_name}")
     
     async def connect(self) -> bool:
         """
@@ -322,7 +410,18 @@ class BACnetPlugin(SouthPluginBase):
         
         try:
             logger.info(f"Connecting to BACnet device at {self._host}:{self._port}...")
-            
+
+            # 防御：若外部显式重复 connect（而没走 disconnect），先清理旧订阅，
+            # 否则 _setup_point_mappings 清空 _cov_eligible 后旧 manager 无法重建。
+            if self._cov_manager is not None:
+                try:
+                    await self._cov_manager.stop()
+                except Exception as e:
+                    logger.error(f"Error stopping stale COV manager on connect: {e}")
+                finally:
+                    self._cov_manager = None
+                    self._cov_baseline_done = False
+
             # 获取共享的 Application 实例
             self._app = await BACnetAppManager.get_shared_app()
             app_reference_obtained = True  # 标记已成功获取引用
@@ -369,9 +468,19 @@ class BACnetPlugin(SouthPluginBase):
     async def disconnect(self) -> None:
         """
         断开连接
-        
-        释放共享 Application 实例的引用
+
+        先停止 COV 订阅（退订请求需要 app 仍存活），再释放共享 Application 引用。
         """
+        # 必须先停 COV：最后一个设备释放共享 app 后会 close UDP socket，
+        # 之后再发退订请求会失败并留下设备侧僵尸订阅
+        if self._cov_manager:
+            try:
+                await self._cov_manager.stop()
+            except Exception as e:
+                logger.error(f"Error stopping COV manager: {e}")
+            finally:
+                self._cov_manager = None
+
         if self._app:
             try:
                 # 释放共享实例引用
@@ -386,6 +495,9 @@ class BACnetPlugin(SouthPluginBase):
                 self._point_order.clear()
                 self._point_map.clear()
                 self._write_points.clear()
+                self._cov_eligible.clear()
+                self._point_cache.clear()
+                self._cov_baseline_done = False
                 logger.info(f"Disconnected from BACnet device {self._asset_name}")
     
     async def poll(self) -> List[Reading]:
@@ -416,16 +528,8 @@ class BACnetPlugin(SouthPluginBase):
             
             self._device_online = True
             self._offline_counter = 0
-            
-            if self._device_supports_batch is None and self._batch_read_enabled:
-                self._device_supports_batch = await self._probe_device_capabilities()
-            
-            if self._device_supports_batch and self._batch_read_enabled:
-                logger.debug(f"Using batch read for {self._asset_name}")
-                raw_data = await self._read_points_batch()
-            else:
-                logger.debug(f"Using concurrent read for {self._asset_name}")
-                raw_data = await self._read_points_concurrent()
+
+            raw_data = await self._get_poll_data()
             
             points_data = self.convert_data(raw_data, self._points, context={
                 "device_id": self._asset_name,
@@ -459,7 +563,108 @@ class BACnetPlugin(SouthPluginBase):
         except Exception as e:
             logger.error(f"Poll error: {e}")
             return await self._create_offline_reading()
-    
+
+    async def _get_poll_data(self) -> Dict[str, Any]:
+        """获取本轮点位数据：COV 启用且订阅健康时用缓存，否则全量读设备"""
+        now = time.time()
+        cov_active = bool(self._cov_manager and self._cov_manager.active_count > 0)
+        need_baseline = (
+            not self._cov_baseline_done
+            or (now - self._last_baseline >= self._cov_baseline_interval)
+            or (self._cov_enabled and not cov_active)
+        )
+
+        if need_baseline:
+            raw_data = await self._read_snapshot()
+            # 只更新读到值的点：读失败(None)的点保留上一次的 known-good 值，
+            # 但本轮 raw_data 仍返回 None，所以下游 Reading 能看到 bad quality。
+            self._point_cache.update({k: v for k, v in raw_data.items() if v is not None})
+            self._last_baseline = now
+            self._cov_baseline_done = True
+            if self._cov_enabled:
+                if self._cov_manager is None:
+                    await self._start_cov()
+                elif self._cov_manager.failed_points:
+                    # 基线时重试之前订阅失败的点，避免它们永远停在基线值
+                    await self._cov_manager.retry_failed(self._cov_eligible)
+            return raw_data
+
+        # COV 订阅健康且未到基线周期：直接用缓存，不访问设备
+        logger.debug(f"Using COV cache for {self._asset_name} ({cov_active} subscriptions)")
+        return dict(self._point_cache)
+
+    async def _read_snapshot(self) -> Dict[str, Any]:
+        """全量读一次设备点位（写库/事件仍按原有 poll 节奏输出）"""
+        if self._device_supports_batch is None and self._batch_read_enabled:
+            self._device_supports_batch = await self._probe_device_capabilities()
+
+        if self._device_supports_batch and self._batch_read_enabled:
+            logger.debug(f"Using batch read for {self._asset_name}")
+            return await self._read_points_batch()
+        logger.debug(f"Using concurrent read for {self._asset_name}")
+        return await self._read_points_concurrent()
+
+    async def _start_cov(self) -> None:
+        """建立 COV 订阅"""
+        if not self._cov_enabled or self._app is None or _Address is None:
+            return
+        if self._cov_manager is not None:
+            return
+        if not self._cov_eligible:
+            logger.warning(f"COV enabled but no eligible points for {self._asset_name}")
+            return
+
+        try:
+            address = _Address(f"{self._host}:{self._port}")
+        except Exception as exc:
+            logger.error(f"Failed to build COV address for {self._asset_name}: {exc}")
+            return
+
+        manager = BACnetCOVManager(
+            app=self._app,
+            address=address,
+            on_value=self._on_cov_value,
+            acquire_pid=BACnetAppManager.acquire_cov_pid,
+            release_pid=BACnetAppManager.release_cov_pid,
+            max_points=self._cov_max_points,
+            lifetime=self._cov_lifetime,
+            confirmed=self._cov_confirmed,
+            concurrency=self._cov_concurrency,
+            unsubscribe_timeout=self._cov_unsubscribe_timeout,
+        )
+        # start 过程中不提前挂到 self._cov_manager：若 start 抛异常，
+        # 半初始化的 manager 会让 cov_active 判定异常，导致每轮都走基线全量读。
+        try:
+            await manager.start(self._cov_eligible)
+        except Exception as exc:
+            logger.error(f"Failed to start COV manager for {self._asset_name}: {exc}")
+            try:
+                await manager.stop()
+            except Exception:
+                pass
+            return
+        self._cov_manager = manager
+        logger.info(
+            f"COV manager started for {self._asset_name}: "
+            f"{manager.active_count} subscriptions, failed={len(manager.failed_points)}"
+        )
+
+    async def _on_cov_value(self, point_name: str, value: Any, property_id: str) -> None:
+        """COV 通知回调：只更新点位配置的属性值（Reading 仍由 poll 周期输出）
+
+        设备的 COV 通知可能同时携带 statusFlags 等属性，只接受点位
+        配置的 property_id（缺省 presentValue）对应的值，避免把
+        bacpypes3 枚举对象写进点位缓存。
+        """
+        point_info = self._point_map.get(point_name)
+        if point_info:
+            expected = BACnetCOVManager.normalize_object_type(property_id)
+            configured = str(point_info.get("property_id", "presentValue"))
+            if BACnetCOVManager.normalize_object_type(configured) != expected:
+                return
+        self._point_cache[point_name] = value
+        logger.debug(f"COV value update: {self._asset_name}/{point_name} = {value!r}")
+
     async def write_setpoint(
         self, asset: str, point: str, value: Any, priority: Optional[int] = None
     ) -> bool:
@@ -625,6 +830,21 @@ class BACnetPlugin(SouthPluginBase):
                     self._connected = True
                     self._device_online = True
                     self._offline_counter = 0
+                    # 设备可能已重启，原 COV 订阅在设备侧已失效；清理本地
+                    # 订阅状态并强制下一轮 poll 重新基线 + 重建订阅，
+                    # 否则 _get_poll_data 会一直返回 stale 缓存直到基线到期。
+                    if self._cov_enabled and self._cov_manager is not None:
+                        logger.info(f"Rebuilding COV subscriptions for {self._asset_name} after reconnect")
+                        try:
+                            # 用 abandon 而非 stop：设备重启后订阅已失效，
+                            # 逐个发退订请求会等到 TSM 超时，撑爆 poll 的 30s 超时
+                            await self._cov_manager.abandon()
+                        except Exception as e:
+                            logger.error(f"Error abandoning COV manager on reconnect: {e}")
+                        finally:
+                            self._cov_manager = None
+                            self._cov_baseline_done = False
+                            self._point_cache.clear()
                     logger.info(f"Reconnected to {self._asset_name} using existing shared app reference")
                     return True
                 logger.warning(f"Reconnect test failed for {self._asset_name}")
@@ -642,6 +862,7 @@ class BACnetPlugin(SouthPluginBase):
         self._point_order.clear()
         self._point_map.clear()
         self._write_points.clear()
+        self._cov_eligible.clear()
         
         for point in self._points:
             point_name = point.get("name")
@@ -656,11 +877,12 @@ class BACnetPlugin(SouthPluginBase):
                 logger.warning(f"Missing object_type or object_instance for point {point_name}")
                 continue
             
+            property_id = self._get_point_config(point, "property_id", "presentValue")
             point_info = {
                 "name": point_name,
                 "object_type": object_type,
                 "object_instance": object_instance,
-                "property_id": self._get_point_config(point, "property_id", "presentValue"),
+                "property_id": property_id,
                 "config": point
             }
             
@@ -669,6 +891,10 @@ class BACnetPlugin(SouthPluginBase):
             
             if writable:
                 self._write_points[point_name] = point_info
+
+            # COV 只通知 presentValue，只有这类点位可订阅
+            if self._cov_enabled and property_id == "presentValue":
+                self._cov_eligible.append(point_info)
     
     async def _read_with_retry(
         self,
@@ -764,7 +990,9 @@ class BACnetPlugin(SouthPluginBase):
         try:
             test_points = self._points[:3]
             
-            read_access_spec = []
+            # bacpypes3 0.0.106 的 read_property_multiple 参数是扁平序列：
+            # [oid1, [props1], oid2, [props2], ...]（签名标注 List[Tuple] 是误导）
+            parameter_list = []
             for point in test_points:
                 object_type = self._get_point_config(point, "object_type")
                 object_instance = self._get_point_config(point, "object_instance")
@@ -772,13 +1000,13 @@ class BACnetPlugin(SouthPluginBase):
                 
                 if not object_type or object_instance is None:
                     continue
-                    
-                read_access_spec.append({
-                    "object_identifier": f"{object_type},{object_instance}",
-                    "property_references": [property_id]
-                })
+
+                parameter_list.append(
+                    self._make_object_identifier(object_type, object_instance)
+                )
+                parameter_list.append([property_id])
             
-            if not read_access_spec:
+            if not parameter_list:
                 self._device_supports_batch = False
                 return False
             
@@ -794,12 +1022,12 @@ class BACnetPlugin(SouthPluginBase):
             response = await asyncio.wait_for(
                 self._app.read_property_multiple(
                     device_address,
-                    read_access_spec
+                    parameter_list
                 ),
                 timeout=5.0
             )
             
-            if response and not (_ErrorRejectAbortNack and isinstance(response, _ErrorRejectAbortNack)):
+            if response is not None and not (_ErrorRejectAbortNack and isinstance(response, _ErrorRejectAbortNack)):
                 logger.info(f"Device {self._asset_name} supports ReadPropertyMultiple")
                 self._device_supports_batch = True
                 return True
@@ -840,8 +1068,10 @@ class BACnetPlugin(SouthPluginBase):
                 end_idx = min(start_idx + self._batch_size, total_points)
                 batch_points = self._point_order[start_idx:end_idx]
                 
-                point_to_obj_id: Dict[str, str] = {}
-                read_access_spec = []
+                # bacpypes3 0.0.106 需要扁平序列 [oid1, [props1], oid2, [props2], ...]
+                # 用 ObjectIdentifier 对象，保证响应里的 oid 能直接匹配
+                point_to_obj_id: Dict[str, Any] = {}
+                parameter_list = []
                 for point_name in batch_points:
                     point_info = self._point_map.get(point_name)
                     if not point_info:
@@ -850,15 +1080,18 @@ class BACnetPlugin(SouthPluginBase):
                     object_type = point_info.get("object_type")
                     object_instance = point_info.get("object_instance")
                     property_id = point_info.get("property_id", "presentValue")
-                    
-                    obj_id = f"{object_type},{object_instance}"
+
+                    try:
+                        obj_id = self._make_object_identifier(object_type, object_instance)
+                    except ValueError as exc:
+                        logger.warning(f"Batch read skipped for {point_name}: {exc}")
+                        raw_data[point_name] = None
+                        continue
                     point_to_obj_id[point_name] = obj_id
-                    read_access_spec.append({
-                        "object_identifier": obj_id,
-                        "property_references": [property_id]
-                    })
+                    parameter_list.append(obj_id)
+                    parameter_list.append([property_id])
                 
-                if not read_access_spec:
+                if not parameter_list:
                     continue
                 
                 device_address = f"{self._host}:{self._port}"
@@ -867,22 +1100,48 @@ class BACnetPlugin(SouthPluginBase):
                     response = await asyncio.wait_for(
                         self._app.read_property_multiple(
                             device_address,
-                            read_access_spec
+                            parameter_list
                         ),
                         timeout=self._point_timeout * 2
                     )
                     
-                    if response and not (_ErrorRejectAbortNack and isinstance(response, _ErrorRejectAbortNack)):
+                    if response is not None and not (_ErrorRejectAbortNack and isinstance(response, _ErrorRejectAbortNack)):
+                        # 返回 List[Tuple[oid, property_id, array_index, value]]
+                        # 按 oid + property_id 建索引，ErrorType 视为读取失败
+                        response_map: Dict[tuple, Any] = {}
+                        for item in response:
+                            if not isinstance(item, tuple) or len(item) < 4:
+                                continue
+                            resp_oid, resp_prop, _resp_idx, resp_value = item[:4]
+                            if hasattr(resp_value, "errorClass") or type(resp_value).__name__ == "ErrorType":
+                                continue
+                            response_map[(resp_oid, str(resp_prop))] = resp_value
+
+                        # 预构建 (oid, 归一化属性名) -> value 索引，避免逐点
+                        # 遍历响应导致 3000 点 O(n²) 比较
+                        response_index: Dict[tuple, Any] = {}
+                        for (resp_oid, resp_prop), resp_value in response_map.items():
+                            key = (
+                                resp_oid,
+                                BACnetCOVManager.normalize_object_type(resp_prop),
+                            )
+                            response_index[key] = resp_value
+
                         for point_name, obj_id in point_to_obj_id.items():
-                            if obj_id in response:
-                                value = response[obj_id]
-                                if hasattr(value, 'value'):
-                                    raw_data[point_name] = value.value
-                                else:
-                                    raw_data[point_name] = value
+                            point_info = self._point_map.get(point_name, {})
+                            prop_id = point_info.get("property_id", "presentValue")
+                            key = (
+                                obj_id,
+                                BACnetCOVManager.normalize_object_type(str(prop_id)),
+                            )
+                            matched = response_index.get(key)
+                            if matched is not None:
+                                raw_data[point_name] = (
+                                    matched.value if hasattr(matched, "value") else matched
+                                )
                             else:
                                 raw_data[point_name] = None
-                                logger.warning(f"Point {point_name} not in batch response")
+                                logger.debug(f"Point {point_name} not in batch response")
                     else:
                         logger.warning(
                             f"Batch read failed for batch {batch_idx + 1}/{batch_count}, "

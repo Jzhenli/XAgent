@@ -81,6 +81,15 @@ DEFAULT_HEARTBEAT_RETRIES = 3
 
 DEFAULT_WRITE_TIMEOUT = 15.0
 
+# COV 订阅默认配置
+DEFAULT_COV_ENABLED = False
+DEFAULT_COV_LIFETIME = 0            # 0 = 设备侧永久订阅
+DEFAULT_COV_CONFIRMED = True        # 使用 ConfirmedCOVNotification（库自动 ack，更可靠）
+DEFAULT_COV_MAX_POINTS = 0          # 0 = 不限制（设备侧容量足够时）
+DEFAULT_COV_SUBSCRIBE_CONCURRENCY = 20   # app.request 只有 256 个 invokeID，必须限流
+DEFAULT_COV_UNSUBSCRIBE_TIMEOUT = 3.0
+DEFAULT_COV_BASELINE_INTERVAL = 3600.0
+
 INTERNAL_ERROR_CODES = {
     0: "success",
     1: "invalid_parameter",
