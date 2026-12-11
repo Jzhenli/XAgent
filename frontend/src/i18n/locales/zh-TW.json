@@ -2102,7 +2102,8 @@
     "bindingModalNoDevice": "暫無設備數據",
     "bindingModalDevicePointCount": "{count} 個點位",
     "bindingModalMatchedCount": "共 {count} 個匹配結果",
-    "bindingModalClear": "清空綁定"
+    "bindingModalClear": "清空綁定",
+    "bindingModalTruncated": "（結果較多，請縮小關鍵字）"
   },
   "scadaComponentCategories": {
     "gauge": "儀表",

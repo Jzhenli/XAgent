@@ -2102,7 +2102,8 @@
     "bindingModalNoDevice": "No device data available",
     "bindingModalDevicePointCount": "{count} points",
     "bindingModalMatchedCount": "{count} matched results",
-    "bindingModalClear": "Clear Binding"
+    "bindingModalClear": "Clear Binding",
+    "bindingModalTruncated": " (refine your search for more)"
   },
   "scadaComponentCategories": {
     "gauge": "Gauges",
