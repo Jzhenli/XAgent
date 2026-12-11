@@ -498,6 +498,10 @@ class SQLiteStorage(StorageInterface):
         self._last_device_status[asset] = device_status
 
         if changed:
+            if last_snapshot is not None and not status_changed:
+                logger.info(
+                    f"Sparse write for {asset}: changed_points={len(changed)}/{len(slim_points)}"
+                )
             return changed
 
         # 无变化点：心跳周期到达则写全量快照

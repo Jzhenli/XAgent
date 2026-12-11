@@ -19,6 +19,10 @@ from ..services.audit_service import AuditService
 
 logger = logging.getLogger(__name__)
 
+# 仅更新这些字段时不影响采集链路，无需重载设备插件。
+# 其它字段（config/data_type/unit/enabled 等）会影响协议解析或转换，仍需重载。
+NON_RELOAD_POINT_FIELDS = {"metadata", "description", "tags"}
+
 
 class ConfigService:
     """配置服务 - 业务逻辑层"""
@@ -231,32 +235,36 @@ class ConfigService:
         point_name: str,
         updates: Dict[str, Any],
         user: Optional[str] = None,
-        reload: bool = True
+        reload: Optional[bool] = None
     ) -> None:
         """更新点位
-        
+
         Args:
             asset: 设备资产标识
             point_name: 点位名称
             updates: 更新内容
             user: 操作用户
-            reload: 是否立即重载插件
-            
+            reload: 是否立即重载插件；None 时按更新字段自动判断
+
         Raises:
             ValueError: 如果设备或点位不存在
         """
         device = await self.config_repo.get_device(asset)
         if not device:
             raise ValueError(f"Device '{asset}' not found")
-        
+
         old_point = None
         for p in device.points:
             if p.get('name') == point_name:
                 old_point = p.copy()
                 break
-        
+
         await self.config_repo.update_point(asset, point_name, updates, user)
-        
+
+        if reload is None:
+            changed_fields = set(updates.keys())
+            reload = not changed_fields.issubset(NON_RELOAD_POINT_FIELDS)
+
         if reload and device.enabled:
             try:
                 updated_device = await self.config_repo.get_device(asset)
@@ -264,7 +272,7 @@ class ConfigService:
                     await self._reload_device_plugin(updated_device)
             except Exception as e:
                 logger.error(f"Failed to reload plugin after updating point: {e}")
-        
+
         await self.audit_service.log_action(
             action='update_point',
             entity_type='point',
