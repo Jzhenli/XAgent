@@ -4,7 +4,7 @@ import asyncio
 import json
 import logging
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import aiosqlite
 
@@ -21,10 +21,17 @@ class SQLiteStorage(StorageInterface):
         self._database_path: str = ""
         self._wal_mode: bool = True
         self._initialized: bool = False
+        self._write_full_snapshot: bool = True
+        self._full_snapshot_interval: float = 300.0
+        self._last_written_snapshot: Dict[str, Dict[str, Tuple[Any, str, Any, Any]]] = {}
+        self._last_full_snapshot_time: Dict[str, float] = {}
+        self._last_device_status: Dict[str, Optional[str]] = {}
 
     async def initialize(self, config: Dict[str, Any]) -> None:
         self._database_path = config.get("database", "./data/xagent.db")
         self._wal_mode = config.get("wal_mode", True)
+        self._write_full_snapshot = bool(config.get("write_full_snapshot", True))
+        self._full_snapshot_interval = float(config.get("dedup_heartbeat_interval", 300))
         
         db_path = Path(self._database_path)
         db_path.parent.mkdir(parents=True, exist_ok=True)
@@ -78,10 +85,16 @@ class SQLiteStorage(StorageInterface):
         """)
 
         await self._db.commit()
+
+        # 一次性回填：新表为空时从 readings 最新快照初始化当前值，
+        # 避免升级后前端读到空值。失败不阻断启动。
+        await self._backfill_latest_values()
+
         self._initialized = True
         logger.info(f"SQLite storage initialized: {self._database_path}")
 
     async def _create_metadata_tables(self) -> None:
+        assert self._db is not None
         await self._db.executescript("""
             CREATE TABLE IF NOT EXISTS device_registry (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -205,6 +218,22 @@ class SQLiteStorage(StorageInterface):
                 value TEXT NOT NULL,
                 updated_at REAL NOT NULL
             );
+
+            -- 点位当前值快照：与 readings（变化历史）分离，作为"当前值"的真相源。
+            -- value 用 JSON 文本存储以兼容 bool/int/float/str/None 等类型；
+            -- changed_at 为值变化时间，seen_at 为最后采集时间。
+            CREATE TABLE IF NOT EXISTS latest_values (
+                asset      TEXT NOT NULL,
+                point_name TEXT NOT NULL,
+                value      TEXT,
+                quality    TEXT NOT NULL DEFAULT 'good',
+                value_text TEXT,
+                error_code INTEGER,
+                changed_at REAL NOT NULL,
+                seen_at    REAL NOT NULL,
+                PRIMARY KEY (asset, point_name)
+            );
+            CREATE INDEX IF NOT EXISTS idx_latest_values_asset ON latest_values(asset);
             
             CREATE TABLE IF NOT EXISTS mapping_registry (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -326,6 +355,159 @@ class SQLiteStorage(StorageInterface):
         except Exception as e:
             logger.warning(f"Migration check failed (this is normal for new databases): {e}")
 
+    async def _backfill_latest_values(self) -> None:
+        """每次启动从 readings 幂等补齐 latest_values 缺失的点位。
+
+        按 (asset, point_name) 取最近一次出现的值（后出现覆盖先出现），
+        兼容稀疏历史库：最新行只含变化点时，未变化点从更早行补齐。
+        INSERT OR IGNORE 不覆盖正常双写已写入的当前值。
+
+        兼容两种历史行格式：standard_points JSON 数组；或旧格式 data JSON 字典。
+        回填失败只记录告警，不阻断服务启动。
+        """
+        if not self._db:
+            return
+        try:
+            # 不再用 COUNT 守卫：稀疏库升级时可能只回填部分点位，
+            # 若因某资产已回填一行就跳过，缺失点永远补不全。
+            # 改为每次启动都扫描并从 readings 补齐（INSERT OR IGNORE 不覆盖
+            # 正常双写 already 写入的当前值），保证幂等且最终一致。
+
+            # 按 (asset, 每个点位) 取最近一次出现的值，兼容稀疏历史库：
+            # 稀疏写后最新一行只含变化点，未变化点要从更早的行取。
+            # 用 Python 合并（SQLite 的 json_each 在旧版本可能不可用）：
+            # 按时间正序扫描，后出现的点位覆盖先出现的。
+            async with self._db.execute("""
+                SELECT asset, timestamp, data, standard_points
+                FROM readings
+                WHERE standard_points IS NOT NULL OR data IS NOT NULL
+                ORDER BY asset, timestamp ASC
+            """) as cursor:
+                rows = await cursor.fetchall()
+
+            # asset -> point_name -> (timestamp, point_dict)，后出现覆盖先出现
+            latest_points: Dict[str, Dict[str, Tuple[float, Dict[str, Any]]]] = {}
+            for asset, timestamp, data_json, standard_points_json in rows:
+                points: List[Dict[str, Any]] = []
+                if standard_points_json:
+                    try:
+                        parsed = json.loads(standard_points_json)
+                        if isinstance(parsed, list):
+                            points = [p for p in parsed if isinstance(p, dict)]
+                    except (json.JSONDecodeError, TypeError):
+                        pass
+                if not points and data_json:
+                    try:
+                        parsed_data = json.loads(data_json)
+                        if isinstance(parsed_data, dict):
+                            points = [
+                                {"point_name": name, "value": value, "quality": "good"}
+                                for name, value in parsed_data.items()
+                            ]
+                    except (json.JSONDecodeError, TypeError):
+                        pass
+                asset_points = latest_points.setdefault(asset, {})
+                for point in points:
+                    name = point.get("point_name") or point.get("name")
+                    if name:
+                        asset_points[name] = (timestamp, point)
+
+            values = []
+            for asset in sorted(latest_points):
+                for name, (timestamp, point) in latest_points[asset].items():
+                    quality = point.get("quality") or "good"
+                    metadata = point.get("metadata") or {}
+                    error_code = metadata.get("error_code") if isinstance(metadata, dict) else None
+                    if error_code is None:
+                        error_code = point.get("error_code")
+                    values.append((
+                        asset,
+                        name,
+                        json.dumps(point.get("value"), sort_keys=True),
+                        quality,
+                        point.get("value_text"),
+                        error_code,
+                        timestamp,
+                        timestamp,
+                    ))
+
+            if values:
+                await self._db.executemany("""
+                    INSERT OR IGNORE INTO latest_values
+                        (asset, point_name, value, quality, value_text, error_code, changed_at, seen_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """, values)
+                await self._db.commit()
+                logger.info(f"Backfilled {len(values)} points into latest_values")
+        except Exception as e:
+            logger.warning(f"Failed to backfill latest_values: {e}")
+
+    def _point_signature(self, point: Dict[str, Any]) -> Tuple[Any, str, Any, Any]:
+        """点位签名：用于判断相对上次写入是否变化。"""
+        metadata = point.get("metadata") or {}
+        error_code = metadata.get("error_code") if isinstance(metadata, dict) else None
+        if error_code is None:
+            error_code = point.get("error_code")
+        return (
+            json.dumps(point.get("value"), sort_keys=True),
+            point.get("quality") or "good",
+            error_code,
+            point.get("value_text"),
+        )
+
+    def _select_points_for_readings(
+        self, asset: str, slim_points: List[Dict[str, Any]], timestamp: float,
+        device_status: Optional[str] = None
+    ) -> Optional[List[Dict[str, Any]]]:
+        """决定 readings 写入哪些点位；返回 None 表示本轮不写 readings。
+
+        稀疏模式（write_full_snapshot=False）：
+        - 首次写入 / 无上次快照 → 全量写；
+        - 有变化点 → 只写变化点；
+        - 无变化点但距上次全量写超过心跳周期 → 全量写（趋势/回填基线）；
+        - 无变化点且未到心跳 → 不写 readings（latest_values 仍全量 UPSERT）。
+        全量模式：始终写全量。
+        """
+        if self._write_full_snapshot or not slim_points:
+            return slim_points
+
+        current_snapshot: Dict[str, Tuple[Any, str, Any, Any]] = {}
+        for p in slim_points:
+            if not isinstance(p, dict):
+                continue
+            name = p.get("point_name") or p.get("name")
+            if name:
+                current_snapshot[name] = self._point_signature(p)
+        last_snapshot = self._last_written_snapshot.get(asset)
+        status_changed = device_status != self._last_device_status.get(asset)
+
+        changed = []
+        if last_snapshot is None or status_changed:
+            # 首次写入 / 设备状态跃迁：全量，并记录全量快照时间
+            self._last_full_snapshot_time[asset] = timestamp
+            changed = list(slim_points)
+        else:
+            for point in slim_points:
+                name = point.get("point_name") or point.get("name")
+                if not name:
+                    continue
+                if self._point_signature(point) != last_snapshot.get(name):
+                    changed.append(point)
+
+        self._last_written_snapshot[asset] = current_snapshot
+        self._last_device_status[asset] = device_status
+
+        if changed:
+            return changed
+
+        # 无变化点：心跳周期到达则写全量快照
+        last_full = self._last_full_snapshot_time.get(asset, 0.0)
+        if timestamp - last_full >= self._full_snapshot_interval:
+            self._last_full_snapshot_time[asset] = timestamp
+            return list(slim_points)
+
+        return None
+
     async def save_batch(self, readings: List[Reading]) -> int:
         if not self._initialized or not self._db:
             raise RuntimeError("Storage not initialized")
@@ -333,14 +515,26 @@ class SQLiteStorage(StorageInterface):
         if not readings:
             return 0
         
+        # 稀疏写状态在 _select_points_for_readings 中会被推进；若后续 commit
+        # 失败，buffer 会重放同一批 readings，届时新快照会误判"无变化"而
+        # 丢弃历史数据。保存旧状态，提交失败时回滚。
+        snapshot_backup = {
+            asset: dict(snap) for asset, snap in self._last_written_snapshot.items()
+        }
+        full_time_backup = dict(self._last_full_snapshot_time)
+        device_status_backup = dict(self._last_device_status)
+
         values = []
+        latest_values = []
         skipped = 0
+        readings_written = 0
         for reading in readings:
             try:
                 # 瘦身落库：data 列不再存储（可从 standard_points 派生），写入空字符串
                 # 占位（表结构为 NOT NULL，不能用 NULL）；standard_points 仅保留
                 # point_name/value/quality（异常行附 error_code）。
                 # 仅当 standard_points 为空时保留 data，避免信息丢失（如离线兜底路径）。
+                slim_points = None
                 if reading.standard_points:
                     # 剔除无法识别的脏元素，保留好点；全为脏元素时退回保留 data
                     slim_points = [
@@ -348,24 +542,62 @@ class SQLiteStorage(StorageInterface):
                         for p in reading.standard_points
                         if isinstance(p, dict)
                     ]
-                    if slim_points:
-                        standard_points_json = json.dumps(slim_points)
+
+                # 稀疏写决策：决定 readings 写哪些点（或本轮不写）
+                points_for_readings = self._select_points_for_readings(
+                    reading.asset, slim_points or [], reading.timestamp,
+                    device_status=reading.device_status
+                )
+
+                if points_for_readings is not None:
+                    if points_for_readings:
+                        standard_points_json = json.dumps(points_for_readings)
                         data_json = ""
                     else:
+                        # 稀疏模式下空点位列表：保留 data 兜底
                         standard_points_json = None
                         data_json = json.dumps(reading.data) if reading.data else ""
-                else:
-                    standard_points_json = None
-                    data_json = json.dumps(reading.data) if reading.data else ""
-                values.append((
-                    reading.asset,
-                    reading.timestamp,
-                    reading.service_name,
-                    data_json,
-                    json.dumps(reading.tags),
-                    standard_points_json,
-                    reading.device_status
-                ))
+                    values.append((
+                        reading.asset,
+                        reading.timestamp,
+                        reading.service_name,
+                        data_json,
+                        json.dumps(reading.tags),
+                        standard_points_json,
+                        reading.device_status
+                    ))
+                    readings_written += 1
+
+                # 双写当前值：优先用 slim_points，否则从 data 派生（离线兜底路径）。
+                # value 用 JSON 文本存储；changed_at 由 UPSERT 的 CASE 决定是否更新，
+                # seen_at 每次写库都更新为本次采集时间。
+                latest_points = slim_points
+                if not latest_points and reading.data:
+                    latest_points = [
+                        {"point_name": name, "value": value, "quality": "good"}
+                        for name, value in reading.data.items()
+                    ]
+                for point in latest_points or []:
+                    if not isinstance(point, dict):
+                        continue
+                    name = point.get("point_name") or point.get("name")
+                    if not name:
+                        continue
+                    quality = point.get("quality") or "good"
+                    metadata = point.get("metadata") or {}
+                    error_code = metadata.get("error_code") if isinstance(metadata, dict) else None
+                    if error_code is None:
+                        error_code = point.get("error_code")
+                    latest_values.append((
+                        reading.asset,
+                        name,
+                        json.dumps(point.get("value"), sort_keys=True),
+                        quality,
+                        point.get("value_text"),
+                        error_code,
+                        reading.timestamp,
+                        reading.timestamp,
+                    ))
             except Exception as e:
                 skipped += 1
                 logger.warning(f"Error serializing reading (asset={reading.asset}): {e}")
@@ -373,24 +605,49 @@ class SQLiteStorage(StorageInterface):
         if skipped > 0:
             logger.warning(f"Skipped {skipped}/{len(readings)} readings due to serialization errors")
         
-        if not values:
+        # 稀疏模式下可能所有 reading 都被判定为"无需写 readings"，
+        # 但 latest_values 仍须 UPSERT；两者都为空才是真正的序列化失败。
+        if not values and not latest_values:
             raise RuntimeError(f"All {len(readings)} readings failed to serialize")
         
         try:
-            await self._db.executemany(
-                """
-                INSERT INTO readings (asset, timestamp, service_name, data, tags, standard_points, device_status)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
-                """,
-                values
-            )
+            if values:
+                await self._db.executemany(
+                    """
+                    INSERT INTO readings (asset, timestamp, service_name, data, tags, standard_points, device_status)
+                    VALUES (?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    values
+                )
+            if latest_values:
+                await self._db.executemany(
+                    """
+                    INSERT INTO latest_values
+                        (asset, point_name, value, quality, value_text, error_code, changed_at, seen_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    ON CONFLICT(asset, point_name) DO UPDATE SET
+                        quality    = excluded.quality,
+                        value_text = excluded.value_text,
+                        error_code = excluded.error_code,
+                        value      = CASE WHEN latest_values.value = excluded.value
+                                          THEN latest_values.value ELSE excluded.value END,
+                        changed_at = CASE WHEN latest_values.value = excluded.value
+                                          THEN latest_values.changed_at ELSE excluded.seen_at END,
+                        seen_at    = excluded.seen_at
+                    """,
+                    latest_values
+                )
             await self._db.commit()
         except Exception as e:
+            # 回滚内存快照，避免 buffer 重放时误判为"无变化"而丢失历史
+            self._last_written_snapshot = snapshot_backup
+            self._last_full_snapshot_time = full_time_backup
+            self._last_device_status = device_status_backup
             logger.error(f"Error saving batch: {e}")
             raise
         
-        logger.debug(f"Saved {len(values)} readings to SQLite")
-        return len(values)
+        logger.debug(f"Saved {readings_written} readings to SQLite")
+        return readings_written
 
     async def query(
         self,
@@ -402,7 +659,15 @@ class SQLiteStorage(StorageInterface):
     ) -> List[Reading]:
         if not self._initialized or not self._db:
             raise RuntimeError("Storage not initialized")
-        
+
+        # 当前值快路径：指定 asset + limit=1 + 无时间范围 + 非 active_only
+        # → 从 latest_values 组装全量快照（前端点位展示、聚合回查走此路径）。
+        # latest_values 为空时返回 None，自然回退到下方 readings 查询。
+        if asset and limit == 1 and start_time is None and end_time is None and not active_only:
+            snapshot = await self.get_latest_snapshot(asset)
+            if snapshot is not None:
+                return [snapshot]
+
         conditions = []
         params = []
         
@@ -461,7 +726,12 @@ class SQLiteStorage(StorageInterface):
             try:
                 parsed = json.loads(row[5])
                 if isinstance(parsed, list):
-                    standard_points = parsed
+                    # 与 get_latest_snapshot 快路径对齐：点位带 timestamp，
+                    # 前端展示"最后变化时间"时两条路径形状一致
+                    standard_points = [
+                        {**p, "timestamp": p.get("timestamp", row[1])}
+                        for p in parsed if isinstance(p, dict)
+                    ]
             except (json.JSONDecodeError, TypeError):
                 pass
 
@@ -474,11 +744,12 @@ class SQLiteStorage(StorageInterface):
             except (json.JSONDecodeError, TypeError):
                 pass
         if not data and standard_points:
-            data = {
-                (p.get("point_name") or p.get("name")): p.get("value")
-                for p in standard_points
-                if isinstance(p, dict) and (p.get("point_name") or p.get("name"))
-            }
+            for p in standard_points:
+                if not isinstance(p, dict):
+                    continue
+                name = p.get("point_name") or p.get("name")
+                if name:
+                    data[name] = p.get("value")
 
         return Reading(
             asset=row[0],
@@ -696,40 +967,146 @@ class SQLiteStorage(StorageInterface):
         return result
 
     async def get_latest_readings_by_device(self, active_only: bool = False) -> List[Reading]:
+        """按设备返回当前值快照。
+
+        优先从 latest_values 组装全量当前值（Stage 3）；若某设备尚无当前值
+        （如升级过渡期），回退到 readings 最新行，保证兼容。
+        """
         if not self._initialized or not self._db:
             raise RuntimeError("Storage not initialized")
-        
+
+        # 确定设备列表：以 latest_values 为准，回退补上 readings 中有但
+        # latest_values 中还没有的设备。
+        async with self._db.execute("SELECT DISTINCT asset FROM latest_values") as cursor:
+            latest_assets = {row[0] for row in await cursor.fetchall()}
+        async with self._db.execute("SELECT DISTINCT asset FROM readings") as cursor:
+            reading_assets = {row[0] for row in await cursor.fetchall()}
+        all_assets = latest_assets | reading_assets
+
         if active_only:
-            query = """
-                SELECT r.asset, r.timestamp, r.service_name, r.data, r.tags, r.standard_points, r.device_status
-                FROM readings r
-                INNER JOIN (
-                    SELECT asset, MAX(timestamp) as max_ts
-                    FROM readings
-                    GROUP BY asset
-                ) latest ON r.asset = latest.asset AND r.timestamp = latest.max_ts
-                LEFT JOIN device_registry d ON r.asset = d.asset
-                WHERE d.asset IS NULL OR d.status = 'active'
-                ORDER BY r.asset
-            """
-        else:
-            query = """
-                SELECT r.asset, r.timestamp, r.service_name, r.data, r.tags, r.standard_points, r.device_status
-                FROM readings r
-                INNER JOIN (
-                    SELECT asset, MAX(timestamp) as max_ts
-                    FROM readings
-                    GROUP BY asset
-                ) latest ON r.asset = latest.asset AND r.timestamp = latest.max_ts
-                ORDER BY r.asset
-            """
-        
+            async with self._db.execute(
+                "SELECT asset FROM device_registry WHERE status = 'active'"
+            ) as cursor:
+                active_assets = {row[0] for row in await cursor.fetchall()}
+            # 兼容原语义：未在 registry 中的设备（d.asset IS NULL）也算 active
+            async with self._db.execute(
+                "SELECT asset FROM device_registry"
+            ) as cursor:
+                registered_assets = {row[0] for row in await cursor.fetchall()}
+            all_assets = {
+                a for a in all_assets
+                if a in active_assets or a not in registered_assets
+            }
+
         readings = []
-        async with self._db.execute(query) as cursor:
-            async for row in cursor:
-                readings.append(self._parse_reading_row(row))
+        for asset in sorted(all_assets):
+            if asset in latest_assets:
+                snap = await self.get_latest_snapshot(asset)
+                if snap is not None:
+                    readings.append(snap)
+                    continue
+            # 回退：readings 最新行
+            async with self._db.execute(
+                """
+                SELECT r.asset, r.timestamp, r.service_name, r.data, r.tags,
+                       r.standard_points, r.device_status
+                FROM readings r
+                WHERE r.asset = ?
+                ORDER BY r.timestamp DESC
+                LIMIT 1
+                """,
+                (asset,),
+            ) as cursor:
+                row = await cursor.fetchone()
+                if row:
+                    readings.append(self._parse_reading_row(row))
 
         return readings
+
+    async def get_latest_snapshot(self, asset: str) -> Optional[Reading]:
+        """从 latest_values 组装单台设备的当前值全量快照 Reading。
+
+        device_status / service_name / tags 属于运行态信息，latest_values 不存储，
+        从 readings 最新行补取。若该资产无当前值则返回 None（调用方回退）。
+        """
+        if not self._initialized or not self._db:
+            raise RuntimeError("Storage not initialized")
+
+        async with self._db.execute(
+            """
+            SELECT point_name, value, quality, value_text, error_code, changed_at, seen_at
+            FROM latest_values WHERE asset = ? ORDER BY point_name
+            """,
+            (asset,),
+        ) as cursor:
+            rows = await cursor.fetchall()
+        if not rows:
+            return None
+
+        data: Dict[str, Any] = {}
+        standard_points: List[Dict[str, Any]] = []
+        latest_seen = 0.0
+        for point_name, value_json, quality, value_text, error_code, changed_at, seen_at in rows:
+            try:
+                value = json.loads(value_json) if value_json else None
+            except (json.JSONDecodeError, TypeError):
+                value = None
+            data[point_name] = value
+            point: Dict[str, Any] = {
+                "point_name": point_name,
+                "value": value,
+                "quality": quality or "good",
+            }
+            if value_text is not None:
+                point["value_text"] = value_text
+            # changed_at 暴露给前端作为"最后变化时间"（去重/稀疏写下比 seen_at 更贴切）
+            if changed_at is not None:
+                point["timestamp"] = changed_at
+            metadata: Dict[str, Any] = {}
+            if quality != "good" and error_code is not None:
+                metadata["error_code"] = error_code
+            if metadata:
+                point["metadata"] = metadata
+            standard_points.append(point)
+            latest_seen = max(latest_seen, seen_at or 0.0)
+
+        # 运行态信息从 readings 最新行补取
+        service_name = "latest_values"
+        tags: List[str] = []
+        device_status = None
+        async with self._db.execute(
+            """
+            SELECT service_name, tags, device_status FROM readings
+            WHERE asset = ? ORDER BY timestamp DESC LIMIT 1
+            """,
+            (asset,),
+        ) as cursor:
+            meta = await cursor.fetchone()
+        if meta:
+            service_name, tags_json, device_status = meta
+            if tags_json:
+                try:
+                    tags = json.loads(tags_json)
+                except (json.JSONDecodeError, TypeError):
+                    tags = []
+
+        return Reading(
+            asset=asset,
+            timestamp=latest_seen,
+            service_name=service_name,
+            data=data,
+            tags=tags,
+            standard_points=standard_points,
+            device_status=device_status,
+        )
+
+    async def get_latest_snapshots(self, limit: int = 100) -> List[Reading]:
+        """获取所有设备当前值快照（北向周期上报用）。
+
+        limit 保留以兼容接口，但不截断：按字母序截断会导致靠后的设备
+        永远不上报。设备数量控制应由北向发送层处理。
+        """
+        return await self.get_latest_readings_by_device()
 
     async def get_quality_stats(self) -> Dict[str, Any]:
         """获取数据质量统计
@@ -762,7 +1139,7 @@ class SQLiteStorage(StorageInterface):
             logger.error(f"Failed to get quality stats: {e}")
             return {"good": 0, "bad": 0, "uncertain": 0, "total": 0}
 
-    def _process_quality_rows(self, rows: list) -> Dict[str, int]:
+    def _process_quality_rows(self, rows: Sequence[Sequence[Any]]) -> Dict[str, int]:
         """处理质量统计行数据的公共方法
 
         Args:
@@ -807,10 +1184,11 @@ class SQLiteStorage(StorageInterface):
         Returns:
             数据质量统计字典
         """
+        assert self._db is not None
         async with self._db.execute(
             "SELECT standard_points FROM readings WHERE standard_points IS NOT NULL"
         ) as cursor:
-            rows = await cursor.fetchall()
+            rows = list(await cursor.fetchall())
 
         stats = self._process_quality_rows(rows)
         logger.debug(f"Quality stats (full scan): {stats}")
@@ -823,13 +1201,14 @@ class SQLiteStorage(StorageInterface):
             数据质量统计字典
         """
         # 只统计最近N条记录
+        assert self._db is not None
         async with self._db.execute(
             f"""SELECT standard_points FROM readings
                WHERE standard_points IS NOT NULL
                ORDER BY timestamp DESC
                LIMIT {DataConstants.QUALITY_STATS_SAMPLE_LIMIT}"""
         ) as cursor:
-            rows = await cursor.fetchall()
+            rows = list(await cursor.fetchall())
 
         stats = self._process_quality_rows(rows)
         logger.debug(f"Quality stats (sample): {stats}")
@@ -935,7 +1314,7 @@ class SQLiteStorage(StorageInterface):
         ]
         
         output_db = None
-        stats = {"tables": 0, "records": 0, "table_details": {}}
+        stats: Dict[str, Any] = {"tables": 0, "records": 0, "table_details": {}}
         
         try:
             # 创建输出数据库
@@ -985,7 +1364,7 @@ class SQLiteStorage(StorageInterface):
                                 f"SELECT * FROM {table} WHERE id > ? ORDER BY id LIMIT ?",
                                 (last_id, batch_size)
                             ) as cursor:
-                                rows = await cursor.fetchall()
+                                rows = list(await cursor.fetchall())
 
                                 if not rows:
                                     break
@@ -1003,14 +1382,15 @@ class SQLiteStorage(StorageInterface):
                         # 回退到LIMIT OFFSET方式（兼容没有id列的表）
                         offset = 0
                         async with self._db.execute(f"SELECT COUNT(*) FROM {table}") as cursor:
-                            total_records = (await cursor.fetchone())[0]
+                            count_row = await cursor.fetchone()
+                            total_records = count_row[0] if count_row else 0
 
                         while offset < total_records:
                             async with self._db.execute(
                                 f"SELECT * FROM {table} LIMIT ? OFFSET ?",
                                 (batch_size, offset)
                             ) as cursor:
-                                rows = await cursor.fetchall()
+                                rows = list(await cursor.fetchall())
 
                                 if not rows:
                                     break
@@ -1096,7 +1476,7 @@ class SQLiteStorage(StorageInterface):
         ]
         
         source_db = None
-        stats = {"tables": 0, "records": 0, "table_details": {}}
+        stats: Dict[str, Any] = {"tables": 0, "records": 0, "table_details": {}}
         
         try:
             # 打开源数据库
@@ -1110,6 +1490,7 @@ class SQLiteStorage(StorageInterface):
             
             # 导入每个表
             for table in config_tables:
+                await self._db.execute(f"SAVEPOINT import_{table}")
                 try:
                     # 检查源表是否存在
                     async with source_db.execute(
@@ -1117,6 +1498,7 @@ class SQLiteStorage(StorageInterface):
                         (table,)
                     ) as cursor:
                         if not await cursor.fetchone():
+                            await self._db.execute(f"RELEASE SAVEPOINT import_{table}")
                             continue
                     
                     # 清空目标表
@@ -1142,7 +1524,7 @@ class SQLiteStorage(StorageInterface):
                                 f"SELECT * FROM {table} WHERE id > ? ORDER BY id LIMIT ?",
                                 (last_id, batch_size)
                             ) as cursor:
-                                rows = await cursor.fetchall()
+                                rows = list(await cursor.fetchall())
 
                                 if not rows:
                                     break
@@ -1160,23 +1542,41 @@ class SQLiteStorage(StorageInterface):
                         # 回退到LIMIT OFFSET方式（兼容没有id列的表）
                         offset = 0
                         async with source_db.execute(f"SELECT COUNT(*) FROM {table}") as cursor:
-                            total_records = (await cursor.fetchone())[0]
+                            count_row = await cursor.fetchone()
+                            total_records = count_row[0] if count_row else 0
 
                         while offset < total_records:
                             async with source_db.execute(
                                 f"SELECT * FROM {table} LIMIT ? OFFSET ?",
                                 (batch_size, offset)
                             ) as cursor:
-                                rows = await cursor.fetchall()
+                                rows = list(await cursor.fetchall())
 
                                 if not rows:
                                     break
 
-                                # 构建INSERT语句
-                                placeholders = ','.join(['?' for _ in columns])
+                                # 只导入目标表实际存在的列，兼容源库为旧版本
+                                # （列数少于目标表）时的导入；缺失列保持默认值。
+                                async with self._db.execute(
+                                    f"PRAGMA table_info(main.{table})"
+                                ) as target_cur:
+                                    target_columns = {
+                                        row[1] for row in await target_cur.fetchall()
+                                    }
+                                common_columns = [c for c in columns if c in target_columns]
+                                if not common_columns:
+                                    raise RuntimeError(
+                                        f"No matching columns for table {table}"
+                                    )
+                                column_indexes = [columns.index(c) for c in common_columns]
+                                trimmed_rows = [
+                                    tuple(row[i] for i in column_indexes) for row in rows
+                                ]
+                                placeholders = ','.join(['?' for _ in common_columns])
+                                column_names = ', '.join(common_columns)
                                 await self._db.executemany(
-                                    f"INSERT INTO main.{table} VALUES ({placeholders})",
-                                    rows
+                                    f"INSERT INTO main.{table} ({column_names}) VALUES ({placeholders})",
+                                    trimmed_rows
                                 )
 
                                 total_count += len(rows)
@@ -1187,8 +1587,15 @@ class SQLiteStorage(StorageInterface):
                     stats["table_details"][table] = total_count
                     
                     logger.debug(f"Imported table {table}: {total_count} records")
-                        
+                    await self._db.execute(f"RELEASE SAVEPOINT import_{table}")
+
                 except Exception as e:
+                    # 回滚该表的 SAVEPOINT，避免 DELETE 被外层 commit 提交导致数据丢失
+                    try:
+                        await self._db.execute(f"ROLLBACK TO SAVEPOINT import_{table}")
+                        await self._db.execute(f"RELEASE SAVEPOINT import_{table}")
+                    except Exception:
+                        pass
                     logger.error(f"Failed to import table {table}: {e}")
                     continue
             

@@ -143,10 +143,10 @@ def test_slim_roundtrip_query_rebuilds_data(storage):
     r = readings[0]
     # data 从 slim standard_points 重建
     assert r.data == {"p1": 1.0, "p2": "on"}
-    # standard_points 已瘦身
+    # standard_points 已瘦身；timestamp 由回退路径补齐（与快路径形状一致）
     assert r.standard_points == [
-        {"point_name": "p1", "value": 1.0, "quality": "good"},
-        {"point_name": "p2", "value": "on", "quality": "good"},
+        {"point_name": "p1", "value": 1.0, "quality": "good", "timestamp": ts},
+        {"point_name": "p2", "value": "on", "quality": "good", "timestamp": ts},
     ]
 
 

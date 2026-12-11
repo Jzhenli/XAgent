@@ -72,6 +72,10 @@ class StorageInterface(ABC):
 
     async def get_latest_readings_by_device(self, active_only: bool = False) -> List["Reading"]:
         return []
+
+    async def get_latest_snapshots(self, limit: int = 100) -> List["Reading"]:
+        """获取所有设备的当前值快照；默认回退到最新读数查询。"""
+        return (await self.get_latest_readings_by_device())[:limit]
     
     @abstractmethod
     async def get_quality_stats(self) -> Dict[str, Any]:

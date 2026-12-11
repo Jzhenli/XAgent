@@ -2,7 +2,8 @@
 
 import asyncio
 import logging
-from typing import Any, Dict, List, Optional
+import time
+from typing import Any, Dict, List, Optional, Tuple
 from datetime import datetime
 from dataclasses import dataclass, field
 
@@ -19,6 +20,8 @@ class BufferStats:
     buffer_size: int = 0
     last_flush: Optional[datetime] = None
     pending_count: int = 0
+    dedup_skipped: int = 0
+    dedup_written: int = 0
 
 
 class WriteBehindBuffer(ILifecycle):
@@ -26,17 +29,23 @@ class WriteBehindBuffer(ILifecycle):
         self,
         storage: StorageInterface,
         batch_size: int = 100,
-        flush_interval: float = 5.0
+        flush_interval: float = 5.0,
+        dedup_enabled: bool = False,
+        dedup_heartbeat_interval: float = 300.0
     ):
         self.storage = storage
         self.batch_size = batch_size
         self.flush_interval = flush_interval
-        
+        self.dedup_enabled = dedup_enabled
+        self.dedup_heartbeat_interval = dedup_heartbeat_interval
+
         self._buffer: List[Reading] = []
         self._lock = asyncio.Lock()
         self._running: bool = False
         self._flush_task: Optional[asyncio.Task] = None
         self._stats = BufferStats(buffer_size=batch_size)
+        self._dedup_snapshots: Dict[str, Dict[str, Tuple[Any, str, Any, Any]]] = {}
+        self._dedup_timestamps: Dict[str, float] = {}
 
     @property
     def is_running(self) -> bool:
@@ -67,25 +76,93 @@ class WriteBehindBuffer(ILifecycle):
         await self.flush()
         logger.info("Write-Behind Buffer stopped")
 
+    def _make_snapshot(self, reading: Reading) -> Optional[Dict[str, Tuple[Any, str, Any, Any]]]:
+        """构造用于去重的点位快照；返回 None 表示不参与去重（强制写入）。
+
+        不参与去重的情况：
+        - 离线 Reading（device_status != "online"）：掉线状态必须落库
+        - 没有 standard_points 的 Reading（如兜底路径）：无法安全比较
+        """
+        if getattr(reading, "device_status", None) != "online":
+            return None
+        if not reading.standard_points:
+            return None
+
+        snapshot: Dict[str, Tuple[Any, str, Any, Any]] = {}
+        for point in reading.standard_points:
+            if not isinstance(point, dict):
+                continue
+            name = point.get("point_name") or point.get("name")
+            if not name:
+                continue
+            value = point.get("value")
+            quality = point.get("quality") or "good"
+            metadata = point.get("metadata") or {}
+            error_code = metadata.get("error_code") if isinstance(metadata, dict) else None
+            if error_code is None:
+                error_code = point.get("error_code")
+            # 与 SQLiteStorage._point_signature 对齐：value_text 变化也要穿透去重
+            snapshot[name] = (value, quality, error_code, point.get("value_text"))
+
+        return snapshot or None
+
+    def _should_write(self, reading: Reading) -> bool:
+        """判断该 Reading 是否需要写入。调用方须持有 self._lock。"""
+        if not self.dedup_enabled:
+            return True
+
+        snapshot = self._make_snapshot(reading)
+        if snapshot is None:
+            # 离线/兜底 Reading 强制写入；清除去重基线，确保恢复上线时
+            # 即使值与离线前相同也能落库（状态变化必须可见）
+            self._dedup_snapshots.pop(reading.asset, None)
+            self._dedup_timestamps.pop(reading.asset, None)
+            return True
+
+        asset = reading.asset
+        now = time.time()
+        last_snapshot = self._dedup_snapshots.get(asset)
+        last_time = self._dedup_timestamps.get(asset, 0.0)
+        heartbeat_due = (now - last_time) >= self.dedup_heartbeat_interval
+
+        if last_snapshot == snapshot and not heartbeat_due:
+            return False
+
+        self._dedup_snapshots[asset] = snapshot
+        self._dedup_timestamps[asset] = now
+        return True
+
     async def write(self, reading: Reading) -> bool:
         async with self._lock:
+            if not self._should_write(reading):
+                self._stats.dedup_skipped += 1
+                return True
+
+            self._stats.dedup_written += 1
             self._buffer.append(reading)
             self._stats.pending_count = len(self._buffer)
-            
+
             if len(self._buffer) >= self.batch_size:
                 await self._do_flush()
-        
+
         return True
 
     async def write_batch(self, readings: List[Reading]) -> int:
+        written = 0
         async with self._lock:
-            self._buffer.extend(readings)
+            for reading in readings:
+                if not self._should_write(reading):
+                    self._stats.dedup_skipped += 1
+                    continue
+                self._stats.dedup_written += 1
+                self._buffer.append(reading)
+                written += 1
             self._stats.pending_count = len(self._buffer)
-            
+
             if len(self._buffer) >= self.batch_size:
                 await self._do_flush()
-        
-        return len(readings)
+
+        return written
 
     async def flush(self) -> int:
         async with self._lock:
@@ -108,8 +185,15 @@ class WriteBehindBuffer(ILifecycle):
             return count
         except Exception as e:
             logger.error(f"Error flushing buffer: {e}")
-            self._buffer.extend(readings_to_flush)
+            # 失败的旧批次必须排在新数据之前，否则重放时较老读数会
+            # 覆盖 seen_at/changed_at 造成时间戳倒退
+            self._buffer = readings_to_flush + self._buffer
             self._stats.pending_count = len(self._buffer)
+            # 去重基线在 write() 时已推进；flush 失败后 buffer 会重放本批，
+            # 若不清除对应 asset 的去重状态，期间到达的相同读数会被误跳过。
+            for reading in readings_to_flush:
+                self._dedup_snapshots.pop(reading.asset, None)
+                self._dedup_timestamps.pop(reading.asset, None)
             return 0
 
     async def _flush_loop(self):
@@ -141,6 +225,9 @@ class WriteBehindBuffer(ILifecycle):
             end_time=end_time,
             limit=limit
         )
+
+    async def get_latest_snapshots(self, limit: int = 100) -> List[Reading]:
+        return await self.storage.get_latest_snapshots(limit)
 
     async def delete_old_readings(self, before_timestamp: float) -> int:
         return await self.storage.delete_old_readings(before_timestamp)

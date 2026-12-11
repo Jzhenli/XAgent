@@ -148,7 +148,9 @@ class GatewayInitializer(ILifecycle):
         self.buffer = WriteBehindBuffer(
             storage=self.storage,
             batch_size=config.storage.batch_size,
-            flush_interval=config.storage.flush_interval
+            flush_interval=config.storage.flush_interval,
+            dedup_enabled=config.storage.dedup_enabled,
+            dedup_heartbeat_interval=config.storage.dedup_heartbeat_interval
         )
         await self.buffer.start()
         

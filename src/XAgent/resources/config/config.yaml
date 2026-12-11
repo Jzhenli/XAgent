@@ -24,6 +24,11 @@ storage:
   retention_days: 1
   cleanup_interval: 300
   cleanup_batch_size: 10000
+  # 写库去重：值为未变化时跳过写入，心跳周期强制写全量快照
+  dedup_enabled: false
+  dedup_heartbeat_interval: 300
+  # readings 写全量快照；关闭后只写变化点（latest_values 始终存全量当前值）
+  write_full_snapshot: true
 
 plugins:
   failure_strategy: continue

@@ -45,6 +45,9 @@ class LoggingConfigUpdate(BaseModel):
 class StorageConfigUpdate(BaseModel):
     retention_days: Optional[int] = Field(None, ge=0, le=365)
     cleanup_interval: Optional[int] = Field(None, ge=60, le=86400)
+    dedup_enabled: Optional[bool] = None
+    dedup_heartbeat_interval: Optional[int] = Field(None, ge=1)
+    write_full_snapshot: Optional[bool] = None
 
 class SystemConfigUpdate(BaseModel):
     logging: Optional[LoggingConfigUpdate] = None

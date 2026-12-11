@@ -45,7 +45,9 @@ async def get_stats(
             "pending_count": buffer_stats.pending_count,
             "total_writes": buffer_stats.total_writes,
             "total_flushes": buffer_stats.total_flushes,
-            "last_flush": buffer_stats.last_flush.isoformat() if buffer_stats.last_flush else None
+            "last_flush": buffer_stats.last_flush.isoformat() if buffer_stats.last_flush else None,
+            "dedup_skipped": buffer_stats.dedup_skipped,
+            "dedup_written": buffer_stats.dedup_written
         }
     }
 

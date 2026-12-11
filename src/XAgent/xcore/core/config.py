@@ -55,6 +55,9 @@ class StorageConfig(BaseModel):
     retention_days: int = Field(default=30, ge=0, description="Data retention period in days, 0 to disable auto cleanup")
     cleanup_interval: int = Field(default=3600, ge=60, description="Cleanup task interval in seconds")
     cleanup_batch_size: int = Field(default=10000, ge=100, description="Max records to delete per batch")
+    dedup_enabled: bool = Field(default=False, description="Skip writing readings whose values are unchanged since last write")
+    dedup_heartbeat_interval: int = Field(default=300, ge=1, description="Force a full write after this many seconds even if values are unchanged")
+    write_full_snapshot: bool = Field(default=True, description="Write all points to readings each time; when false, only changed points are written (latest_values always keeps full current values)")
 
 
 class PluginInstanceConfig(BaseModel):
@@ -247,7 +250,7 @@ class ConfigManager:
 
 server:
   host: "0.0.0.0"
-  port: 8080
+  port: 18080
   debug: false
 
 logging:
@@ -269,6 +272,9 @@ storage:
   retention_days: 1
   cleanup_interval: 300
   cleanup_batch_size: 10000
+  dedup_enabled: false
+  dedup_heartbeat_interval: 300
+  write_full_snapshot: true
 
 plugins:
   failure_strategy: continue
