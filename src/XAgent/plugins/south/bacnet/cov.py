@@ -46,6 +46,10 @@ class BACnetCOVManager:
         self._pids: Dict[str, int] = {}
         self._tasks: Dict[str, asyncio.Task] = {}
         self._failed: Set[str] = set()
+        # 连续 decode 错误计数：超过阈值则标记该点失败，让降级轮询接管，
+        # 避免畸形通知导致点位永久停在旧缓存值。
+        self._decode_errors: Dict[str, int] = {}
+        self._max_decode_errors = 10
 
         self._object_identifier_cls: Optional[Any] = None
         self._object_type_enum: Optional[Any] = None
@@ -204,20 +208,42 @@ class BACnetCOVManager:
                     prop_id, value = await scm.get_value()
                 except asyncio.CancelledError:
                     raise  # stop() 主动取消，正常退出，不算失败
-                except Exception as exc:
+                except BaseException as exc:
+                    # bacpypes3 的 Error/Reject/Abort 继承 BaseException 而非 Exception，
+                    # 必须显式捕获，否则 consumer 静默退出且 failed 集合不更新。
                     logger.warning(f"COV get_value failed for {name}: {type(exc).__name__}: {exc!r}")
                     await self._handle_consumer_failure(name, scm)
                     return
-                if isinstance(value, Exception):
-                    logger.warning(f"COV decode error for {name}: {value!r}")
+                if isinstance(value, BaseException):
+                    # 单条畸形通知可忽略；连续失败则判定该订阅不可用，
+                    # 进入 failed 集合触发降级轮询/重建，避免点位永久停滞。
+                    count = self._decode_errors.get(name, 0) + 1
+                    self._decode_errors[name] = count
+                    if count == 1 or count % 10 == 0:
+                        logger.warning(
+                            f"COV decode error for {name} ({count} consecutive): {value!r}"
+                        )
+                    if count >= self._max_decode_errors:
+                        logger.warning(
+                            f"COV decode errors reached {count} for {name}, marking failed"
+                        )
+                        await self._handle_consumer_failure(name, scm)
+                        self._decode_errors.pop(name, None)
+                        return
                     continue
-                # 设备 COV 通知可能同时携带 statusFlags 等属性，只把点位
-                # 配置的属性值交给上层（property_id 通常是 presentValue）
-                await self._on_value(name, value, str(prop_id))
+
+                # 正常通知：重置连续错误计数
+                if self._decode_errors.pop(name, None) is not None:
+                    logger.info(f"COV decode recovered for {name}")
+                prop_text = str(prop_id)
+
+                # 把所有属性交给上层，由上层决定哪些写入缓存/状态。
+                # 保持回调签名为 3 参数以兼容既有调用方与测试。
+                await self._on_value(name, value, prop_text)
         except asyncio.CancelledError:
             raise
-        except Exception as exc:
-            logger.warning(f"COV consumer stopped for {name}: {exc}")
+        except BaseException as exc:
+            logger.warning(f"COV consumer stopped for {name}: {type(exc).__name__}: {exc!r}")
             await self._handle_consumer_failure(name, scm)
 
     async def _handle_consumer_failure(self, name: str, scm: Any) -> None:
@@ -251,6 +277,7 @@ class BACnetCOVManager:
         self._tasks.clear()
         self._scms.clear()
         self._pids.clear()
+        self._decode_errors.clear()
         logger.info("COV subscriptions abandoned locally")
 
     async def stop(self) -> None:
@@ -282,4 +309,5 @@ class BACnetCOVManager:
             ), return_exceptions=True)
         self._scms.clear()
         self._pids.clear()
+        self._decode_errors.clear()
         logger.info("COV subscriptions stopped")

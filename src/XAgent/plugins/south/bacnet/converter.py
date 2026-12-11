@@ -103,11 +103,13 @@ class BACnetConverter:
                     scale,
                     offset
                 )
-                quality = self._assess_quality(
+                quality, state_error = self._assess_quality(
                     converted_value,
                     config,
                     connection_status
                 )
+                if quality != "good" and error_code is None:
+                    error_code = state_error
             else:
                 error_code = 10
             
@@ -220,43 +222,151 @@ class BACnetConverter:
         value: Any,
         config: Dict[str, Any],
         connection_status: str
-    ) -> str:
-        """
-        评估数据质量
-        
-        Args:
-            value: 转换后的值
-            config: 点位配置
-            connection_status: 连接状态
-        
+    ) -> Tuple[str, Optional[int]]:
+        """评估点位质量（二态：good / bad）。
+
+        BACnet 点位没有"在线/离线"概念，可靠性由 reliability 与 statusFlags
+        表达。本项目按下游二值化语义简化：只有 good 算在线，其他一律 bad，
+        并给出专用 error_code 说明原因。
+
         Returns:
-            质量状态: good/bad/uncertain
+            (quality, error_code)：quality 仅 good/bad；error_code 在 bad 时非 None。
         """
         if connection_status != "connected":
-            return "bad"
-        
+            return "bad", 10
         if value is None:
-            return "bad"
-        
-        metadata = config.get("metadata", {})
-        point_config = config.get("config", {})
-        
+            return "bad", 10
+
+        metadata = config.get("metadata") or {}
+        point_config = config.get("config") or {}
+
+        # reliability：优先用 COV 回调写入的运行时状态，其次点位静态配置。
+        # 用 is not None 判断而非 or 链，避免枚举值 0（noFaultDetected）被跳过。
+        reliability = self._pick_state(
+            config, point_config, metadata, "_runtime_reliability", "reliability"
+        )
+        status_flags = self._pick_state(
+            config, point_config, metadata, "_runtime_status_flags", "status_flags"
+        )
+
+        # bacpypes3 Reliability 是 int 子类：真实对象带 asn1 文本，优先用文本
+        # 判定；裸 int（如静态配置）按 BACnet 规范编号兜底。
+        # 规范编号：0=no-fault-detected, 1=no-sensor, 2=over-range,
+        # 3=under-range, 4=open-loop, 5=shorted-loop, 6=no-output,
+        # 7=unreliable-other, 8=process-error
+        reliability_text = ""
+        if hasattr(reliability, "asn1") and isinstance(getattr(reliability, "asn1"), str):
+            reliability_text = reliability.asn1
+        elif isinstance(reliability, int) and not isinstance(reliability, bool):
+            if reliability == 0:
+                reliability_text = "no-fault-detected"
+            else:
+                try:
+                    from bacpypes3.basetypes import Reliability as BacnetReliability
+                    reliability_text = BacnetReliability(reliability).asn1
+                except Exception:
+                    reliability_text = f"reliability-{reliability}"
+        else:
+            reliability_text = self._enum_text(reliability)
+
+        normalized_reliability = self._normalize_enum_text(reliability_text)
+        if normalized_reliability and normalized_reliability != "nofaultdetected":
+            return "bad", self._reliability_error_code(normalized_reliability)
+
+        flags_text = self._status_flags_text(status_flags)
+        if "outofservice" in flags_text:
+            return "bad", 36
+        if "fault" in flags_text:
+            return "bad", 35
+
         min_val = self._get_range_value(metadata, point_config, "min_value", "min")
         max_val = self._get_range_value(metadata, point_config, "max_value", "max")
-        
         if min_val is None and config.get("min_value") is not None:
             min_val = config["min_value"]
         if max_val is None and config.get("max_value") is not None:
             max_val = config["max_value"]
-        
         if min_val is not None and max_val is not None:
             try:
                 if not (min_val <= value <= max_val):
-                    return "uncertain"
+                    return "bad", 37
             except TypeError:
                 pass
-        
-        return "good"
+
+        return "good", None
+
+    @staticmethod
+    def _pick_state(
+        config: Dict[str, Any],
+        point_config: Dict[str, Any],
+        metadata: Dict[str, Any],
+        runtime_key: str,
+        static_key: str,
+    ) -> Any:
+        """按优先级读取状态；用 is not None 避免枚举值 0 被 or 链跳过。"""
+        for source in (config, point_config, metadata):
+            value = source.get(runtime_key)
+            if value is not None:
+                return value
+        for source in (point_config, config, metadata):
+            value = source.get(static_key)
+            if value is not None:
+                return value
+        return None
+
+    @staticmethod
+    def _enum_text(value: Any) -> str:
+        """把 bacpypes3 枚举/字符串统一成文本。"""
+        if value is None:
+            return ""
+        for attr in ("asn1", "name"):
+            v = getattr(value, attr, None)
+            if isinstance(v, str):
+                return v
+        return str(value)
+
+    @staticmethod
+    def _normalize_enum_text(text: str) -> str:
+        """归一化枚举文本：去分隔符与大小写，兼容 kebab/snake/camelCase。"""
+        if not text:
+            return ""
+        return text.lower().replace("-", "").replace("_", "").replace(" ", "")
+
+    @staticmethod
+    def _status_flags_text(value: Any) -> str:
+        """解析 statusFlags：支持枚举对象/字符串/int 位掩码。
+
+        BACnet StatusFlags 位序：bit0=in-alarm, bit1=fault,
+        bit2=overridden, bit3=out-of-service。
+        """
+        if value is None:
+            return ""
+        if isinstance(value, bool):
+            return ""
+        if isinstance(value, int):
+            flags = []
+            if value & 0x01:
+                flags.append("in-alarm")
+            if value & 0x02:
+                flags.append("fault")
+            if value & 0x04:
+                flags.append("overridden")
+            if value & 0x08:
+                flags.append("out-of-service")
+            return BACnetConverter._normalize_enum_text(",".join(flags))
+        return BACnetConverter._normalize_enum_text(BACnetConverter._enum_text(value))
+
+    @staticmethod
+    def _reliability_error_code(reliability: str) -> int:
+        """BACnet reliability 枚举（已归一化，去分隔符/小写）→ 专用错误码。"""
+        lowered = reliability.lower()
+        if "nosensor" in lowered:
+            return 32
+        # 设备级/通信相关问题归 33
+        if any(k in lowered for k in ("dev", "communication", "processerror")):
+            return 33
+        # over-range / under-range / open-loop / shorted-loop / no-output 等
+        # 均为"值不可信"，归 34（unreliable_value）
+        return 34
     
     @staticmethod
     def _get_range_value(

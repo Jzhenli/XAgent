@@ -123,6 +123,13 @@ INTERNAL_ERROR_CODES = {
     29: "abort_invalid_apdu",
     30: "abort_preempted_by_higher_priority_task",
     31: "abort_buffer_overflow",
+    # BACnet 点位可靠性 / 状态标志专用（32-39），供 quality=bad 时标注原因
+    32: "sensor_fault",              # reliability=no-sensor / no-sensor-alarm
+    33: "device_fault",              # reliability=unknown-device / device-fault
+    34: "unreliable_value",          # reliability=unreliable-other 等
+    35: "point_fault",               # statusFlags.fault
+    36: "point_out_of_service",      # statusFlags.out-of-service
+    37: "value_out_of_range",        # 值超出配置 min/max（原 uncertain 改为 bad）
 }
 
 BACNET_ERROR_CODES = INTERNAL_ERROR_CODES

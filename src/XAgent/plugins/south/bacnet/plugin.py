@@ -61,6 +61,17 @@ _NetworkPortObject = None
 _ErrorRejectAbortNack = None
 _Address = None
 
+# COV/基线读都会携带这两个状态属性，统一映射：协议属性名 → point.config 运行时键
+STATE_PROP_MAP = {
+    "status-flags": "_runtime_status_flags",
+    "reliability": "_runtime_reliability",
+}
+
+
+def _unpack_property_value(value: Any) -> Any:
+    """bacpypes3 属性值可能是带 .value 的对象或原生值。"""
+    return value.value if hasattr(value, "value") else value
+
 
 class BACnetAppManager:
     """
@@ -389,6 +400,7 @@ class BACnetPlugin(SouthPluginBase):
         self._point_cache: Dict[str, Any] = {}  # 点位最新值缓存（基线 + COV 更新）
         self._cov_baseline_done = False
         self._last_baseline: float = 0.0
+        self._cov_updates_during_baseline: Set[str] = set()
 
         if not self._points:
             logger.warning(f"No points configured for BACnet device {self._asset_name}")
@@ -575,10 +587,35 @@ class BACnetPlugin(SouthPluginBase):
         )
 
         if need_baseline:
+            # 用"drain"语义消费 COV 脏点：每次取走并清空，避免固定时点 clear
+            # 丢失后续 await（_start_cov / retry_failed）期间到达的通知。
+            cov_updates = getattr(self, "_cov_updates_during_baseline", None)
+
+            def drain_updates() -> set:
+                if cov_updates is None:
+                    return set()
+                drained = set(cov_updates)
+                cov_updates.clear()
+                return drained
+
+            def apply_updates(target: Dict[str, Any], names: set) -> None:
+                for name in names:
+                    if name in self._point_cache:
+                        target[name] = self._point_cache[name]
+
+            # 基线读开始前清空历史脏点（上一轮未消费的），它们已体现在快照里。
+            # 快照读抛异常时不消费新脏点：point_cache 已是最新，下一轮会重新取快照。
+            drain_updates()
             raw_data = await self._read_snapshot()
             # 只更新读到值的点：读失败(None)的点保留上一次的 known-good 值，
             # 但本轮 raw_data 仍返回 None，所以下游 Reading 能看到 bad quality。
-            self._point_cache.update({k: v for k, v in raw_data.items() if v is not None})
+            first_batch = drain_updates()  # 快照读期间到达的 COV
+            fresh = {k: v for k, v in raw_data.items()
+                     if v is not None and k not in first_batch}
+            self._point_cache.update(fresh)
+            # 本轮输出也要反映 COV 更新（快照读时刻早于通知）
+            apply_updates(raw_data, first_batch)
+
             self._last_baseline = now
             self._cov_baseline_done = True
             if self._cov_enabled:
@@ -587,11 +624,39 @@ class BACnetPlugin(SouthPluginBase):
                 elif self._cov_manager.failed_points:
                     # 基线时重试之前订阅失败的点，避免它们永远停在基线值
                     await self._cov_manager.retry_failed(self._cov_eligible)
+            # 后处理期间到达的 COV 也补进本轮，不留给下一轮（下轮会 drain 丢弃）
+            apply_updates(raw_data, drain_updates())
             return raw_data
 
-        # COV 订阅健康且未到基线周期：直接用缓存，不访问设备
-        logger.debug(f"Using COV cache for {self._asset_name} ({cov_active} subscriptions)")
-        return dict(self._point_cache)
+        # COV 订阅健康且未到基线周期：用缓存 + 失败点降级轮询。
+        # 部分订阅失败的点不会收到 COV 通知，若直接返回缓存会永远停在基线旧值；
+        # 这些点每轮实时读，其余点仍走缓存。
+        failed_names = self._cov_manager.failed_points if self._cov_manager else set()
+        failed_names &= set(self._point_order)
+        live_data: Dict[str, Any] = {}
+        if failed_names:
+            logger.debug(
+                f"COV degraded for {self._asset_name}: polling {len(failed_names)} failed points"
+            )
+            live_data = await self._read_points_concurrent(sorted(failed_names))
+
+        # 快照必须在 await 之后取：读失败点期间到达的 COV 更新也能进入本轮
+        raw_data = dict(self._point_cache)
+        if failed_names:
+            # 降级点必须以实时读结果为准：
+            # - 读到值 → 用新值；
+            # - 读失败（包括 BaseException 导致 live_data 缺 key）→ 显式置 None，
+            #   让 converter 判 bad，避免旧缓存值伪装成 good。
+            for name in failed_names:
+                raw_data[name] = live_data.get(name)
+            # cache 只更新非 None，保留 known-good 值供订阅恢复后使用
+            self._point_cache.update({k: v for k, v in live_data.items() if v is not None})
+
+        logger.debug(
+            f"Using COV cache for {self._asset_name} ({cov_active} subscriptions, "
+            f"{len(failed_names)} degraded)"
+        )
+        return raw_data
 
     async def _read_snapshot(self) -> Dict[str, Any]:
         """全量读一次设备点位（写库/事件仍按原有 poll 节奏输出）"""
@@ -649,20 +714,44 @@ class BACnetPlugin(SouthPluginBase):
             f"{manager.active_count} subscriptions, failed={len(manager.failed_points)}"
         )
 
-    async def _on_cov_value(self, point_name: str, value: Any, property_id: str) -> None:
-        """COV 通知回调：只更新点位配置的属性值（Reading 仍由 poll 周期输出）
+    async def _on_cov_value(
+        self, point_name: str, value: Any, property_id: str
+    ) -> None:
+        """COV 通知回调：更新点位值缓存与运行时状态属性。
 
-        设备的 COV 通知可能同时携带 statusFlags 等属性，只接受点位
-        配置的 property_id（缺省 presentValue）对应的值，避免把
-        bacpypes3 枚举对象写进点位缓存。
+        - presentValue：写入点位值缓存（Reading 仍由 poll 周期输出）；
+        - status-flags / reliability：写入点位配置的运行时状态，供
+          converter 的二态质量评估使用，不写值缓存；
+        - 其他属性（如 current-command-priority）：忽略。
         """
         point_info = self._point_map.get(point_name)
-        if point_info:
-            expected = BACnetCOVManager.normalize_object_type(property_id)
-            configured = str(point_info.get("property_id", "presentValue"))
-            if BACnetCOVManager.normalize_object_type(configured) != expected:
-                return
+        if not point_info:
+            return
+
+        # 运行时状态写到 point.config（与 self._points 中的点位字典是同一对象），
+        # converter._pick_state 从该字典读取
+        runtime_config = point_info.setdefault("config", {})
+        prop = str(property_id).lower().replace("_", "-")
+        if prop in ("status-flags", "statusflags"):
+            runtime_config["_runtime_status_flags"] = value
+            logger.debug(f"COV state update: {self._asset_name}/{point_name} status_flags={value!r}")
+            return
+        if prop == "reliability":
+            runtime_config["_runtime_reliability"] = value
+            logger.debug(f"COV state update: {self._asset_name}/{point_name} reliability={value!r}")
+            return
+
+        # 归一化比较：presentValue / present-value / present_value / presentvalue 等价
+        def norm(text: str) -> str:
+            return text.lower().replace("-", "").replace("_", "")
+
+        configured = norm(str(point_info.get("property_id", "presentValue")))
+        if norm(prop) != configured or configured != "presentvalue":
+            return
+
         self._point_cache[point_name] = value
+        if hasattr(self, "_cov_updates_during_baseline"):
+            self._cov_updates_during_baseline.add(point_name)
         logger.debug(f"COV value update: {self._asset_name}/{point_name} = {value!r}")
 
     async def write_setpoint(
@@ -892,8 +981,10 @@ class BACnetPlugin(SouthPluginBase):
             if writable:
                 self._write_points[point_name] = point_info
 
-            # COV 只通知 presentValue，只有这类点位可订阅
-            if self._cov_enabled and property_id == "presentValue":
+            # COV 只通知 presentValue，只有这类点位可订阅。
+            # 兼容 presentValue / present-value / present_value / presentvalue 写法
+            normalized_pid = str(property_id).lower().replace("-", "").replace("_", "")
+            if self._cov_enabled and normalized_pid == "presentvalue":
                 self._cov_eligible.append(point_info)
     
     async def _read_with_retry(
@@ -918,8 +1009,15 @@ class BACnetPlugin(SouthPluginBase):
                 )
                 if attempt < max_retries:
                     await asyncio.sleep(retry_interval)
-            except Exception as e:
-                logger.error(f"Error reading point {point_info['name']}: {e}")
+            except asyncio.CancelledError:
+                raise
+            except BaseException as e:
+                # bacpypes3 Error/Reject/Abort 继承 BaseException，必须捕获，
+                # 否则 gather(return_exceptions=True) 返回的异常让该点缺失。
+                logger.error(
+                    f"Error reading point {point_info['name']}: "
+                    f"{type(e).__name__}: {e!r}"
+                )
                 if attempt < max_retries:
                     await asyncio.sleep(retry_interval)
         
@@ -967,8 +1065,14 @@ class BACnetPlugin(SouthPluginBase):
         
         raw_data = {}
         for result in results:
-            if isinstance(result, Exception):
+            # bacpypes3 的 Error/Reject/Abort 继承 BaseException 而非 Exception，
+            # gather(return_exceptions=True) 会原样返回，必须用 BaseException 判定，
+            # 否则对 Error 对象解包会抛 "cannot unpack non-iterable"。
+            if isinstance(result, BaseException):
                 logger.error(f"Error in concurrent read: {result}")
+                continue
+            if not isinstance(result, tuple) or len(result) != 2:
+                logger.error(f"Unexpected concurrent read result: {result!r}")
                 continue
             point_name, value = result
             raw_data[point_name] = value
@@ -1036,12 +1140,14 @@ class BACnetPlugin(SouthPluginBase):
                 self._device_supports_batch = False
                 return False
                 
+        except asyncio.CancelledError:
+            raise
         except asyncio.TimeoutError:
             logger.warning(f"Device {self._asset_name} timeout during capability probe")
             self._device_supports_batch = False
             return False
-        except Exception as e:
-            logger.warning(f"Device {self._asset_name} does not support ReadPropertyMultiple: {e}")
+        except BaseException as e:
+            logger.warning(f"Device {self._asset_name} does not support ReadPropertyMultiple: {type(e).__name__}: {e!r}")
             self._device_supports_batch = False
             return False
     
@@ -1089,7 +1195,9 @@ class BACnetPlugin(SouthPluginBase):
                         continue
                     point_to_obj_id[point_name] = obj_id
                     parameter_list.append(obj_id)
-                    parameter_list.append([property_id])
+                    # 基线读同时取状态属性，避免 COV 盲区；设备不支持时
+                    # 这些属性不会出现在响应里，不影响主值读取
+                    parameter_list.append([property_id, "status-flags", "reliability"])
                 
                 if not parameter_list:
                     continue
@@ -1142,6 +1250,16 @@ class BACnetPlugin(SouthPluginBase):
                             else:
                                 raw_data[point_name] = None
                                 logger.debug(f"Point {point_name} not in batch response")
+
+                            # 同步状态属性到 point.config 供 converter 读取
+                            runtime_config = point_info.setdefault("config", {})
+                            for state_prop, state_key in STATE_PROP_MAP.items():
+                                state_val = response_index.get((
+                                    obj_id,
+                                    BACnetCOVManager.normalize_object_type(state_prop),
+                                ))
+                                if state_val is not None:
+                                    runtime_config[state_key] = _unpack_property_value(state_val)
                     else:
                         logger.warning(
                             f"Batch read failed for batch {batch_idx + 1}/{batch_count}, "
@@ -1158,15 +1276,20 @@ class BACnetPlugin(SouthPluginBase):
                     batch_data = await self._read_points_concurrent(batch_points)
                     raw_data.update(batch_data)
                     
-                except Exception as e:
-                    logger.error(f"Batch read error: {e}, falling back to concurrent read")
+                except asyncio.CancelledError:
+                    raise
+                except BaseException as e:
+                    # bacpypes3 Error/Reject/Abort 继承 BaseException，必须捕获
+                    logger.error(f"Batch read error: {type(e).__name__}: {e!r}, falling back to concurrent read")
                     batch_data = await self._read_points_concurrent(batch_points)
                     raw_data.update(batch_data)
             
             return raw_data
             
-        except Exception as e:
-            logger.error(f"Batch read failed completely: {e}")
+        except asyncio.CancelledError:
+            raise
+        except BaseException as e:
+            logger.error(f"Batch read failed completely: {type(e).__name__}: {e!r}")
             return await self._read_points_concurrent()
     
     async def _read_point_value(self, point_info: Dict[str, Any]) -> Any:
@@ -1188,36 +1311,132 @@ class BACnetPlugin(SouthPluginBase):
                 f"property: {property_id}"
             )
             
-            response = await self._app.read_property(
-                device_address,
-                object_identifier,
-                property_id
-            )
-            
-            if _ErrorRejectAbortNack and isinstance(response, _ErrorRejectAbortNack):
-                logger.warning(
-                    f"Error reading point {point_info.get('name')} - "
-                    f"object: {object_identifier}, "
-                    f"property: {property_id}, "
-                    f"error: {response}"
+            # 优先一次 RPM 同时读主值 + 状态属性，避免"先读值再读状态"
+            # 两次请求导致基线读耗时翻倍（3000 点实测 1.7s → 4.0s）。
+            value = None
+            rpm_ok = False
+            try:
+                obj_id = self._make_object_identifier(object_type, object_instance)
+                rpm_response = await self._app.read_property_multiple(
+                    device_address,
+                    [obj_id, [property_id, "status-flags", "reliability"]],
                 )
-                return None
+                if rpm_response and not (
+                    _ErrorRejectAbortNack and isinstance(rpm_response, _ErrorRejectAbortNack)
+                ):
+                    runtime_config = point_info.setdefault("config", {})
+                    for item in rpm_response:
+                        if not isinstance(item, tuple) or len(item) < 4:
+                            continue
+                        _oid, resp_prop, _idx, resp_value = item[:4]
+                        if hasattr(resp_value, "errorClass") or type(resp_value).__name__ == "ErrorType":
+                            continue
+                        prop_text = str(resp_prop).lower().replace("_", "-")
+                        normalized = BACnetCOVManager.normalize_object_type(str(resp_prop))
+                        expected = BACnetCOVManager.normalize_object_type(str(property_id))
+                        if normalized == expected:
+                            value = _unpack_property_value(resp_value)
+                        else:
+                            for state_prop, state_key in STATE_PROP_MAP.items():
+                                if prop_text in (state_prop, state_prop.replace("-", "")):
+                                    runtime_config[state_key] = _unpack_property_value(resp_value)
+                                    break
+                    rpm_ok = value is not None
+            except asyncio.CancelledError:
+                raise
+            except BaseException as exc:
+                # bacpypes3 的 Error/Reject/Abort 继承 BaseException，必须捕获才能回退
+                logger.debug(f"RPM read failed for {object_identifier}, falling back: {type(exc).__name__}: {exc!r}")
+
+            if not rpm_ok:
+                # 回退：设备不支持 RPM 或 RPM 未返回主值时，用单次 ReadProperty
+                response = await self._app.read_property(
+                    device_address,
+                    object_identifier,
+                    property_id
+                )
+                if _ErrorRejectAbortNack and isinstance(response, _ErrorRejectAbortNack):
+                    logger.warning(
+                        f"Error reading point {point_info.get('name')} - "
+                        f"object: {object_identifier}, "
+                        f"property: {property_id}, "
+                        f"error: {response}"
+                    )
+                    return None
+                value = response.value if hasattr(response, 'value') else response
+                # 回退路径补读状态（独立调用，失败不影响主值）
+                await self._refresh_point_state(point_info, device_address, object_identifier)
+
+            return value
             
-            if hasattr(response, 'value'):
-                return response.value
-            
-            return response
-            
-        except Exception as e:
+        except asyncio.CancelledError:
+            raise
+        except BaseException as e:
             logger.error(
                 f"Error reading point {point_info.get('name')} - "
                 f"object_type: {point_info.get('object_type')}, "
                 f"object_instance: {point_info.get('object_instance')}, "
                 f"error_type: {type(e).__name__}, "
-                f"error: {e}"
+                f"error: {e!r}"
             )
             logger.debug("Traceback", exc_info=True)
             return None
+
+    async def _refresh_point_state(
+        self, point_info: Dict[str, Any], device_address: str, object_identifier: str
+    ) -> None:
+        """基线读时刷新点位状态属性（statusFlags / reliability）。
+
+        用 ReadPropertyMultiple 一次读 2 个状态属性，减少请求数。
+        读失败不影响主值，保留上次状态；状态写到 point 顶层供 converter 读取。
+        """
+        if not self._app:
+            return
+        try:
+            obj_id = self._make_object_identifier(
+                point_info.get("object_type"), point_info.get("object_instance")
+            )
+        except (ValueError, TypeError):
+            return
+
+        runtime_config = point_info.setdefault("config", {})
+        props = ["status-flags", "reliability"]
+        try:
+            response = await asyncio.wait_for(
+                self._app.read_property_multiple(device_address, [obj_id, props]),
+                timeout=min(self._point_timeout, 1.5),
+            )
+            if not response or (_ErrorRejectAbortNack and isinstance(response, _ErrorRejectAbortNack)):
+                return
+            for item in response:
+                if not isinstance(item, tuple) or len(item) < 4:
+                    continue
+                _oid, resp_prop, _idx, resp_value = item[:4]
+                if hasattr(resp_value, "errorClass") or type(resp_value).__name__ == "ErrorType":
+                    continue
+                prop_text = str(resp_prop).lower().replace("_", "-")
+                for state_prop, state_key in STATE_PROP_MAP.items():
+                    if prop_text in (state_prop, state_prop.replace("-", "")):
+                        runtime_config[state_key] = _unpack_property_value(resp_value)
+                        break
+        except asyncio.CancelledError:
+            raise
+        except BaseException:
+            # RPM 失败（设备不支持 ReadPropertyMultiple）→ 回退到逐个 ReadProperty
+            for prop, key in STATE_PROP_MAP.items():
+                try:
+                    resp = await asyncio.wait_for(
+                        self._app.read_property(device_address, object_identifier, prop),
+                        timeout=min(self._point_timeout, 1.0),
+                    )
+                    if _ErrorRejectAbortNack and isinstance(resp, _ErrorRejectAbortNack):
+                        continue
+                    runtime_config[key] = _unpack_property_value(resp)
+                except asyncio.CancelledError:
+                    raise
+                except BaseException:
+                    # 单个状态属性失败不影响其它属性与主值
+                    continue
     
     @staticmethod
     def _normalize_write_priority(priority: Any, point_name: Any) -> Optional[int]:
