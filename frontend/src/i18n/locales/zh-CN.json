@@ -2361,5 +2361,17 @@
   "vant": {
     "noPanel": "无面板",
     "loadPanelsFailed": "加载面板列表失败"
+  },
+  "fb": {
+    "currentUser": "当前用户",
+    "switchUser": "切换用户",
+    "exit": "退出",
+    "username": "用户名",
+    "password": "密码",
+    "rememberUsername": "记住用户名",
+    "login": "登录",
+    "roleAdmin": "管理员",
+    "roleOperator": "操作员",
+    "roleViewer": "查看者"
   }
 }

@@ -37,6 +37,8 @@
     <div class="floating-back" @click="handleGoBack">
       <el-icon :size="40"><ArrowLeft /></el-icon>
     </div>
+
+    <FloatingBall />
   </div>
 </template>
 
@@ -52,6 +54,7 @@ import { ArrowLeft, Loading } from '@element-plus/icons-vue'
 import ScadaCanvas from '@/views/ScadaEditor/components/ScadaCanvas.vue'
 import { useSystemStore } from '@/stores/system'
 import { panelStore } from '@/utils/panelStore'
+import FloatingBall from '@/components/FloatingBall/FloatingBall.vue'
 
 useI18n()
 const route = useRoute()

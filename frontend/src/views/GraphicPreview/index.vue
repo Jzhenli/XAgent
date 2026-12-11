@@ -38,6 +38,8 @@
         <el-icon :size="40"><ArrowLeft /></el-icon>
       </div>
     </div>
+
+    <FloatingBall />
   </div>
 </template>
 
@@ -55,6 +57,7 @@ import { useScadaPolling } from "@/views/ScadaEditor/hooks/useScadaBinding";
 import { useScadaPointReader, ScadaPointReaderKey } from "@/utils/scadaPointReader";
 import { useSystemStore } from "@/stores/system";
 import { panelStore } from "@/utils/panelStore";
+import FloatingBall from "@/components/FloatingBall/FloatingBall.vue";
 
 const route = useRoute();
 const router = useRouter();

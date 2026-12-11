@@ -2360,5 +2360,17 @@
   "vant": {
     "noPanel": "No Panels",
     "loadPanelsFailed": "Failed to load panel list"
+  },
+  "fb": {
+    "currentUser": "Current User",
+    "switchUser": "Switch User",
+    "exit": "Exit",
+    "username": "Username",
+    "password": "Password",
+    "rememberUsername": "Remember username",
+    "login": "Log in",
+    "roleAdmin": "Administrator",
+    "roleOperator": "Operator",
+    "roleViewer": "Viewer"
   }
 }

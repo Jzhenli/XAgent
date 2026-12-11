@@ -57,6 +57,8 @@
     <div v-else class="empty-state">
       <span>{{ t('vant.noPanel') }}</span>
     </div>
+
+    <FloatingBall />
   </div>
 </template>
 
@@ -76,6 +78,7 @@ import { useSystemStore } from "@/stores/system";
 import { ArrowLeft, Loading } from "@element-plus/icons-vue";
 import ScadaCanvas from "@/views/ScadaEditor/components/ScadaCanvas.vue";
 import GraphicSingle from "@/views/GraphicPreview/GraphicSingle.vue";
+import FloatingBall from "@/components/FloatingBall/FloatingBall.vue";
 import { useSwipe } from "./composables/useSwipe";
 import { useKeyboardShortcuts } from "./composables/useKeyboardShortcuts";
 const router = useRouter();
