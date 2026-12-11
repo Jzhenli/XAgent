@@ -99,6 +99,14 @@ export function useDeviceManagement() {
       baseConfig.device_id = form.device_id
       baseConfig.timeout = form.timeout
       baseConfig.interval = form.interval
+      baseConfig.cov_enabled = form.cov_enabled
+      baseConfig.cov_lifetime = form.cov_lifetime
+      baseConfig.cov_confirmed = form.cov_confirmed
+      baseConfig.cov_max_points = form.cov_max_points
+      baseConfig.cov_subscribe_concurrency = form.cov_subscribe_concurrency
+      baseConfig.cov_baseline_interval = form.cov_baseline_interval
+      baseConfig.heartbeat_mode = form.heartbeat_mode
+      baseConfig.point_timeout = form.point_timeout
     }
     
     return baseConfig

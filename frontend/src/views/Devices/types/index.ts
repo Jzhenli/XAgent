@@ -23,6 +23,14 @@ export interface DeviceFormData {
   sync_interval: number
   // BACnet 参数
   device_id: number
+  cov_enabled: boolean
+  cov_lifetime: number
+  cov_confirmed: boolean
+  cov_max_points: number
+  cov_subscribe_concurrency: number
+  cov_baseline_interval: number
+  heartbeat_mode: string
+  point_timeout: number
   tags: string
 }
 
@@ -83,7 +91,12 @@ export const PLUGIN_DEFAULTS: Record<string, Record<string, any>> = {
     gateway_ip: '', local_ip: '', port: 3671, connection_type: 'automatic',
     interval: 3, sync_mode: 'smart', sync_interval: 60, timeout: 5
   },
-  bacnet: { host: '', port: 47808, device_id: 1234, timeout: 5, interval: 5 }
+  bacnet: {
+    host: '', port: 47808, device_id: 1234, timeout: 5, interval: 5,
+    cov_enabled: false, cov_lifetime: 0, cov_confirmed: true,
+    cov_max_points: 0, cov_subscribe_concurrency: 20, cov_baseline_interval: 3600,
+    heartbeat_mode: 'device_object', point_timeout: 3
+  }
 }
 
 /** 全量表单字段的默认值（与具体协议无关的部分已填好，协议相关部分由 PLUGIN_DEFAULTS 合并） */
@@ -109,6 +122,14 @@ const BASE_FORM_DEFAULTS: DeviceFormData = {
   sync_mode: 'smart',
   sync_interval: 60,
   device_id: 1234,
+  cov_enabled: false,
+  cov_lifetime: 0,
+  cov_confirmed: true,
+  cov_max_points: 0,
+  cov_subscribe_concurrency: 20,
+  cov_baseline_interval: 3600,
+  heartbeat_mode: 'device_object',
+  point_timeout: 3,
   tags: ''
 }
 

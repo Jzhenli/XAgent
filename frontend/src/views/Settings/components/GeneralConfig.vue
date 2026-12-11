@@ -92,6 +92,28 @@
             {{ $t(field.unitKey) }} ({{ $t(field.hintKey) }})
           </span>
         </el-form-item>
+        <!-- 写库优化开关 -->
+        <el-form-item :label="$t('settings.general.write_dedup_enabled')">
+          <el-switch v-model="systemConfig.storage.dedup_enabled" :disabled="!canUpdate" />
+          <span class="config-unit">{{ $t("settings.general.write_dedup_hint") }}</span>
+        </el-form-item>
+        <el-form-item :label="$t('settings.general.write_full_snapshot')">
+          <el-switch v-model="systemConfig.storage.write_full_snapshot" :disabled="!canUpdate" />
+          <span class="config-unit">{{ $t("settings.general.write_full_snapshot_hint") }}</span>
+        </el-form-item>
+        <el-form-item
+          v-if="systemConfig.storage.dedup_enabled || !systemConfig.storage.write_full_snapshot"
+          :label="$t('settings.general.dedup_heartbeat_interval')"
+        >
+          <el-input-number
+            v-model="systemConfig.storage.dedup_heartbeat_interval"
+            class="plain-input-number"
+            :min="10"
+            :max="86400"
+            :step="10"
+          />
+          <span class="config-unit">{{ $t("settings.general.unit_seconds") }} ({{ $t("settings.general.dedup_heartbeat_hint") }})</span>
+        </el-form-item>
       </el-form>
     </div>
 
@@ -184,6 +206,9 @@ interface LoggingConfig {
 interface StorageConfig {
   retention_days: number;
   cleanup_interval: number;
+  dedup_enabled: boolean;
+  dedup_heartbeat_interval: number;
+  write_full_snapshot: boolean;
 }
 
 /** 通用系统配置数据结构 */

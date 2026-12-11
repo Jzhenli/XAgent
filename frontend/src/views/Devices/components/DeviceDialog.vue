@@ -112,6 +112,37 @@
         <el-form-item :label="t('devices.port')">
           <el-input-number v-model="form.port" :min="1" :max="65535" />
         </el-form-item>
+        <!-- COV 订阅配置 -->
+        <el-form-item :label="t('devices.covEnabled')">
+          <el-switch v-model="form.cov_enabled" />
+          <div class="form-hint">{{ t('devices.covEnabledHint') }}</div>
+        </el-form-item>
+        <template v-if="form.cov_enabled">
+          <el-form-item :label="t('devices.covLifetime')">
+            <el-input-number v-model="form.cov_lifetime" :min="0" :max="86400" />
+            <div class="form-hint">{{ t('devices.covLifetimeHint') }}</div>
+          </el-form-item>
+          <el-form-item :label="t('devices.covConfirmed')">
+            <el-switch v-model="form.cov_confirmed" />
+          </el-form-item>
+          <el-form-item :label="t('devices.covMaxPoints')">
+            <el-input-number v-model="form.cov_max_points" :min="0" :max="100000" />
+            <div class="form-hint">{{ t('devices.covMaxPointsHint') }}</div>
+          </el-form-item>
+          <el-form-item :label="t('devices.covBaselineInterval')">
+            <el-input-number v-model="form.cov_baseline_interval" :min="60" :max="86400" />
+            <div class="form-hint">{{ t('devices.covBaselineIntervalHint') }}</div>
+          </el-form-item>
+        </template>
+        <el-form-item :label="t('devices.heartbeatMode')">
+          <el-select v-model="form.heartbeat_mode" class="scada-select" popper-class="scada-select-dropdown">
+            <el-option :label="t('devices.heartbeatDeviceObject')" value="device_object" />
+            <el-option :label="t('devices.heartbeatNone')" value="none" />
+          </el-select>
+        </el-form-item>
+        <el-form-item :label="t('devices.pointTimeout')">
+          <el-input-number v-model="form.point_timeout" :min="0.5" :max="30" :step="0.5" />
+        </el-form-item>
       </template>
 
       <!-- KNX 参数 -->
