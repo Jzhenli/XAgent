@@ -491,7 +491,7 @@
     "qualityGood": "Good",
     "qualityBad": "Bad",
     "qualityUnknown": "Uncertain",
-    "lastUpdate": "Update Time",
+    "lastUpdate": "Last Changed",
     "pointTrend": "Trend",
     "deviceDiscovery": "BACnet Device Discovery",
     "discoveryStep1": "Configure",

@@ -492,7 +492,7 @@
     "qualityGood": "良好",
     "qualityBad": "异常",
     "qualityUnknown": "不确定",
-    "lastUpdate": "更新时间",
+    "lastUpdate": "最后变化",
     "pointTrend": "趋势",
     "deviceDiscovery": "BACnet 设备发现",
     "discoveryStep1": "配置参数",

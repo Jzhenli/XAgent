@@ -471,7 +471,7 @@
     "host": "主機位址",
     "hostPlaceholder": "請輸入主機位址，如 192.168.1.100",
     "knxIntervalHint": "資料採集間隔時間，建議5-10秒。",
-    "lastUpdate": "更新時間",
+    "lastUpdate": "最後變化",
     "localIp": "本地 IP",
     "localIpPlaceholder": "選填，本地 IP 位址",
     "lowAlarm": "低警報",

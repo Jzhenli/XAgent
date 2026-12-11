@@ -436,19 +436,23 @@ class NorthPluginBase(IPlugin):
             return 0
         
         try:
-            readings = await self.storage.query(limit=batch_size * 2)
-            
-            if not readings:
+            # 优先使用当前值快照（latest_values），避免 readings 稀疏化后
+            # 上报部分点位；快照为空时回退到 query + 去重，兼容尚未写入
+            # latest_values 的旧存储实现（hasattr 恒 True，不能用它判断）。
+            latest = await self.storage.get_latest_snapshots(batch_size)
+            if not latest:
+                readings = await self.storage.query(limit=batch_size * 2)
+                latest = self._dedup_latest_readings(readings, batch_size)
+
+            if not latest:
                 return 0
-            
-            latest = self._dedup_latest_readings(readings, batch_size)
+
             logger.debug(
-                f"{self._service_name} fetched {len(readings)} readings, "
-                f"deduplicated to {len(latest)}"
+                f"{self._service_name} fetched {len(latest)} device snapshots"
             )
-            
+
             return await self.send(latest)
-            
+
         except Exception as e:
             logger.error(f"{self._service_name} fetch_and_send error: {e}")
             return 0

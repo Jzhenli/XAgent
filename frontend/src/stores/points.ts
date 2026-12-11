@@ -5,7 +5,7 @@ import { dataApi } from '@/api/data'
 import { controlApi } from '@/api/control'
 import type { Reading, StandardPoint, TrendPoint } from '@/api/data'
 import type { DeviceConfig, PointConfig } from '@/api/types'
-import { parseStandardPoints, mapPointToDisplay, mapDeviceWithPoints } from '@/utils/pointMapping'
+import { parseStandardPoints, mapPointToDisplay, mapDeviceWithPoints, formatPointTimestamp } from '@/utils/pointMapping'
 import type { ReadingData } from '@/utils/pointMapping'
 import i18n from '@/i18n'
 
@@ -55,8 +55,9 @@ export interface DeviceWithPoints {
  */
 function parseReading(reading: Reading): ReadingData {
   const { standardPoints, timestamp } = parseStandardPoints(reading.standard_points)
-  // 优先使用行级时间戳（standard_points 瘦身后点位级 timestamp 不再落库）
-  return { data: reading.data || {}, standardPoints, timestamp: reading.timestamp ?? timestamp }
+  // 优先使用点位级 timestamp（latest_values.changed_at，最后变化时间）；
+  // 行级 timestamp（seen_at，最后采集时间）仅作兜底。
+  return { data: reading.data || {}, standardPoints, timestamp: timestamp ?? reading.timestamp }
 }
 
 /**
@@ -262,9 +263,7 @@ export const usePointStore = defineStore('points', () => {
           ),
           valueText: standardPoint?.value_text,
           quality: (standardPoint?.quality as 'good' | 'bad' | 'uncertain') ?? point.quality,
-          lastUpdate: timestamp
-            ? new Date(timestamp * 1000).toLocaleString('zh-CN')
-            : point.lastUpdate
+          lastUpdate: formatPointTimestamp(standardPoint?.timestamp, timestamp) ?? point.lastUpdate
         }
       })
 

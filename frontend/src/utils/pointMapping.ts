@@ -71,6 +71,18 @@ export function parseStandardPoints(rawSp: any[]): { standardPoints: Map<string,
  * @param point 点位配置
  * @param readingData 可选的读数数据，用于填充当前值和质量
  */
+/**
+ * 统一的时间戳解析与格式化：点位级 timestamp（changed_at）优先，行级兜底。
+ * 后端 get_latest_snapshot 已在点位上注入 changed_at，readings 回退路径也补齐。
+ */
+export function formatPointTimestamp(
+  pointTimestamp?: number,
+  fallbackTimestamp?: number
+): string | undefined {
+  const ts = pointTimestamp ?? fallbackTimestamp
+  return ts ? new Date(ts * 1000).toLocaleString('zh-CN') : undefined
+}
+
 export function mapPointToDisplay(point: PointConfig, readingData?: ReadingData): PointDisplay {
   const metadata = point.metadata || {}
   const isDigital = point.standard_data_type === 'bool'
@@ -79,9 +91,7 @@ export function mapPointToDisplay(point: PointConfig, readingData?: ReadingData)
   const rawValue = readingData?.data?.[point.name]
   const currentValue = standardPoint?.value ?? (rawValue as number | boolean | string | undefined)
 
-  const lastUpdate = readingData?.timestamp
-    ? new Date(readingData.timestamp * 1000).toLocaleString('zh-CN')
-    : undefined
+  const lastUpdate = formatPointTimestamp(standardPoint?.timestamp, readingData?.timestamp)
 
   return {
     name: point.name,
