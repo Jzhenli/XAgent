@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import { useUserStore } from '@/stores/users'
+import { useSystemStore } from '@/stores/system'
 import { settingsApi } from '@/api/settings'
 import NProgress from 'nprogress'
 import 'nprogress/nprogress.css'
@@ -181,6 +182,12 @@ router.beforeEach(async (to, _from, next) => {
       // 一次请求批量读取所有 settings
       const allSettings = await settingsApi.list()
       const settings = allSettings.settings
+
+      // 立即把所有 visualization.* 配置同步到 systemStore，
+      // 保证 MainLayout 尚未挂载（路由守卫先跑）时，预览页组件也能读到最新值
+      const systemStore = useSystemStore()
+      systemStore.applyVisualizationSettings(settings)
+
       const autoJump = settings['visualization.auto_jump_preview']
       const lastUrl = typeof settings['visualization.last_preview_url'] === 'string'
         ? settings['visualization.last_preview_url']

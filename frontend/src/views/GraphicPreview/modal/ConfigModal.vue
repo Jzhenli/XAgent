@@ -318,6 +318,10 @@ const keypadTargetItem = computed<PopupPointBinding | null>(() => {
 });
 
 const openKeypad = (item: PopupPointBinding) => {
+  if (!userStore.hasPermission('control', 'update')) {
+    ElMessage.warning(t('common.noPermission'));
+    return;
+  }
   activeInputId.value = item.id;
   keypadValue.value = "";
   showKeypad.value = true;

@@ -35,41 +35,14 @@ export function useVisualizationConfig() {
     draft.value = { ...systemStore.visualizationConfig }
   }
 
-  /** 从后端批量加载可视化配置，读不到则使用默认值 */
+  /** 从后端批量加载可视化配置，读不到或类型不匹配时保留 store 当前值 */
   async function loadVisualizationConfig() {
     try {
       const { settings } = await settingsApi.list()
-
-      const value = settings[SETTINGS_KEY]
-      systemStore.visualizationConfig.pollingInterval =
-        value !== null && typeof value === 'number' ? value : DEFAULT_POLLING_INTERVAL
-
-      const autoJumpValue = settings[AUTO_JUMP_PREVIEW_KEY]
-      systemStore.visualizationConfig.autoJumpPreview =
-        autoJumpValue !== null && typeof autoJumpValue === 'boolean' ? autoJumpValue : false
-
-      const savedUrl = settings[LAST_PREVIEW_URL_KEY]
-      systemStore.visualizationConfig.lastPreviewUrl = savedUrl ?? ''
-
-      const alertPollingValue = settings[ALERT_POLLING_ENABLED_KEY]
-      systemStore.visualizationConfig.alertPollingEnabled =
-        alertPollingValue !== null && typeof alertPollingValue === 'boolean' ? alertPollingValue : false
-
-      const priorityValue = settings[WRITE_VALUE_PRIORITY_KEY]
-      systemStore.visualizationConfig.writeValuePriority =
-        priorityValue !== null && typeof priorityValue === 'number' ? priorityValue : DEFAULT_WRITE_VALUE_PRIORITY
-
-      const floatingBallValue = settings[ENABLE_FLOATING_BALL_KEY]
-      systemStore.visualizationConfig.enableFloatingBall =
-        floatingBallValue !== null && typeof floatingBallValue === 'boolean' ? floatingBallValue : false
+      systemStore.applyVisualizationSettings(settings)
     } catch (err) {
       console.warn('Failed to load visualization config from backend:', err)
-      systemStore.visualizationConfig.pollingInterval = DEFAULT_POLLING_INTERVAL
-      systemStore.visualizationConfig.autoJumpPreview = false
-      systemStore.visualizationConfig.lastPreviewUrl = ''
-      systemStore.visualizationConfig.alertPollingEnabled = false
-      systemStore.visualizationConfig.writeValuePriority = DEFAULT_WRITE_VALUE_PRIORITY
-      systemStore.visualizationConfig.enableFloatingBall = false
+      // store 当前值已是最好的 fallback（persist 恢复值 或 defineStore 初始默认值），无需手动重置
     } finally {
       // 无论成功失败都把 store 当前值同步到草稿，保证表单有可回显的数据
       syncDraftFromStore()

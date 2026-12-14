@@ -65,6 +65,37 @@ export const useSystemStore = defineStore('system', () => {
   const loading = ref(false)
   const error = ref<string | null>(null)
 
+  /**
+   * 将后端 settingsApi.list() 返回的 KV 字典中所有 visualization.* 键
+   * 应用到 store 的 visualizationConfig。
+   *
+   * 类型不匹配或值为 null 时保持当前 store 值不变，允许 persist 恢复的值
+   * 不被后端空值意外覆盖。
+   *
+   * 单一事实源：路由守卫、MainLayout、Settings 页面全部调这一个方法。
+   */
+  function applyVisualizationSettings(settings: Record<string, unknown>) {
+    const cfg = visualizationConfig.value
+
+    const polling = settings['visualization.polling_interval']
+    if (polling !== null && typeof polling === 'number') cfg.pollingInterval = polling
+
+    const autoJump = settings['visualization.auto_jump_preview']
+    if (typeof autoJump === 'boolean') cfg.autoJumpPreview = autoJump
+
+    const lastUrl = settings['visualization.last_preview_url']
+    if (typeof lastUrl === 'string') cfg.lastPreviewUrl = lastUrl
+
+    const alertPolling = settings['visualization.alert_polling_enabled']
+    if (typeof alertPolling === 'boolean') cfg.alertPollingEnabled = alertPolling
+
+    const priority = settings['visualization.write_value_priority']
+    if (priority !== null && typeof priority === 'number') cfg.writeValuePriority = priority
+
+    const floatingBall = settings['visualization.enable_floating_ball']
+    if (typeof floatingBall === 'boolean') cfg.enableFloatingBall = floatingBall
+  }
+
   async function fetchSystemStats() {
     try {
       const res = await systemApi.getSystemStats()
@@ -184,7 +215,8 @@ export const useSystemStore = defineStore('system', () => {
     fetchDataQuality,
     fetchAllStats,
     generateChartData,
-    generateTemperatureData
+    generateTemperatureData,
+    applyVisualizationSettings,
   }
 }, {
   persist: {
@@ -192,6 +224,6 @@ export const useSystemStore = defineStore('system', () => {
     storage: sessionStorage,
     // 系统统计数据时效性较短，可选择不持久化
     // 但为了优化页面切换体验，保留持久化
-    paths: ['stats', 'dataQuality']
+    paths: ['stats', 'dataQuality', 'visualizationConfig']
   }
 })
