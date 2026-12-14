@@ -183,14 +183,18 @@
           :data="discoveredDevices"
           @selection-change="updateSelection"
           max-height="360"
+          table-layout="fixed"
         >
           <el-table-column type="selection" width="48" />
           <el-table-column
             prop="device_id"
             :label="t('devices.discoveryDeviceId')"
-            width="80"
+            min-width="60"
           />
-          <el-table-column :label="t('devices.discoveryAddress')" width="150">
+          <el-table-column
+            :label="t('devices.discoveryAddress')"
+            min-width="100"
+          >
             <template #default="{ row }">
               {{ row.address }}:{{ row.port }}
             </template>
@@ -198,27 +202,23 @@
           <el-table-column
             prop="device_name"
             :label="t('devices.discoveryDeviceName')"
-            min-width="120"
-            show-overflow-tooltip
+            min-width="100"
           />
           <el-table-column
             prop="vendor_name"
             :label="t('devices.discoveryVendor')"
-            min-width="100"
-            show-overflow-tooltip
+            min-width="80"
           />
           <el-table-column
             prop="model_name"
             :label="t('devices.discoveryModel')"
-            min-width="100"
-            show-overflow-tooltip
+            min-width="80"
           />
 
-          <!-- 操作列 -->
+          <!-- 操作列：不固定，表格总宽超出时跟随水平滚动 -->
           <el-table-column
             :label="t('common.actions')"
-            width="90"
-            fixed="right"
+            width="72"
           >
             <template #default="{ row }">
               <div v-if="!isExistingDevice(row)" class="operation-icons">
@@ -1063,8 +1063,9 @@ watch(
   font-size: 14px;
 }
 
+/* 行高自适应，允许文字换行撑开 */
 .el-table :deep(.el-table__row) {
-  height: 44px;
+  height: auto !important;
 }
 
 .el-table th {
@@ -1074,6 +1075,17 @@ watch(
 
 .el-table td {
   padding: 8px 0;
+}
+
+/* 单元格强制换行，禁止省略号截断 */
+.search-result-card :deep(.el-table__cell .cell) {
+  white-space: normal !important;
+  word-break: break-word;
+  line-height: 1.5;
+  max-height: none !important;
+  -webkit-line-clamp: unset !important;
+  line-clamp: unset !important;
+  display: block !important;
 }
 
 /* ========== 表格底部 ========== */
@@ -1163,10 +1175,6 @@ watch(
     font-size: 14px;
   }
 
-  .el-table :deep(.el-table__row) {
-    height: 46px;
-  }
-
   .step-circle {
     width: 28px;
     height: 28px;
@@ -1195,10 +1203,6 @@ watch(
   .el-table {
     max-height: 340px !important;
     font-size: 14px;
-  }
-
-  .el-table :deep(.el-table__row) {
-    height: 48px;
   }
 
   .el-table th {

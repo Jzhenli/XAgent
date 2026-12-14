@@ -939,7 +939,8 @@
       "alert_polling_enabled": "开启告警轮询",
       "alert_polling_enabled_hint": "周期性获取最新告警记录",
       "last_preview_url": "上次预览地址",
-      "write_value_priority": "点位写值优先级"
+      "write_value_priority": "点位写值优先级",
+      "enable_floating_ball": "开启悬浮球"
     },
     "config_saved": "可视化配置已保存",
     "config_load_failed": "配置加载失败",
@@ -2114,7 +2115,15 @@
     "label": "标签",
     "permissionSection": "权限控制",
     "powerWriteRole": "电源开关可写控制",
-    "allRolesCanWrite": "所有角色可写"
+    "allRolesCanWrite": "所有角色可写",
+    "bindingModalTitle": "点位绑定选择",
+    "bindingModalSearchPlaceholder": "搜索设备名、点位名或描述...",
+    "bindingModalEmpty": "没有匹配的点位",
+    "bindingModalNoDevice": "暂无设备数据",
+    "bindingModalDevicePointCount": "{count} 个点位",
+    "bindingModalMatchedCount": "共 {count} 个匹配结果",
+    "bindingModalClear": "清空绑定",
+    "bindingModalTruncated": "（结果较多，请缩小关键字）"
   },
   "scadaComponentCategories": {
     "gauge": "仪表",
@@ -2371,5 +2380,15 @@
   "vant": {
     "noPanel": "无面板",
     "loadPanelsFailed": "加载面板列表失败"
+  },
+  "fb": {
+    "currentUser": "当前用户",
+    "switchUser": "切换用户",
+    "exit": "退出",
+    "username": "用户名",
+    "password": "密码",
+    "roleAdmin": "管理员",
+    "roleOperator": "操作员",
+    "roleViewer": "查看者"
   }
 }

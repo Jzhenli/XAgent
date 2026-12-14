@@ -171,19 +171,35 @@
         <!-- 点位表格 -->
         <el-table
           v-else
-          :data="filteredPoints"
+          :data="paginatedPoints"
           :row-key="
             (row: DiscoveredPoint) =>
               `${row.object_type}:${row.object_instance}`
           "
-          @selection-change="handleSelectionChange"
           :row-class-name="pointRowClassName"
           max-height="360"
         >
-          <el-table-column
-            type="selection"
-            :selectable="isSelectableRow"
-          />
+          <!-- 自定义选择列：表头全选所有过滤结果，行级独立控制 -->
+          <el-table-column width="48" align="center">
+            <template #header>
+              <el-checkbox
+                :model-value="isAllCurrentPageSelected"
+                :indeterminate="isCurrentPageIndeterminate"
+                @change="handleSelectAllChange"
+              />
+            </template>
+            <template #default="{ row }">
+              <el-checkbox
+                :model-value="
+                  selectedPointKeys.has(
+                    getPointKey(row.object_type, row.object_instance),
+                  )
+                "
+                :disabled="!isSelectableRow(row)"
+                @change="(val: boolean) => handleRowSelectChange(row, val)"
+              />
+            </template>
+          </el-table-column>
           <el-table-column prop="object_type" :label="t('devices.type')">
             
           </el-table-column>
@@ -232,6 +248,18 @@
             </template>
           </el-table-column>
         </el-table>
+
+        <!-- 分页控件：超过一页时显示 -->
+        <el-pagination
+          v-if="filteredPoints.length > pageSize"
+          v-model:current-page="currentPage"
+          v-model:page-size="pageSize"
+          :page-sizes="[20, 50, 100, 200]"
+          :total="filteredPoints.length"
+          layout="total, sizes, prev, pager, next, jumper"
+          class="point-discovery-pagination"
+          background
+        />
       </el-card>
     </div>
 
@@ -479,9 +507,17 @@ const discoveredPoints = ref<DiscoveredPoint[]>([]);
 /** 进度模拟定时器，搜索完成或异常时需清理以避免内存泄漏 */
 let progressTimer: ReturnType<typeof setInterval> | null = null;
 
+// ========== 分页状态 ==========
+
+/** 当前页码 */
+const currentPage = ref(1);
+/** 每页条数 */
+const pageSize = ref(50);
+
 // ========== 点位选择 ==========
 
-const selectedPoints = ref<DiscoveredPoint[]>([]);
+/** 全局选中点位 key 集合（object_type:object_instance），Vue 3 ref<Set> mutation 不触发响应式，每次 add/delete 后需手动赋值新实例 */
+const selectedPointKeys = ref<Set<string>>(new Set());
 
 /** 设备上已存在的点位（发现前拉取，用于对比） */
 const existingDevicePoints = ref<PointConfig[]>([]);
@@ -534,6 +570,79 @@ const filteredPoints = computed(() => {
   );
 });
 
+/** 分页后的数据切片（传给 el-table） */
+const paginatedPoints = computed(() => {
+  const start = (currentPage.value - 1) * pageSize.value;
+  return filteredPoints.value.slice(start, start + pageSize.value);
+});
+
+/** 所有过滤结果中可选的点位（排除已存在的） */
+const selectableAllPoints = computed(() =>
+  filteredPoints.value.filter((p) => !isExistingRow(p)),
+);
+
+/** 所有选中点位对象（用于批量操作） */
+const selectedPoints = computed<DiscoveredPoint[]>(() => {
+  const keySet = selectedPointKeys.value;
+  return filteredPoints.value.filter((p) =>
+    keySet.has(getPointKey(p.object_type, p.object_instance)),
+  );
+});
+
+// ========== 自定义全选状态 ==========
+
+/** 当前页是否全选（排除不可选项后全部选中） */
+const isAllCurrentPageSelected = computed(() => {
+  const selectableCurrent = paginatedPoints.value.filter(
+    (p) => !isExistingRow(p),
+  );
+  if (selectableCurrent.length === 0) return false;
+  return selectableCurrent.every((p) =>
+    selectedPointKeys.value.has(
+      getPointKey(p.object_type, p.object_instance),
+    ),
+  );
+});
+
+/** 当前页是否为半选状态 */
+const isCurrentPageIndeterminate = computed(() => {
+  const selectableCurrent = paginatedPoints.value.filter(
+    (p) => !isExistingRow(p),
+  );
+  if (selectableCurrent.length === 0) return false;
+  const selected = selectableCurrent.filter((p) =>
+    selectedPointKeys.value.has(
+      getPointKey(p.object_type, p.object_instance),
+    ),
+  ).length;
+  return selected > 0 && selected < selectableCurrent.length;
+});
+
+// ========== Set 响应式辅助 ==========
+
+/**
+ * 向全局选中集合添加一个 key，并触发 Vue 响应式更新
+ */
+function addSelectedKey(key: string): void {
+  selectedPointKeys.value.add(key);
+  selectedPointKeys.value = new Set(selectedPointKeys.value);
+}
+
+/**
+ * 从全局选中集合移除一个 key，并触发 Vue 响应式更新
+ */
+function removeSelectedKey(key: string): void {
+  selectedPointKeys.value.delete(key);
+  selectedPointKeys.value = new Set(selectedPointKeys.value);
+}
+
+/**
+ * 重置全局选中集合为空，并触发 Vue 响应式更新
+ */
+function clearSelectedKeys(): void {
+  selectedPointKeys.value = new Set();
+}
+
 // ========== 批量编辑表单 ==========
 
 const showBatchEditDialog = ref(false);
@@ -552,19 +661,53 @@ const batchEditForm = ref<BatchEditForm>({
 // ========== 计算属性 ==========
 
 /** 已选中的点位数量 */
-const selectedCount = computed(() => selectedPoints.value.length);
+const selectedCount = computed(() => selectedPointKeys.value.size);
 
 // ========== 事件处理 ==========
 
-/** 处理表格选择变化，同步已选点位 */
-const handleSelectionChange = (selection: DiscoveredPoint[]) => {
-  selectedPoints.value = selection;
+/** 表头全选/取消全选（操作所有过滤结果中的可选行） */
+const handleSelectAllChange = (checked: boolean) => {
+  if (checked) {
+    selectableAllPoints.value.forEach((p) => {
+      addSelectedKey(getPointKey(p.object_type, p.object_instance));
+    });
+  } else {
+    selectableAllPoints.value.forEach((p) => {
+      removeSelectedKey(getPointKey(p.object_type, p.object_instance));
+    });
+  }
+};
+
+/**
+ * 单行 checkbox 变化处理
+ */
+const handleRowSelectChange = (row: DiscoveredPoint, checked: boolean) => {
+  if (!isSelectableRow(row)) return;
+  const key = getPointKey(row.object_type, row.object_instance);
+  if (checked) {
+    addSelectedKey(key);
+  } else {
+    removeSelectedKey(key);
+  }
 };
 
 /** 清空搜索过滤条件 */
 const handleClearFilter = () => {
   filterText.value = "";
 };
+
+// ========== watch 监听 ==========
+
+/** 搜索词变化重置页码 */
+watch(filterText, () => {
+  currentPage.value = 1;
+});
+
+/** 搜索结果变化重置页码和选中 */
+watch(discoveredPoints, () => {
+  currentPage.value = 1;
+  clearSelectedKeys();
+});
 
 // ========== 点位发现 ==========
 
@@ -585,8 +728,9 @@ const handleDiscoverPoints = async () => {
   searching.value = true;
   searchProgress.value = 0;
   discoveredPoints.value = [];
-  selectedPoints.value = [];
+  clearSelectedKeys();
   existingDevicePoints.value = [];
+  currentPage.value = 1;
 
   // 记录开始时间，用于确保搜索动画最少显示 1.5 秒，避免闪烁
   const startTime = Date.now();
@@ -653,9 +797,10 @@ const handleDiscoverPoints = async () => {
 const handleRediscover = () => {
   currentStep.value = STEP_CONFIG;
   discoveredPoints.value = [];
-  selectedPoints.value = [];
+  clearSelectedKeys();
   existingDevicePoints.value = [];
   filterText.value = "";
+  currentPage.value = 1;
 };
 
 // ========== 批量操作 ==========
@@ -836,9 +981,10 @@ const handleClose = () => {
   searching.value = false;
   searchProgress.value = 0;
   discoveredPoints.value = [];
-  selectedPoints.value = [];
+  clearSelectedKeys();
   existingDevicePoints.value = [];
   filterText.value = "";
+  currentPage.value = 1;
   showBatchEditDialog.value = false;
   resetBatchEditForm();
   emit("close");
@@ -1240,6 +1386,22 @@ const handleClose = () => {
   -webkit-line-clamp: unset !important;
   line-clamp: unset !important;
   display: block !important;
+}
+
+/* ========== 分页控件样式 ========== */
+.point-discovery-pagination {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 12px;
+  gap: 4px;
+}
+
+.point-discovery-pagination :deep(.el-pagination__sizes),
+.point-discovery-pagination :deep(.el-pagination__total),
+.point-discovery-pagination :deep(.el-pagination__jump),
+.point-discovery-pagination :deep(.el-pagination__btn),
+.point-discovery-pagination :deep(.el-pager li) {
+  background-color: var(--bg-card);
 }
 
 /* ========== 空状态样式 ========== */

@@ -938,7 +938,8 @@
       "alert_polling_enabled": "Enable Alert Polling",
       "alert_polling_enabled_hint": "Periodically fetch latest alerts",
       "last_preview_url": "Last Preview URL",
-      "write_value_priority": "Write Priority"
+      "write_value_priority": "Write Priority",
+      "enable_floating_ball": "Enable Floating Ball"
     },
     "config_saved": "Visualization config saved",
     "config_load_failed": "Config Load Failed",
@@ -2113,7 +2114,15 @@
     "label": "Label",
     "permissionSection": "Permission Control",
     "powerWriteRole": "Power Switch Write Control",
-    "allRolesCanWrite": "All roles can write"
+    "allRolesCanWrite": "All roles can write",
+    "bindingModalTitle": "Select Point Binding",
+    "bindingModalSearchPlaceholder": "Search device name, point name or description...",
+    "bindingModalEmpty": "No matching points found",
+    "bindingModalNoDevice": "No device data available",
+    "bindingModalDevicePointCount": "{count} points",
+    "bindingModalMatchedCount": "{count} matched results",
+    "bindingModalClear": "Clear Binding",
+    "bindingModalTruncated": " (refine your search for more)"
   },
   "scadaComponentCategories": {
     "gauge": "Gauges",
@@ -2370,5 +2379,15 @@
   "vant": {
     "noPanel": "No Panels",
     "loadPanelsFailed": "Failed to load panel list"
+  },
+  "fb": {
+    "currentUser": "Current User",
+    "switchUser": "Switch User",
+    "exit": "Exit",
+    "username": "Username",
+    "password": "Password",
+    "roleAdmin": "Administrator",
+    "roleOperator": "Operator",
+    "roleViewer": "Viewer"
   }
 }

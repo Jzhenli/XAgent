@@ -64,44 +64,42 @@
             @change="updateSeriesItem(index, { name: ($event.target as HTMLInputElement).value })"
           />
         </div>
-        <div class="form-row">
-          <div class="form-group">
-            <label>{{ t('componentConfig.device') }}</label>
-            <el-select
-              :model-value="item.binding?.deviceId ?? ''"
-              class="scada-select"
-              popper-class="scada-select-dropdown"
-              clearable
-              :placeholder="t('componentConfig.selectDevice')"
-              @update:model-value="handleSeriesDeviceChange(index, $event as string)"
-            >
-              <el-option
-                v-for="device in pointStore.devices"
-                :key="device.asset"
-                :value="device.asset"
-                :label="device.name"
-              />
-            </el-select>
-          </div>
-          <div class="form-group">
-            <label>{{ t('componentConfig.point') }}</label>
-            <el-select
-              :model-value="item.binding?.pointName ?? ''"
-              class="scada-select"
-              popper-class="scada-select-dropdown"
-              clearable
-              :placeholder="t('componentConfig.selectPoint')"
-              :disabled="!item.binding?.deviceId"
-              @update:model-value="handleSeriesPointChange(index, $event as string)"
-            >
-              <el-option
-                v-for="point in getSeriesPoints(item)"
-                :key="point.name"
-                :value="point.name"
-                :label="point.name + (point.description ? ` (${point.description})` : '')"
-              />
-            </el-select>
-          </div>
+        <div class="form-group">
+          <label class="binding-label"><span class="binding-label-text">{{ t('componentConfig.device') }}</span><span class="pbm-trigger" @click="openSeriesBindingModal(index)">🔍</span></label>
+          <el-select
+            :model-value="item.binding?.deviceId ?? ''"
+            class="scada-select"
+            popper-class="scada-select-dropdown"
+            clearable
+            :placeholder="t('componentConfig.selectDevice')"
+            @update:model-value="handleSeriesDeviceChange(index, $event as string)"
+          >
+            <el-option
+              v-for="device in pointStore.devices"
+              :key="device.asset"
+              :value="device.asset"
+              :label="device.name"
+            />
+          </el-select>
+        </div>
+        <div class="form-group">
+          <label>{{ t('componentConfig.point') }}</label>
+          <el-select
+            :model-value="item.binding?.pointName ?? ''"
+            class="scada-select"
+            popper-class="scada-select-dropdown"
+            clearable
+            :placeholder="t('componentConfig.selectPoint')"
+            :disabled="!item.binding?.deviceId"
+            @update:model-value="handleSeriesPointChange(index, $event as string)"
+          >
+            <el-option
+              v-for="point in getSeriesPoints(item)"
+              :key="point.name"
+              :value="point.name"
+              :label="point.name + (point.description ? ` (${point.description})` : '')"
+            />
+          </el-select>
         </div>
         <div class="form-row">
           <div class="form-group">
@@ -252,6 +250,14 @@
         />
       </div>
     </div>
+
+    <!-- 点位绑定弹框 -->
+    <PointBindingModal
+      :visible="bindingModal.visible.value"
+      :current-binding="bindingModal.lastBinding.value"
+      @close="bindingModal.close"
+      @confirm="bindingModal.handleConfirm"
+    />
   </div>
 </template>
 
@@ -260,10 +266,13 @@ import { ref, watch, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { usePointStore } from '@/stores/points'
 import { useScadaConfig } from '../../../../hooks/useScadaEditor'
+import PointBindingModal from '../../../../modal/PointBindingModal.vue'
+import { usePointBindingModal } from '../../../../hooks/usePointBindingModal'
 import type { ScadaComponent, LineChartComponentConfig, LineChartSeriesItem } from '../../../../types'
 
 const { t } = useI18n()
 const pointStore = usePointStore()
+const bindingModal = usePointBindingModal()
 
 const props = defineProps<{
   component: ScadaComponent
@@ -351,6 +360,22 @@ const handleSeriesPointChange = (index: number, pointName: string) => {
   })
 }
 
+/** 打开点位绑定弹框 */
+const openSeriesBindingModal = (index: number) => {
+  const item = seriesItems.value[index]
+  bindingModal.open({
+    currentBinding: item.binding ?? null,
+    onConfirm: (binding) => {
+      if (!binding) {
+        handleSeriesDeviceChange(index, '')
+      } else {
+        handleSeriesDeviceChange(index, binding.deviceId)
+        handleSeriesPointChange(index, binding.pointName)
+      }
+    },
+  })
+}
+
 // ═══════════════════════════════════════════════════════════════════════════════
 // 序列颜色缓存
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -421,6 +446,20 @@ const handleColorChange = (field: ColorField, val: string | null) => {
 </script>
 
 <style scoped>
+/* 绑定 label：文字左、图标右、垂直居中 — 压过 .form-group label 的 display:block */
+.form-group .binding-label {
+  display: flex;
+  align-items: center;
+}
+.form-group .binding-label .binding-label-text {
+  flex: 1;
+}
+.form-group .binding-label .pbm-trigger {
+  width: 20px;
+  height: 20px;
+  font-size: 12px;
+}
+
 .config-section {
   margin-bottom: 16px;
   padding-bottom: 16px;

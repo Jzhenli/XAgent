@@ -65,7 +65,14 @@
         </div>
       </div>
       <div class="form-group">
-        <label>{{ t("componentConfig.device") }}</label>
+        <label class="binding-label">
+          <span class="binding-label-text">{{
+            t("componentConfig.device")
+          }}</span>
+          <span class="pbm-trigger" @click="openBarBindingModal(index)">
+            🔍
+          </span>
+        </label>
         <el-select
           :model-value="item.binding?.deviceId ?? ''"
           class="scada-select"
@@ -155,9 +162,7 @@
           @change="updateConfig('showCurrentValue', $event as boolean)"
         />
       </div>
-      <div class="form-group">
-        
-      </div>
+      <div class="form-group"></div>
     </div>
     <div class="form-row">
       <div class="form-group">
@@ -222,8 +227,15 @@
           @change="updateConfig('showXAxis', $event as boolean)"
         />
       </div>
-      
     </div>
+
+    <!-- 点位绑定弹框 -->
+    <PointBindingModal
+      :visible="bindingModal.visible.value"
+      :current-binding="bindingModal.lastBinding.value"
+      @close="bindingModal.close"
+      @confirm="bindingModal.handleConfirm"
+    />
   </div>
 </template>
 
@@ -231,10 +243,13 @@
 import { useI18n } from "vue-i18n";
 import { usePointStore } from "@/stores/points";
 import { useScadaConfig } from "../../../../hooks/useScadaEditor";
+import PointBindingModal from "../../../../modal/PointBindingModal.vue";
+import { usePointBindingModal } from "../../../../hooks/usePointBindingModal";
 import type { ScadaComponent, SliderBarItemConfig } from "../../../../types";
 
 const { t } = useI18n();
 const pointStore = usePointStore();
+const bindingModal = usePointBindingModal();
 
 const props = defineProps<{
   component: ScadaComponent;
@@ -305,9 +320,41 @@ const handleItemPointChange = (index: number, pointName: string) => {
     },
   });
 };
+
+/** 打开点位绑定弹框 */
+const openBarBindingModal = (index: number) => {
+  const item = config.value.items[index];
+  bindingModal.open({
+    currentBinding: item.binding ?? null,
+    onConfirm: (binding) => {
+      if (!binding) {
+        handleItemDeviceChange(index, "");
+      } else {
+        handleItemDeviceChange(index, binding.deviceId);
+        handleItemPointChange(index, binding.pointName);
+      }
+    },
+  });
+};
 </script>
 
 <style scoped>
+/* 绑定 label：文字左、图标右、垂直居中 — 用 .form-group .binding-label 提优先级压过 .form-group label */
+.form-group .binding-label {
+  display: flex;
+  align-items: center;
+}
+
+.form-group .binding-label .binding-label-text {
+  flex: 1;
+}
+
+.form-group .binding-label .pbm-trigger {
+  width: 20px;
+  height: 20px;
+  font-size: 12px;
+}
+
 .config-section {
   margin-bottom: 16px;
   padding-bottom: 16px;
