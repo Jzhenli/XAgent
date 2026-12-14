@@ -671,8 +671,11 @@ export function usePointManagement(
               .find(d => d.asset === writeForm.deviceAsset)
               ?.points.find(p => p.name === writeForm.pointName)
             const currentMetadata = currentPoint?.metadata || {}
+            const newPriority = Number(writeForm.priority)
+            // 原始值与提交值相同则跳过持久化，避免多余的 updatePoint 后端请求
+            if (currentMetadata.priority === newPriority) return
             await pointStore.updatePoint(writeForm.deviceAsset, writeForm.pointName, {
-              metadata: { ...currentMetadata, priority: Number(writeForm.priority) }
+              metadata: { ...currentMetadata, priority: newPriority }
             })
           } catch (metaErr) {
             console.warn('Failed to persist BACnet priority to metadata:', metaErr)

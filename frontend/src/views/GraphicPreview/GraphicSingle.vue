@@ -28,6 +28,7 @@ import WriteValueModal from './modal/WriteValueModal.vue'
 import ConfigModal from './modal/ConfigModal.vue'
 import { useScadaPointReader, ScadaPointReaderKey } from '@/utils/scadaPointReader'
 import { useUserStore } from '@/stores/users'
+import { useSystemStore } from '@/stores/system'
 
 const { t } = useI18n()
 const userStore = useUserStore()
@@ -94,11 +95,23 @@ const handleConfirm = async (value: number) => {
   const [targetAsset, , targetService] = pointRef.split(',');
 
   try {
+    // BACnet 优先级组装：点位缓存值优先 → 系统全局默认 → 不带
+    let extraParams: Record<string, unknown> | undefined
+    if (targetService === 'bacnet') {
+      const point = reader?.resolvePoint(targetAsset, pointName)
+      const systemStore = useSystemStore()
+      const priority = point?.priority ?? systemStore.visualizationConfig.writeValuePriority
+      if (priority !== undefined && priority !== null) {
+        extraParams = { priority: Number(priority) }
+      }
+    }
+
     const result = await controlApi.writeSetpoint(
       targetService,
       targetAsset,
       pointName,
-      value
+      value,
+      extraParams
     );
 
     if (result.status !== 'ACCEPTED' && result.status !== 'COMPLETED') {

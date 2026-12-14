@@ -175,6 +175,10 @@ router.beforeEach(async (to, _from, next) => {
   NProgress.start()
   document.title = 'XPlay'
 
+  // 整个守卫共用同一个 userStore 实例（Pinia 单例），
+  // 避免在 auto-jump 块和主流程中重复声明
+  const userStore = useUserStore()
+
   // ========== 启动自动跳转预览逻辑（仅首次进入时执行） ==========
   if (!startupAutoJumpDone) {
     startupAutoJumpDone = true
@@ -195,7 +199,6 @@ router.beforeEach(async (to, _from, next) => {
 
       if (autoJump === true && lastUrl && isPreviewRoute(lastUrl)) {
         // 自动登录（若未登录）
-        const userStore = useUserStore()
         if (!userStore.isLoggedIn) {
           userStore.restoreSession()
         }
@@ -219,16 +222,16 @@ router.beforeEach(async (to, _from, next) => {
     }
   }
 
+  // 先尝试从 localStorage 恢复 session（包括 public 路由），
+  // 这样预览页面刷新后也能拿到 currentUser 和 roles，权限检查正常工作
+  if (!userStore.isLoggedIn) {
+    userStore.restoreSession()
+  }
+
+  // public 路由（预览页面、登录页）恢复 session 后直接放行，不强制登录
   if (to.meta.public) {
     next()
     return
-  }
-
-  const userStore = useUserStore()
-  
-  // Restore session from localStorage if not already authenticated
-  if (!userStore.isLoggedIn) {
-    userStore.restoreSession()
   }
 
   if (!userStore.isLoggedIn) {
@@ -236,7 +239,7 @@ router.beforeEach(async (to, _from, next) => {
     return
   }
 
-  // Fetch roles if not already loaded
+  // Fetch roles if not already loaded（restoreSession 内部已处理懒加载，这里作为兜底）
   if (userStore.roles.length === 0) {
     try {
       await userStore.fetchRoles()

@@ -117,7 +117,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch } from "vue";
+import { ref, computed, watch, inject } from "vue";
 import { Close } from "@element-plus/icons-vue";
 import { ElMessage } from "element-plus";
 import { useI18n } from "vue-i18n";
@@ -125,10 +125,15 @@ import { controlApi } from "@/api/control";
 import { deviceApi } from "@/api/devices";
 import { parseStandardPoints } from "@/utils/pointMapping";
 import { useUserStore } from "@/stores/users";
+import { ScadaPointReaderKey, useScadaPointReader } from "@/utils/scadaPointReader";
+import { useSystemStore } from "@/stores/system";
 import type { ConfigPopupParam, PopupPointBinding, PointInfo } from "@/types/configPopup";
 
 const { t } = useI18n();
 const userStore = useUserStore();
+
+// inject 优先（页面 provide），fallback 直连读值中枢单例（与 GraphicSingle.vue 保持一致）
+const reader = inject(ScadaPointReaderKey, null) ?? useScadaPointReader();
 
 const props = defineProps<{
   visible: boolean;
@@ -250,11 +255,24 @@ const writePointValue = async (pointInfo: PointInfo, value: number) => {
   const point = pointInfo.pointName || pointInfo.pointId;
 
   try {
+    debugger
+    // BACnet 优先级组装：点位缓存值优先 → 系统全局默认 → 不带
+    let extraParams: Record<string, unknown> | undefined
+    if (targetService === 'bacnet') {
+      const cachedPoint = reader?.resolvePoint(pointInfo.deviceId, point)
+      const systemStore = useSystemStore()
+      const priority = cachedPoint?.priority ?? systemStore.visualizationConfig.writeValuePriority
+      if (priority !== undefined && priority !== null) {
+        extraParams = { priority: Number(priority) }
+      }
+    }
+
     const result = await controlApi.writeSetpoint(
       targetService,
       pointInfo.deviceId,
       point,
-      value
+      value,
+      extraParams
     );
 
     if (result.status === "ACCEPTED" || result.status === "COMPLETED") {

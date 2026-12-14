@@ -2,6 +2,7 @@ import { ref, computed, type InjectionKey, type Ref } from 'vue'
 import { deviceApi } from '@/api/devices'
 import { dataApi } from '@/api/data'
 import { controlApi } from '@/api/control'
+import { useSystemStore } from '@/stores/system'
 import type { PointConfig } from '@/api/types'
 import { parseStandardPoints, isPointWritable } from '@/utils/pointMapping'
 import type { ReadingData } from '@/utils/pointMapping'
@@ -35,6 +36,8 @@ export interface ScadaPointValue {
   writable: boolean
   /** 当前值（写保护期内为保护值） */
   currentValue?: number | boolean | string
+  /** BACnet 写值优先级，来自 PointConfig.metadata.priority；非 BACnet 点位无此字段 */
+  priority?: number
   /** 历史趋势缓存：仅图表组件绑定的点位存在此属性，随 devices 缓存统一管理 */
   historyCache?: ScadaPointHistoryEntry[]
 }
@@ -218,6 +221,12 @@ function toPointValue(asset: string, point: PointConfig, readingData: ReadingDat
     standard_data_type: point.standard_data_type,
     writable: isPointWritable(point),
     currentValue: standardPoint?.value ?? (rawValue as number | boolean | string | undefined)
+  }
+
+  // 从 metadata 提取 BACnet 写值优先级（可选，非 BACnet 点位无此字段）
+  const metaPriority = point.metadata?.priority as number | undefined
+  if (metaPriority !== undefined) {
+    result.priority = metaPriority
   }
 
   // 写保护期内优先使用保护值，过期则清除保护
@@ -549,11 +558,22 @@ export function useScadaPointReader(): ScadaPointReader {
     }
 
     try {
+      // 自动组装 BACnet 优先级：metadata 存储值优先 → 系统全局默认 → 不带
+      let extraParams: Record<string, unknown> | undefined
+      if (device.pluginName === 'bacnet') {
+        const systemStore = useSystemStore()
+        const priority = point.priority ?? systemStore.visualizationConfig.writeValuePriority
+        if (priority !== undefined && priority !== null) {
+          extraParams = { priority: Number(priority) }
+        }
+      }
+
       const response = await controlApi.writeSetpoint(
         device.pluginName,
         deviceAsset,
         pointName,
-        value
+        value,
+        extraParams
       )
 
       if (response.status === 'ACCEPTED') {
