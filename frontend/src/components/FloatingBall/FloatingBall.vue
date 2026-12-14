@@ -159,8 +159,12 @@ const STORAGE_KEY = 'fb_ball_pos'  // 位置持久化 key
 /** ======= 悬浮球总开关 ======= */
 const visible = computed(() => systemStore.visualizationConfig.enableFloatingBall)
 
-/** ======= 当前登录用户 ======= */
-const currentUser = computed(() => userStore.currentUser)
+/** ======= 当前登录用户（直接从 localStorage 读取，避免依赖 store 初始化时序） ======= */
+const currentUser = computed(() => {
+  const raw = localStorage.getItem('xagent_user')
+  if (!raw) return null
+  try { return JSON.parse(raw) } catch { return null }
+})
 
 /** ======= 位置状态（唯一权威源，供非拖拽态使用） ======= */
 interface BallPos {
