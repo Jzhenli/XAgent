@@ -17,8 +17,10 @@ import { useI18n } from 'vue-i18n'
 import type { ScadaComponent, ButtonComponentConfig } from '@/types/scada'
 import { useScadaBinding } from '@/views/ScadaEditor/hooks'
 import { ElMessage } from 'element-plus'
+import { useUserStore } from '@/stores/users'
 
 const { t } = useI18n()
+const userStore = useUserStore()
 
 const props = defineProps<{
   component: ScadaComponent
@@ -60,6 +62,10 @@ const handleClick = async () => {
   if (props.editing) return
   // 写值请求进行中时忽略点击，避免连续点击产生并发写请求
   if (writing.value) return
+  if (!userStore.hasPermission('control', 'update')) {
+    ElMessage.warning(t('common.noPermission'))
+    return
+  }
 
   // 必须存在绑定目标才能写入
   const target = binding.value || buttonConfig.value?.writePoint || null

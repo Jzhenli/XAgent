@@ -49,6 +49,7 @@ import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import type { ScadaComponent, WriteValueComponentConfig } from '@/types/scada'
 import { useScadaBinding } from '@/views/ScadaEditor/hooks'
+import { useUserStore } from '@/stores/users'
 
 const props = defineProps<{
   component: ScadaComponent
@@ -56,6 +57,7 @@ const props = defineProps<{
 }>()
 
 const { t } = useI18n()
+const userStore = useUserStore()
 
 const writeValueConfig = computed(() => props.component.config as WriteValueComponentConfig)
 const binding = computed(() => props.component.binding)
@@ -141,6 +143,10 @@ const handleSubmit = async () => {
   if (props.editing) return
   // 写值请求进行中时忽略本次提交，避免连续点击产生并发写请求
   if (writing.value) return
+  if (!userStore.hasPermission('control', 'update')) {
+    ElMessage.warning(t('common.noPermission'))
+    return
+  }
 
   const target = parseValue(inputValue.value)
   isEditing.value = false

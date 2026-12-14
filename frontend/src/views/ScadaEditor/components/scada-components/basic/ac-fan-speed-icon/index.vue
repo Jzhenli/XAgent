@@ -20,10 +20,15 @@
 
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import { useI18n } from "vue-i18n";
 import { ElMessage } from "element-plus";
 import type { ScadaComponent, AcFanSpeedIconComponentConfig, AcFanSpeedKey } from "@/types/scada";
 import { useScadaBinding } from "@/views/ScadaEditor/hooks";
 import { Icon } from "@/icon/index";
+import { useUserStore } from "@/stores/users";
+
+const { t } = useI18n();
+const userStore = useUserStore();
 
 // 组件入参
 const props = defineProps<{
@@ -143,6 +148,10 @@ const nextSpeed = computed<SpeedItem | null>(() => {
 const handleCycleSpeed = async () => {
   // 编辑态或下发中直接拦截
   if (props.editing || isOperating.value) return;
+  if (!userStore.hasPermission('control', 'update')) {
+    ElMessage.warning(t('common.noPermission'));
+    return;
+  }
 
   const target = nextSpeed.value;
   if (!target) return;

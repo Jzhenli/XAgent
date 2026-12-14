@@ -64,6 +64,7 @@ import { ElMessage } from 'element-plus'
 import type { ScadaComponent, GaugeComponentConfig } from '@/types/scada'
 import { useScadaBinding } from '@/views/ScadaEditor/hooks'
 import { useScadaConfig } from '@/views/ScadaEditor/hooks/useScadaEditor'
+import { useUserStore } from '@/stores/users'
 
 const props = defineProps<{
   component: ScadaComponent
@@ -71,6 +72,7 @@ const props = defineProps<{
 }>()
 
 const { t } = useI18n()
+const userStore = useUserStore()
 
 /** 当前仪表盘组件配置 */
 const gaugeConfig = computed(() => props.component.config as GaugeComponentConfig)
@@ -291,6 +293,12 @@ const applyValueChange = async (raw: number) => {
 
   if (props.editing) {
     updateValue(newValue)
+    return
+  }
+
+  if (!userStore.hasPermission('control', 'update')) {
+    currentValue.value = previous
+    ElMessage.warning(t('common.noPermission'))
     return
   }
 

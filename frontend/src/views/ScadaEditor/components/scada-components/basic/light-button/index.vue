@@ -26,8 +26,10 @@ import XIcon from '@/icon/index.vue'
 import type { ScadaComponent, LightButtonComponentConfig } from '@/types/scada'
 import { useScadaBinding } from '@/views/ScadaEditor/hooks'
 import { ElMessage } from 'element-plus'
+import { useUserStore } from '@/stores/users'
 
 const { t } = useI18n()
+const userStore = useUserStore()
 
 const props = defineProps<{
   component: ScadaComponent
@@ -95,6 +97,10 @@ const iconColor = computed(() => ({
 const handleToggle = async () => {
   if (props.editing) return
   if (writing.value) return
+  if (!userStore.hasPermission('control', 'update')) {
+    ElMessage.warning(t('common.noPermission'))
+    return
+  }
 
   const targetValue = currentValue.value ? offValue.value : onValue.value
   const writeTarget = config.value.writePoint || binding.value

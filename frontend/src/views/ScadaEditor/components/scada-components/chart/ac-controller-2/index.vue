@@ -140,14 +140,19 @@
 import { computed, ref } from 'vue'
 import { SwitchButton, ArrowLeft, ArrowRight } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import type { ScadaComponent, AcController2ComponentConfig, PointBinding, AcModeKey, AcFanSpeedKey } from '@/types/scada'
 import { useScadaBinding } from '@/views/ScadaEditor/hooks'
 import { Icon } from '@/icon/index'
+import { useUserStore } from '@/stores/users'
 
 const props = defineProps<{
   component: ScadaComponent
   editing?: boolean
 }>()
+
+const { t } = useI18n()
+const userStore = useUserStore()
 
 const config = computed(() => props.component.config as AcController2ComponentConfig)
 const bindings = computed(() => config.value.bindings)
@@ -319,6 +324,10 @@ const handleCycleMode = async () => {
 }
 
 const writeModeValue = async (target: number | string) => {
+  if (!userStore.hasPermission('control', 'update')) {
+    ElMessage.warning(t('common.noPermission'))
+    return
+  }
   if (!bindings.value?.mode) {
     modeVal.value = target
     return
@@ -393,6 +402,10 @@ const handleCycleFan = async () => {
 }
 
 const writeFanValue = async (target: number | string) => {
+  if (!userStore.hasPermission('control', 'update')) {
+    ElMessage.warning(t('common.noPermission'))
+    return
+  }
   if (!bindings.value?.fanSpeed) {
     fanVal.value = target
     return
@@ -485,6 +498,10 @@ const currentTextStyle = computed(() => ({
 
 const handleTogglePower = async () => {
   if (props.editing || writing.value) return
+  if (!userStore.hasPermission('control', 'update')) {
+    ElMessage.warning(t('common.noPermission'))
+    return
+  }
 
   const target = isOn.value ? 0 : 1
   if (!bindings.value?.power) {
@@ -522,6 +539,10 @@ const decrementSetpoint = async () => {
 }
 
 const writeSetpointValue = async (target: number) => {
+  if (!userStore.hasPermission('control', 'update')) {
+    ElMessage.warning(t('common.noPermission'))
+    return
+  }
   if (!bindings.value?.setpoint) {
     setpointVal.value = target
     return

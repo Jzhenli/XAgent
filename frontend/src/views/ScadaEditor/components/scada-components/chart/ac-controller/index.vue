@@ -145,6 +145,7 @@ import { usePointStore } from '@/stores/points'
 import { ScadaPointReaderKey, type ScadaPointReader } from '@/utils/scadaPointReader'
 import { inject } from 'vue'
 import { Icon } from '@/icon/index'
+import { useUserStore } from '@/stores/users'
 
 const props = defineProps<{
   component: ScadaComponent
@@ -154,6 +155,7 @@ const props = defineProps<{
 const { t } = useI18n()
 const pointStore = usePointStore()
 const injectedReader = inject(ScadaPointReaderKey, null) as ScadaPointReader | null
+const userStore = useUserStore()
 
 const config = computed(() => props.component.config as AcControllerComponentConfig)
 const bindings = computed(() => config.value.bindings)
@@ -448,6 +450,10 @@ const fanList = computed<FanItem[]>(() => {
 
 const handleTogglePower = async () => {
   if (props.editing || writing.value) return
+  if (!userStore.hasPermission('control', 'update')) {
+    ElMessage.warning(t('common.noPermission'))
+    return
+  }
 
   const target = isOn.value ? 0 : 1
   if (!bindings.value?.power) {
@@ -489,6 +495,10 @@ const decrementSetpoint = async () => {
 }
 
 const writeSetpointValue = async (target: number) => {
+  if (!userStore.hasPermission('control', 'update')) {
+    ElMessage.warning(t('common.noPermission'))
+    return
+  }
   if (!bindings.value?.setpoint) {
     setpointVal.value = target
     return
@@ -513,6 +523,10 @@ const writeSetpointValue = async (target: number) => {
 
 const handleWriteMode = async (mode: ModeItem) => {
   if (!isOn.value || props.editing || writing.value) return
+  if (!userStore.hasPermission('control', 'update')) {
+    ElMessage.warning(t('common.noPermission'))
+    return
+  }
   if (!bindings.value?.mode) {
     modeVal.value = mode.value
     return
@@ -537,6 +551,10 @@ const handleWriteMode = async (mode: ModeItem) => {
 
 const handleWriteFan = async (fan: FanItem) => {
   if (!isOn.value || props.editing || writing.value) return
+  if (!userStore.hasPermission('control', 'update')) {
+    ElMessage.warning(t('common.noPermission'))
+    return
+  }
   if (!bindings.value?.fanSpeed) {
     fanVal.value = fan.value
     return

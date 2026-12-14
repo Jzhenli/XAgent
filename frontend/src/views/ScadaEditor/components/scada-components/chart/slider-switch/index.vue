@@ -28,6 +28,7 @@ import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import type { ScadaComponent, SliderSwitchComponentConfig } from '@/types/scada'
 import { useScadaBinding } from '@/views/ScadaEditor/hooks'
+import { useUserStore } from '@/stores/users'
 
 const props = defineProps<{
   component: ScadaComponent
@@ -35,6 +36,7 @@ const props = defineProps<{
 }>()
 
 const { t } = useI18n()
+const userStore = useUserStore()
 
 const switchConfig = computed(() => props.component.config as SliderSwitchComponentConfig)
 const binding = computed(() => props.component.binding)
@@ -156,6 +158,10 @@ const handleTouchMove = (event: TouchEvent) => {
 
 const handlePointerDown = (event: PointerEvent) => {
   if (props.editing) return
+  if (!userStore.hasPermission('control', 'update')) {
+    ElMessage.warning(t('common.noPermission'))
+    return
+  }
   event.preventDefault()
   event.stopPropagation()
   dragStartValue.value = currentValue.value ?? min.value

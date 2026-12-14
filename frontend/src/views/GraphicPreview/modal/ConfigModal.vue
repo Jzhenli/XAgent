@@ -124,9 +124,11 @@ import { useI18n } from "vue-i18n";
 import { controlApi } from "@/api/control";
 import { deviceApi } from "@/api/devices";
 import { parseStandardPoints } from "@/utils/pointMapping";
+import { useUserStore } from "@/stores/users";
 import type { ConfigPopupParam, PopupPointBinding, PointInfo } from "@/types/configPopup";
 
 const { t } = useI18n();
+const userStore = useUserStore();
 
 const props = defineProps<{
   visible: boolean;
@@ -239,6 +241,11 @@ const loadPointValues = async () => {
 
 /** 向绑定点位写入值并按结果提示（开关联动与数字键盘确认共用） */
 const writePointValue = async (pointInfo: PointInfo, value: number) => {
+  if (!userStore.hasPermission('control', 'update')) {
+    ElMessage.warning(t('common.noPermission'));
+    return;
+  }
+
   const targetService = pointInfo.service || pointInfo.deviceId;
   const point = pointInfo.pointName || pointInfo.pointId;
 
@@ -265,6 +272,11 @@ const handleSwitchClick = async (
   item: PopupPointBinding,
   state: 'on' | 'off'
 ) => {
+  if (!userStore.hasPermission('control', 'update')) {
+    ElMessage.warning(t('common.noPermission'));
+    return;
+  }
+
   // 先更新 UI 状态再写值，交互即时反馈
   switchStates.value.set(item.id, state);
 

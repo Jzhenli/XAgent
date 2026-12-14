@@ -42,8 +42,10 @@ import { ElMessage } from "element-plus";
 import type { ScadaComponent, AcModeComponentConfig } from "@/types/scada";
 import { useScadaBinding } from "@/views/ScadaEditor/hooks";
 import { Icon } from "@/icon/index";
+import { useUserStore } from "@/stores/users";
 
 const { t } = useI18n();
+const userStore = useUserStore();
 
 // 组件入参
 const props = defineProps<{
@@ -201,6 +203,10 @@ const modeList = computed<ModeItem[]>(() => {
 const handleSelectMode = async (mode: ModeItem) => {
   // 编辑态或下发中直接拦截，避免连续点击产生并发写请求
   if (props.editing || isOperating.value) return;
+  if (!userStore.hasPermission('control', 'update')) {
+    ElMessage.warning(t('common.noPermission'));
+    return;
+  }
 
   // 无绑定点位，仅本地更新值
   if (!bindingInfo.value) {

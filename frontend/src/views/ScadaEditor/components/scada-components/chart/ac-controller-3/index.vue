@@ -600,6 +600,10 @@ const handleApiError = (e: unknown) => {
 // 电源开关
 const togglePower = async () => {
   if (props.editing || writing.value) return
+  if (!userStore.hasPermission('control', 'update')) {
+    ElMessage.warning(t('common.noPermission'))
+    return
+  }
   if (!canWritePower.value) {
     ElMessage.warning(t('scadaComponents.noPermissionToOperate') || '当前角色无操作权限')
     return
@@ -639,6 +643,10 @@ const decrementSetpoint = async () => {
 
 const writeSetpointValue = async (target: number) => {
   if (props.editing) return
+  if (!userStore.hasPermission('control', 'update')) {
+    ElMessage.warning(t('common.noPermission'))
+    return
+  }
   if (!bindings.value?.setpoint) {
     setpointVal.value = target
     return
@@ -657,6 +665,10 @@ const writeSetpointValue = async (target: number) => {
 // 模式写入
 const handleWriteMode = async (m: ModeItem) => {
   if (props.editing || !isOn.value || writing.value) return
+  if (!userStore.hasPermission('control', 'update')) {
+    ElMessage.warning(t('common.noPermission'))
+    return
+  }
   if (!bindings.value?.mode) {
     modeVal.value = m.value
     return
@@ -675,6 +687,10 @@ const handleWriteMode = async (m: ModeItem) => {
 // 风速写入
 const handleWriteFan = async (f: FanItem) => {
   if (props.editing || !isOn.value || writing.value) return
+  if (!userStore.hasPermission('control', 'update')) {
+    ElMessage.warning(t('common.noPermission'))
+    return
+  }
   if (!bindings.value?.fanSpeed) {
     fanVal.value = f.value
     return

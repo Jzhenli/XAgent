@@ -174,6 +174,7 @@ import { useScadaConfig } from '@/views/ScadaEditor/hooks/useScadaEditor'
 import { ScadaPointReaderKey, type ScadaPointReader } from '@/utils/scadaPointReader'
 import { inject } from 'vue'
 import { Icon } from '@/icon/index'
+import { useUserStore } from '@/stores/users'
 
 const props = defineProps<{
   component: ScadaComponent
@@ -187,6 +188,7 @@ const resolve = (v: string | undefined) =>
   (v?.startsWith('componentConfig.') || v?.startsWith('scadaComponents.')) ? t(v) : v
 
 const injectedReader = inject(ScadaPointReaderKey, null) as ScadaPointReader | null
+const userStore = useUserStore()
 
 const config = computed(() => props.component.config as AcControllerMideaComponentConfig)
 const bindings = computed(() => config.value.bindings)
@@ -587,6 +589,10 @@ const writing = ref(false)
 
 const handleModeClick = async (m: ModeItem) => {
   if (props.editing || writing.value) return
+  if (!userStore.hasPermission('control', 'update')) {
+    ElMessage.warning(t('common.noPermission'))
+    return
+  }
   writing.value = true
   try {
     if (!bindings.value?.modeSetpoint) {
@@ -673,6 +679,10 @@ const selectFanLevel = async (idx: number) => {
 
 const writeFanLevel = async (idx: number) => {
   if (props.editing) return
+  if (!userStore.hasPermission('control', 'update')) {
+    ElMessage.warning(t('common.noPermission'))
+    return
+  }
   const level = visibleFanLevels.value[idx]
   if (!level) return
   writing.value = true
@@ -692,6 +702,10 @@ const writeFanLevel = async (idx: number) => {
 
 const toggleFanAuto = async () => {
   if (props.editing || writing.value) return
+  if (!userStore.hasPermission('control', 'update')) {
+    ElMessage.warning(t('common.noPermission'))
+    return
+  }
   writing.value = true
   try {
     if (!bindings.value?.fanSpeedSetpoint) {
@@ -790,6 +804,10 @@ const handleApiError = (e: unknown) => {
 
 const togglePower = async () => {
   if (props.editing || writing.value) return
+  if (!userStore.hasPermission('control', 'update')) {
+    ElMessage.warning(t('common.noPermission'))
+    return
+  }
   const target = isPowerOn.value ? config.value.powerOffValue : config.value.powerOnValue
   if (!bindings.value?.power) {
     powerVal.value = target
@@ -824,6 +842,10 @@ const decrementSetpoint = async () => {
 
 const writeSetpointValue = async (target: number) => {
   if (props.editing) return
+  if (!userStore.hasPermission('control', 'update')) {
+    ElMessage.warning(t('common.noPermission'))
+    return
+  }
   if (!bindings.value?.setpoint) {
     setpointVal.value = target
     return

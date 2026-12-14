@@ -17,8 +17,10 @@ import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import type { ScadaComponent, ValueImageSwitchComponentConfig } from '@/types/scada'
 import { useScadaBinding } from '@/views/ScadaEditor/hooks'
+import { useUserStore } from '@/stores/users'
 
 const { t } = useI18n()
+const userStore = useUserStore()
 
 const props = defineProps<{
   component: ScadaComponent
@@ -67,6 +69,10 @@ const handleClick = async () => {
   if (props.editing) return
   if (!enableWrite.value) return
   if (writing.value) return
+  if (!userStore.hasPermission('control', 'update')) {
+    ElMessage.warning(t('common.noPermission'))
+    return
+  }
 
   const list = items.value
   if (list.length === 0) return
