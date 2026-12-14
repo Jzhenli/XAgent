@@ -97,12 +97,12 @@
           <el-switch v-model="systemConfig.storage.dedup_enabled" :disabled="!canUpdate" />
           <span class="config-unit">{{ $t("settings.general.write_dedup_hint") }}</span>
         </el-form-item>
-        <el-form-item :label="$t('settings.general.write_full_snapshot')">
-          <el-switch v-model="systemConfig.storage.write_full_snapshot" :disabled="!canUpdate" />
-          <span class="config-unit">{{ $t("settings.general.write_full_snapshot_hint") }}</span>
+        <el-form-item :label="$t('settings.general.sparse_write_enabled')">
+          <el-switch v-model="sparseWriteEnabled" :disabled="!canUpdate" />
+          <span class="config-unit">{{ $t("settings.general.sparse_write_hint") }}</span>
         </el-form-item>
         <el-form-item
-          v-if="systemConfig.storage.dedup_enabled || !systemConfig.storage.write_full_snapshot"
+          v-if="systemConfig.storage.dedup_enabled || sparseWriteEnabled"
           :label="$t('settings.general.dedup_heartbeat_interval')"
         >
           <el-input-number
@@ -241,6 +241,17 @@ const props = defineProps<{
   /** 配置加载/保存状态 */
   configLoading: boolean;
 }>();
+
+/**
+ * UI 用正向开关表达“稀疏写入”；
+ * 后端字段保持 write_full_snapshot，二者语义相反。
+ */
+const sparseWriteEnabled = computed({
+  get: () => props.systemConfig.storage.write_full_snapshot === false,
+  set: (enabled: boolean) => {
+    props.systemConfig.storage.write_full_snapshot = !enabled
+  }
+});
 
 const emit = defineEmits<{
   /** 保存配置事件 */

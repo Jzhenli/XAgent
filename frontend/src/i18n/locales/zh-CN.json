@@ -847,8 +847,8 @@
       "cleanup_interval_hint": "1分钟-24小时",
       "write_dedup_enabled": "写库去重",
       "write_dedup_hint": "点位值未变化时跳过写库",
-      "write_full_snapshot": "全量快照写入",
-      "write_full_snapshot_hint": "关闭后历史仅写变化点，当前值始终完整",
+      "sparse_write_enabled": "稀疏写入",
+      "sparse_write_hint": "开启后历史仅写变化点，当前值始终完整",
       "dedup_heartbeat_interval": "强制写入周期",
       "dedup_heartbeat_hint": "无论值是否变化，到期强制写入一次",
       "reload_failed_hint": "配置已保存,但重载失败,请重启服务"

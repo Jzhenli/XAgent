@@ -846,8 +846,8 @@
       "cleanup_interval_hint": "1 minute to 24 hours",
       "write_dedup_enabled": "Write Deduplication",
       "write_dedup_hint": "Skip database writes when point values are unchanged",
-      "write_full_snapshot": "Full Snapshot Write",
-      "write_full_snapshot_hint": "When off, only changed points go to history; current values stay complete",
+      "sparse_write_enabled": "Sparse Write",
+      "sparse_write_hint": "When on, only changed points go to history; current values stay complete",
       "dedup_heartbeat_interval": "Force Write Interval",
       "dedup_heartbeat_hint": "Force a write when due, regardless of value changes",
       "reload_failed_hint": "Config saved but reload failed, please restart service"
