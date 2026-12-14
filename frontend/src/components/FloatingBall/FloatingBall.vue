@@ -117,12 +117,6 @@
           />
         </div>
         <div class="fb-login-actions">
-          <el-switch
-            v-model="loginForm.rememberUsername"
-            size="small"
-            active-text=""
-          />
-          <span class="fb-login-remember">{{ t('fb.rememberUsername') }}</span>
           <el-button
             type="primary"
             size="small"
@@ -130,7 +124,7 @@
             :loading="loginLoading"
             @click="handleLogin"
           >
-            {{ t('fb.login') }}
+            {{ t('fb.switchUser') }}
           </el-button>
         </div>
       </div>
@@ -212,7 +206,6 @@ let wasHiddenBeforeOpen = false  // 打开菜单前是否为边缘半隐藏态
 const loginForm = ref({
   username: '',
   password: '',
-  rememberUsername: false,
 })
 
 /** ======= 派生计算 ======= */
@@ -537,12 +530,6 @@ async function openMenu() {
 
   await nextTick()
 
-  // 从 localStorage 恢复记住的用户名
-  const saved = localStorage.getItem('fb_remember_username')
-  if (saved) {
-    loginForm.value.username = saved
-    loginForm.value.rememberUsername = true
-  }
   // 键盘事件监听
   window.addEventListener('keydown', onKeyDown)
   menuOpen.value = true
@@ -578,7 +565,7 @@ function onKeyDown(e: KeyboardEvent) {
 
 /** ======= 登录 ======= */
 async function handleLogin() {
-  const { username, password, rememberUsername } = loginForm.value
+  const { username, password } = loginForm.value
   if (!username || !password) {
     ElMessage.warning(t('fb.username') + ' / ' + t('fb.password'))
     return
@@ -590,12 +577,6 @@ async function handleLogin() {
     const result = await userStore.login(username, password)
     if (result.success) {
       ElMessage.success(t('login.loginSuccess'))
-
-      if (rememberUsername) {
-        localStorage.setItem('fb_remember_username', username)
-      } else {
-        localStorage.removeItem('fb_remember_username')
-      }
 
       loginForm.value.password = ''
       closeMenu()
@@ -1114,6 +1095,7 @@ onUnmounted(() => {
 .fb-login-actions {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 8px;
   margin-top: 4px;
 }

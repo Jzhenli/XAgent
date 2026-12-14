@@ -2367,8 +2367,6 @@
     "exit": "離開",
     "username": "使用者名稱",
     "password": "密碼",
-    "rememberUsername": "記住使用者名稱",
-    "login": "登入",
     "roleAdmin": "管理員",
     "roleOperator": "操作員",
     "roleViewer": "檢視者"
