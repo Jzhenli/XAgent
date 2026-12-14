@@ -255,7 +255,6 @@ const writePointValue = async (pointInfo: PointInfo, value: number) => {
   const point = pointInfo.pointName || pointInfo.pointId;
 
   try {
-    debugger
     // BACnet 优先级组装：点位缓存值优先 → 系统全局默认 → 不带
     let extraParams: Record<string, unknown> | undefined
     if (targetService === 'bacnet') {
