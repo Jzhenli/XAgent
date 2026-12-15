@@ -19,16 +19,12 @@
     @mousedown.stop.prevent="onPointerDown"
     @touchstart="onTouchStart"
   >
-    <!-- 外层动态光环（伪元素 fb-ring） -->
-    <!-- 内层发光光球本体 -->
     <span class="fb-button-core">
       <el-icon class="fb-button-icon" :size="22">
         <User v-if="!currentUser" />
         <span v-else class="fb-button-avatar">{{ avatarText }}</span>
       </el-icon>
     </span>
-    <!-- 顶部高光点 -->
-    <span class="fb-button-spec" />
   </div>
 
   <!-- 弹出层（Teleport to body，非 scoped 样式用 .fb- 前缀） -->
@@ -625,16 +621,8 @@ onUnmounted(() => {
 
 <!-- 非 scoped：Teleport to body，必须带唯一前缀 .fb- -->
 <style>
-/* ========== 主色变量 ========== */
-:root {
-  --fb-violet: #6a5cff;
-  --fb-cyan: #2dd4bf;
-  --fb-magenta: #ff3ea5;
-}
-
 /* ========== 悬浮球入口按钮 ========== */
 .fb-button {
-  /* ===== UA 默认样式彻底清除（彻底解决"方形背景"） ===== */
   appearance: none;
   -webkit-appearance: none;
   background: none;
@@ -650,31 +638,19 @@ onUnmounted(() => {
   line-height: inherit;
   letter-spacing: inherit;
 
-  /* ===== 按钮本身：纯透明圆形容器，所有视觉由伪元素渲染 ===== */
   position: fixed;
   width: 56px;
   height: 56px;
   z-index: 10001;
 
-  overflow: visible;  /* 伪元素光环溢出可见 */
+  overflow: visible;  /* ::after 用 inset: -2px 向外延伸做 border 光环，必须可见 */
   isolation: isolate;
-  touch-action: none;  /* 让浏览器 compositor thread 独立处理触摸，不再等主线程 */
-
-  /* 合成层稳定化 hint（低端平板上减少 hidden 切换时的重绘） */
-  will-change: transform, box-shadow;
+  touch-action: none;
+  will-change: transform;
   contain: layout paint;
 
-  /* ===== 状态光晕（4 层 box-shadow） ===== */
-  box-shadow:
-    0 0 0 1px rgba(106, 92, 255, 0.35),
-    0 0 18px rgba(106, 92, 255, 0.45),
-    0 0 48px rgba(45, 212, 191, 0.18),
-    0 6px 24px rgba(0, 0, 0, 0.55);
-
-  /* 过渡：box-shadow 光晕 + transform 缩放（仅 compositor 友好属性，避免 width/height 触发重排） */
-  transition:
-    box-shadow 0.35s cubic-bezier(0.4, 0, 0.2, 1),
-    transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+  /* 过渡仅保留 transform（compositor 友好） */
+  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
 
   font-family:
     -apple-system, BlinkMacSystemFont,
@@ -685,123 +661,45 @@ onUnmounted(() => {
 .fb-button, .fb-button * { user-select: none; -webkit-user-select: none; }
 .fb-button { -webkit-tap-highlight-color: transparent; }
 
-/* ===== 内层发光本体（::before） ===== */
-/* radial 渐变 + 3 层 inset shadow = 霓虹光球内核 */
+/* ===== 内层光球：纯色 ===== */
 .fb-button::before {
   content: "";
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  z-index: 0;  /* 关键：正数 z-index，在 button 背景之上渲染 */
-
-  /* 中心亮 → 边缘暗紫青 radial 渐变 */
-  background:
-    radial-gradient(
-      circle at 35% 35%,
-      rgba(255, 255, 255, 0.95) 0%,
-      rgba(180, 190, 255, 0.85) 10%,
-      rgba(106, 92, 255, 0.85) 28%,
-      rgba(45, 212, 191, 0.75) 60%,
-      rgba(20, 20, 60, 0.9) 100%
-    );
-
-  box-shadow:
-    inset 0 2px 6px rgba(255, 255, 255, 0.5),
-    inset 0 -4px 12px rgba(45, 212, 191, 0.35),
-    inset 0 0 20px rgba(106, 92, 255, 0.45);
-
-  /* 慢速流光（整体带一点旋转感） */
-  animation: fbSpinRing 8s linear infinite;
+  z-index: 0;
+  background: #6a5cff;
 }
 
-/* ===== 外层 conic 光环（::after） ===== */
+/* ===== 外圈光环：简单 border，替代原 conic-gradient + mask ===== */
 .fb-button::after {
   content: "";
   position: absolute;
-  inset: -3px;
+  inset: -2px;
   border-radius: 50%;
   z-index: 0;
-
-  /* 紫-青-粉 conic 流光环 */
-  background: conic-gradient(
-    from 0deg,
-    transparent 0%,
-    rgba(106, 92, 255, 0.85) 15%,
-    rgba(45, 212, 191, 0.85) 35%,
-    transparent 50%,
-    rgba(255, 62, 165, 0.75) 70%,
-    transparent 100%
-  );
-
-  /* 只露出外圈 2px 光环 */
-  -webkit-mask: radial-gradient(circle, transparent 60%, #000 62%, #000 65%, transparent 67%);
-          mask: radial-gradient(circle, transparent 60%, #000 62%, #000 65%, transparent 67%);
-
-  /* 反向旋转（与 ::before 形成对流） */
-  animation: fbSpinRingRev 6s linear infinite;
-
-  opacity: 0.9;
+  border: 2px solid rgba(45, 212, 191, 0.7);
 }
 
-@keyframes fbSpinRing {
-  from { transform: rotate(0deg); }
-  to   { transform: rotate(360deg); }
-}
-@keyframes fbSpinRingRev {
-  from { transform: rotate(360deg); }
-  to   { transform: rotate(0deg); }
-}
-
-/* ===== 内层发光核心（真正放图标/文字，z-index 在伪元素之上） ===== */
+/* ===== 内层发光核心 ===== */
 .fb-button-core {
   position: absolute;
   inset: 6px;
   border-radius: 50%;
-  z-index: 1;  /* 在 ::before / ::after 之上，能捕获事件并显示图标 */
+  z-index: 1;
 
   display: flex;
   align-items: center;
   justify-content: center;
 
-  background:
-    radial-gradient(
-      circle at 50% 45%,
-      rgba(255, 255, 255, 0.85) 0%,
-      rgba(200, 210, 255, 0.25) 55%,
-      transparent 100%
-    );
-  background-blend-mode: screen;
-
+  background: rgba(255, 255, 255, 0.15);
   overflow: hidden;
-  pointer-events: none;  /* 事件穿透到 button 本身 */
-
-  /* 核心呼吸微脉冲（仅 transform + opacity，compositor 线程独立运行，不触发重绘） */
-  animation: fbCorePulse 3.2s ease-in-out infinite;
-}
-
-@keyframes fbCorePulse {
-  0%, 100% { transform: scale(1);    opacity: 0.85; }
-  50%      { transform: scale(1.03); opacity: 1; }
-}
-
-/* ===== 顶部高光点 ===== */
-.fb-button-spec {
-  position: absolute;
-  top: 8px;
-  left: 14px;
-  width: 8px;
-  height: 4px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.7);
-  filter: blur(1px);
   pointer-events: none;
-  z-index: 2;
 }
 
 /* ===== 图标/头像 ===== */
 .fb-button-icon {
-  color: #0c0d24 !important;
-  filter: drop-shadow(0 1px 1px rgba(255,255,255,0.4));
+  color: #fff !important;
 }
 
 .fb-button-avatar {
@@ -811,138 +709,59 @@ onUnmounted(() => {
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #0f0f2e, #1a1a4e);
+  background: rgba(0, 0, 0, 0.35);
   color: #fff;
   font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.5px;
   line-height: 1;
-  box-shadow:
-    inset 0 0 0 1px rgba(106, 92, 255, 0.6),
-    0 0 8px rgba(45, 212, 191, 0.35);
 }
 
-/* ===== 在线状态点（移除：发光球本体就是"在线"，用呼吸脉冲表达） ===== */
-
-/* ===== hover：能量充能（光晕+conic加速+亮度+尺寸+微震） ===== */
+/* ===== hover：尺寸微调 ===== */
 .fb-button:hover:not(.fb-button--hidden):not(.fb-button--dragging) {
-  transform: scale(1.08);
+  transform: scale(1.06);
   cursor: grab;
-
-  box-shadow:
-    0 0 0 1px rgba(106, 92, 255, 0.85),
-    0 0 28px rgba(106, 92, 255, 0.75),
-    0 0 72px rgba(45, 212, 191, 0.55),
-    0 0 120px rgba(255, 62, 165, 0.35),
-    0 8px 32px rgba(0, 0, 0, 0.6);
 }
 
-.fb-button:hover:not(.fb-button--hidden):not(.fb-button--dragging)::after {
-  animation-duration: 3s;  /* conic 加速 */
-  opacity: 1;
-}
-
-.fb-button:hover:not(.fb-button--hidden):not(.fb-button--dragging)::before {
-  filter: brightness(1.25);
-}
-
-/* ===== active：按压缩放 + 光晕集中 ===== */
+/* ===== active：按压缩放 ===== */
 .fb-button:active:not(.fb-button--hidden):not(.fb-button--dragging) {
   cursor: grabbing;
   transform: scale(0.93);
-
-  box-shadow:
-    0 0 0 1px rgba(106, 92, 255, 1),
-    0 0 16px rgba(106, 92, 255, 0.9),
-    0 0 36px rgba(45, 212, 191, 0.6),
-    0 4px 12px rgba(0, 0, 0, 0.7);
 }
 
-/* ===== active（菜单打开）：锁定状态光环 ===== */
+/* ===== active（菜单打开）：锁定状态 ===== */
 .fb-button--active:not(.fb-button--hidden) {
-  box-shadow:
-    0 0 0 2px rgba(106, 92, 255, 0.9),
-    0 0 24px rgba(106, 92, 255, 0.8),
-    0 0 56px rgba(45, 212, 191, 0.5),
-    0 0 90px rgba(255, 62, 165, 0.3),
-    0 6px 28px rgba(0, 0, 0, 0.65);
+  transform: scale(1.02);
 }
 
-.fb-button--active:not(.fb-button--hidden)::after {
-  animation-duration: 4s;
-  opacity: 1;
-}
-
-/* ===== 拖拽中：禁用过渡 + 锁定光晕 ===== */
+/* ===== 拖拽中：禁用过渡 ===== */
 .fb-button--dragging {
   transition: none !important;
   cursor: grabbing;
-  box-shadow:
-    0 0 0 2px rgba(255, 255, 255, 0.3),
-    0 0 32px rgba(106, 92, 255, 0.7),
-    0 0 64px rgba(45, 212, 191, 0.45),
-    0 14px 40px rgba(0, 0, 0, 0.75);
 }
 
-.fb-button--dragging::before { filter: brightness(1.1); }
-.fb-button--dragging::after  { animation-duration: 2.5s; }
-
-/* ===== hidden 态：缩小为圆形发光小圆点（始终圆形 50%） ===== */
+/* ===== hidden 态：缩小为圆形小圆点 ===== */
 .fb-button--hidden {
   width: 24px;
   height: 24px;
   border-radius: 50%;
-
-  box-shadow:
-    0 0 0 1px rgba(106, 92, 255, 0.55),
-    0 0 10px rgba(106, 92, 255, 0.7),
-    0 0 24px rgba(45, 212, 191, 0.35),
-    0 3px 10px rgba(0, 0, 0, 0.5);
-}
-
-.fb-button--hidden::before {
-  animation-duration: 10s;  /* 慢速流光 */
-  filter: brightness(0.9);
-}
-
-.fb-button--hidden::after {
-  animation-duration: 8s;
-  opacity: 0.6;
-  inset: -2px;
 }
 
 .fb-button--hidden .fb-button-core {
   inset: 4px;
-  animation-duration: 5s;
 }
 
 .fb-button--hidden .fb-button-icon { opacity: 0; transition: opacity 0.25s ease; }
-.fb-button--hidden .fb-button-spec { opacity: 0; transition: opacity 0.25s ease; }
 
 .fb-button--hidden:hover,
 .fb-button--hidden:active {
   width: 28px;
   height: 28px;
-  box-shadow:
-    0 0 0 1px rgba(106, 92, 255, 0.85),
-    0 0 16px rgba(106, 92, 255, 0.9),
-    0 0 32px rgba(45, 212, 191, 0.55);
 }
-
-/* hidden 态触摸/悬停时内部伪元素同步稍微放大 */
-.fb-button--hidden:hover::before,
-.fb-button--hidden:active::before { filter: brightness(1.15); }
-
-.fb-button--hidden:hover::after,
-.fb-button--hidden:active::after { opacity: 0.9; }
 
 .fb-button--hidden:active {
-  transform: scale(0.95);  /* 触摸即时按压反馈 */
+  transform: scale(0.95);
 }
-
-/* hidden + 左右吸附的轻方向性光晕（弱提示） */
-.fb-button--hidden.fb-button--right { box-shadow: -2px 0 12px rgba(106,92,255,0.5), 0 0 12px rgba(45,212,191,0.4); }
-.fb-button--hidden.fb-button--left  { box-shadow: 2px 0 12px rgba(106,92,255,0.5), 0 0 12px rgba(45,212,191,0.4); }
 
 /* ===== 遮罩层 ===== */
 .fb-overlay {
@@ -958,15 +777,10 @@ onUnmounted(() => {
   z-index: 10002;
   width: 280px;
 
-  background: rgba(20, 20, 30, 0.78);
-  backdrop-filter: blur(24px) saturate(180%);
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  background: rgba(20, 20, 30, 0.85);
 
   border: 0.5px solid rgba(255, 255, 255, 0.22);
   border-radius: 20px;
-  box-shadow:
-    0 12px 40px rgba(0, 0, 0, 0.55),
-    0 2px 6px rgba(0, 0, 0, 0.3);
 
   animation: fbPopIn 220ms cubic-bezier(0.34, 1.56, 0.64, 1);
 
