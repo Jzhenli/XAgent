@@ -108,9 +108,18 @@ const MAX_HISTORY_SIZE = 500
 /** 历史缓存版本号：成功追加增量读数后递增 */
 const historyVersion = ref(0)
 
-/** 写值保护表：pointKey → { value, expiresAt }（写后 10s 内优先使用保护值） */
+/** 写值保护表：pointKey → { value, expiresAt }（自适应主轮询周期，至少覆盖 2 个轮询周期，保底 5s） */
 const writeProtectionMap = new Map<string, { value: any; expiresAt: number }>()
-const WRITE_PROTECTION_DURATION = 10000
+
+/**
+ * 根据主轮询间隔自适应计算写值保护时长：
+ * - 至少覆盖 2 个轮询周期，确保写后有足够时间让硬件执行 + 被主轮询/回读同步到新值
+ * - 保底 4s 避免极短轮询配置下保护窗口过短（如 pollingInterval=1000 时 2*1000=2s 不够）
+ */
+function getWriteProtectionDuration(): number {
+  const polling = useSystemStore().visualizationConfig.pollingInterval
+  return Math.max(polling * 2, 5000)
+}
 
 /** 按 asset 去重的延迟回读定时器：连续写值时同一设备只保留最后一次回读，且多设备互不覆盖（clearDevices 时需要清除，避免离开页面后仍触发请求） */
 const pendingFollowUpTimers = new Map<string, ReturnType<typeof setTimeout>>()
@@ -580,7 +589,7 @@ export function useScadaPointReader(): ScadaPointReader {
         const protectionKey = `${deviceAsset}:${pointName}`
         writeProtectionMap.set(protectionKey, {
           value,
-          expiresAt: Date.now() + WRITE_PROTECTION_DURATION
+          expiresAt: Date.now() + getWriteProtectionDuration()
         })
 
         // 立即将保护值写入实时缓存，避免回读延迟期间显示旧值
