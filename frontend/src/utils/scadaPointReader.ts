@@ -49,6 +49,9 @@ export interface ScadaDeviceValue {
   /** 写值接口所需的插件名 */
   pluginName: string
   points: ScadaPointValue[]
+  /** 点位名→点位值的 O(1) 索引，在设备首次创建时构建一次，后续稳定复用；
+   *  骨架新增点位时同步 set，clearAll 时随 devices.value = [] 整体丢弃 */
+  _pointIndex?: Map<string, ScadaPointValue>
 }
 
 /** 历史请求缓存条目：进行中共享 Promise，完成后保留结果与 TTL 过期时间 */
@@ -183,9 +186,11 @@ function normalizeChartValue(value: unknown): number | undefined {
 function applyPointHistory(asset: string, pointName: string, series: ScadaPointHistoryEntry[]): void {
   const device = devices.value.find(d => d.asset === asset || d.name === asset)
   if (!device) return
-  const pointIndex = device.points.findIndex(p => p.name === pointName)
-  if (pointIndex === -1) return
-  device.points[pointIndex] = { ...device.points[pointIndex], historyCache: series }
+  const point = device._pointIndex?.get(pointName)
+    ?? device.points.find(p => p.name === pointName)
+  if (!point) return
+  // 原地赋值：保留点位对象引用不变，避免 _pointIndex 索引失效 + 消除一次临时对象分配
+  point.historyCache = series
 }
 
 /**
@@ -348,7 +353,11 @@ export function useScadaPointReader(): ScadaPointReader {
         // 使下游 boundPoint computed 与 watch 在值未变时不触发，
         // 直接削减 GC 抖动与整屏重栅格化次数（P0-2 优化）
         const device = devices.value[existingIndex]
-        const oldPointMap = new Map(device.points.map(p => [p.name, p]))
+        // 复用设备自带的 _pointIndex：每轮零分配；旧设备首次命中时兜底构建一次
+        if (!device._pointIndex) {
+          device._pointIndex = new Map(device.points.map(p => [p.name, p]))
+        }
+        const oldPointMap = device._pointIndex
 
         for (const pointConfig of points) {
           const newValue = toPointValue(asset, pointConfig, readingData).currentValue
@@ -360,8 +369,10 @@ export function useScadaPointReader(): ScadaPointReader {
               oldPoint.currentValue = newValue
             }
           } else {
-            // 骨架新增点位：创建新对象加入
-            device.points.push(toPointValue(asset, pointConfig, readingData))
+            // 骨架新增点位：创建新对象加入 + 同步索引
+            const newPoint = toPointValue(asset, pointConfig, readingData)
+            device.points.push(newPoint)
+            oldPointMap.set(newPoint.name, newPoint)
           }
         }
         // 注意：旧点位中存在但骨架中已删除的点位暂保留不动（兼容处理）
@@ -370,12 +381,15 @@ export function useScadaPointReader(): ScadaPointReader {
         const device = await deviceApi.get(asset, { signal })
         // 二次守卫：deviceApi.get 期间可能已发生 clearDevices
         if (epoch !== devicesEpoch) return
-        devices.value.push({
+        const newDevice: ScadaDeviceValue = {
           asset: device.asset,
           name: device.name || device.asset,
           pluginName: device.plugin?.name || '',
-          points: points.map(point => toPointValue(asset, point, readingData))
-        })
+          points: points.map(point => toPointValue(asset, point, readingData)),
+        }
+        // 首次构建 _pointIndex（O(N)，设备生命周期内只做这一次）
+        newDevice._pointIndex = new Map(newDevice.points.map(p => [p.name, p]))
+        devices.value.push(newDevice)
       }
 
       // 将本轮最新读数追加到图表绑定点位的历史缓存（内部含基线检查与 timestamp 去重）
