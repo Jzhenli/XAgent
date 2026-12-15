@@ -1893,6 +1893,9 @@
     "buttonConfig": "Button Config",
     "buttonText": "Button Text",
     "buttonColor": "Button Color",
+    "sendingSection": "Sending State",
+    "sendingBackgroundColor": "Sending Background",
+    "sendingFontColor": "Sending Font Color",
     "writeValue": "Write Value",
     "acModeConfig": "AC Mode Config",
     "acModeIconConfig": "AC Mode Icon Config",
@@ -2257,6 +2260,7 @@
   },
   "scadaBinding": {
     "noBoundPoint": "No bound point",
+    "boundPointNotFound": "Bound point not found (device {deviceId} · point {pointName})",
     "pointNotWritable": "Point {name} is not writable"
   },
   "confirmDialog": {

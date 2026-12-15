@@ -167,8 +167,14 @@ export function useScadaBinding(
       return { success: false, message: t('common.noPermission') }
     }
 
-    if (!binding.value || !boundPoint.value) {
+    if (!binding.value) {
       return { success: false, message: t('scadaBinding.noBoundPoint') }
+    }
+    if (!boundPoint.value) {
+      return { success: false, message: t('scadaBinding.boundPointNotFound', {
+        deviceId: binding.value.deviceId,
+        pointName: binding.value.pointName,
+      }) }
     }
 
     if (!boundPoint.value.writable) {

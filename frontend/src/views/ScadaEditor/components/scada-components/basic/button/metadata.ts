@@ -13,7 +13,9 @@ const defaultConfig: ButtonComponentConfig = {
   backgroundColor: '#409eff',
   borderWidth: 0,
   borderColor: '#409eff',
-  borderStyle: 'solid'
+  borderStyle: 'solid',
+  sendingBackgroundColor: '#409eff',
+  sendingFontColor: '#1a1a1a',
 }
 
 export const buttonMeta: ScadaComponentMeta = {
