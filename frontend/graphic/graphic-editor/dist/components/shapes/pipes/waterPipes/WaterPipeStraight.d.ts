@@ -52,6 +52,7 @@ export default class WaterPipeStraight extends PipeStraightBase {
                 pointInfo: {
                     deviceId: string;
                     deviceName: string;
+                    type: string;
                     pointId: string;
                     pointName: string;
                     unit: string;

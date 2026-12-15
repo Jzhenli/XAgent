@@ -69,6 +69,7 @@ export type triggerConfig = switchTriggerConfig | numberTriggerConfig;
 export type pointInfo = {
     deviceId: string;
     deviceName: string;
+    type: string;
     pointId: string;
     pointName: string;
     unit: string;

@@ -2,6 +2,8 @@ export interface PointInfo {
   deviceId: string
   deviceName: string
   service?: string
+  /** graphic-editor 自动写入 plugin.name；老项目无此字段 */
+  type?: string
   pointId: string
   pointName: string
   unit: string

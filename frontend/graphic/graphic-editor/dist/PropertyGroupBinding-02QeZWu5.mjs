@@ -1,5 +1,5 @@
-import { defineComponent as j, ref as y, watch as A, computed as G, openBlock as w, createElementBlock as N, Fragment as H, createElementVNode as t, createTextVNode as F, toDisplayString as c, createVNode as g, unref as n, withCtx as V, withModifiers as le, withDirectives as ae, vModelText as se, reactive as J, onMounted as Q, createBlock as z, createCommentVNode as E, normalizeStyle as ue, onUnmounted as de, renderList as re } from "vue";
-import { t as l, _ as W, a as pe, p as q, s as U, g as P, B as ce } from "./index-BMPtXlRy.mjs";
+import { defineComponent as j, ref as y, watch as N, computed as G, openBlock as w, createElementBlock as D, Fragment as H, createElementVNode as t, createTextVNode as F, toDisplayString as c, createVNode as g, unref as n, withCtx as V, withModifiers as le, withDirectives as ae, vModelText as se, reactive as J, onMounted as Q, createBlock as z, createCommentVNode as E, normalizeStyle as ue, onUnmounted as de, renderList as re } from "vue";
+import { t as l, _ as W, a as pe, p as q, s as U, g as P, B as ce } from "./index-sR0lq0O2.mjs";
 import { XIconCpnt as T, PopupModal as M, HeaderFooterPanel as K, CheckboxCpnt as Y, SelectSingle as X } from "@x-plateform-mono/common";
 import { g as ge } from "./http-Dp9t8gnt.mjs";
 const fe = { class: "binding-value-property-render-item" }, ve = { class: "animation-setting-section" }, me = { style: { position: "relative", "min-height": "32px", display: "flex", "justify-content": "space-between" } }, he = ["innerHTML"], ye = { style: { width: "600px", height: "600px" } }, be = { class: "default-animation-rule-info" }, Ce = { class: "default-footer-content" }, xe = { style: { width: "560px", height: "480px", position: "relative" } }, we = { style: { position: "absolute", inset: "0 12px" } }, Ve = { style: { width: "640px", height: "704px", position: "relative" } }, ke = /* @__PURE__ */ j({
@@ -10,23 +10,23 @@ const fe = { class: "binding-value-property-render-item" }, ve = { class: "anima
   },
   emits: ["changeValue"],
   setup(s, { emit: B }) {
-    const r = s, C = B, h = y(!1);
-    A(() => h.value, (a) => {
+    const r = s, C = B, m = y(!1);
+    N(() => m.value, (a) => {
       sessionStorage.setItem("graphic-editor-panel-status", `${a}`);
     });
     const x = G(() => "<p>" + (r.value?.expression?.replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll(" ", "&nbsp;").replaceAll(`
-`, "</p><p>") || "") + "</p>"), D = [
+`, "</p><p>") || "") + "</p>"), A = [
       { name: "state1", label: l("状态1") },
       { name: "state2", label: l("状态2") },
       { name: "state3", label: l("状态3") },
       { name: "state4", label: l("状态4") },
       { name: "state5", label: l("状态5") }
     ], u = y(!1);
-    A(() => u.value, (a) => {
+    N(() => u.value, (a) => {
       sessionStorage.setItem("graphic-editor-panel-status", `${a}`);
     });
     const d = y(!1);
-    A(() => d.value, (a) => {
+    N(() => d.value, (a) => {
       sessionStorage.setItem("graphic-editor-panel-status", `${a}`);
     });
     const b = y(r.value?.expression || "");
@@ -45,7 +45,7 @@ const fe = { class: "binding-value-property-render-item" }, ve = { class: "anima
         animationConfig: r.value?.animationConfig
       }), d.value = !1;
     }
-    return (a, e) => (w(), N(H, null, [
+    return (a, e) => (w(), D(H, null, [
       t("div", fe, [
         t("div", ve, [
           t("span", null, [
@@ -55,7 +55,7 @@ const fe = { class: "binding-value-property-render-item" }, ve = { class: "anima
               title: n(l)("表达式值对应状态设置"),
               size: 20,
               style: { margin: "8px 0", cursor: "pointer" },
-              onClick: e[0] || (e[0] = (i) => h.value = !0)
+              onClick: e[0] || (e[0] = (i) => m.value = !0)
             }, null, 8, ["title"])
           ]),
           g(n(T), {
@@ -79,19 +79,19 @@ const fe = { class: "binding-value-property-render-item" }, ve = { class: "anima
           }, c(n(l)("编辑")), 1)
         ])
       ]),
-      g(n(M), { show: h.value }, {
+      g(n(M), { show: m.value }, {
         default: V(() => [
           t("div", ye, [
             g(n(K), {
               title: n(l)("表达式编辑说明"),
               closeBtn: !0,
-              onClose: e[3] || (e[3] = (i) => h.value = !1)
+              onClose: e[3] || (e[3] = (i) => m.value = !1)
             }, {
               footer: V(() => [
                 t("div", Ce, [
                   t("button", {
                     class: "btn-main",
-                    onClick: e[2] || (e[2] = (i) => h.value = !1)
+                    onClick: e[2] || (e[2] = (i) => m.value = !1)
                   }, c(n(l)("关闭")), 1)
                 ])
               ]),
@@ -140,7 +140,7 @@ const fe = { class: "binding-value-property-render-item" }, ve = { class: "anima
         default: V(() => [
           t("div", Ve, [
             g(W, {
-              animationStates: D,
+              animationStates: A,
               animationConf: s.value?.animationConfig,
               onOnCancel: e[8] || (e[8] = (i) => u.value = !1),
               onOnConfirm: _
@@ -162,7 +162,7 @@ const fe = { class: "binding-value-property-render-item" }, ve = { class: "anima
   },
   emits: ["changeValue", "changeCheck"],
   setup(s, { emit: B }) {
-    const r = s, C = B, x = J({ ...{ createBindingShape: !0, animationAvail: !1 }, ...r.opt }), D = y([]), u = y([]), d = y(""), b = y(""), v = y(""), _ = y([]), k = G(() => r.value?.bindingList?.[0] || null);
+    const r = s, C = B, x = J({ ...{ createBindingShape: !0, animationAvail: !1 }, ...r.opt }), A = y([]), u = y([]), d = y(""), b = y(""), v = y(""), _ = y([]), k = G(() => r.value?.bindingList?.[0] || null);
     Q(async () => {
       if (k.value) {
         console.info("currentBinding", k.value);
@@ -178,7 +178,7 @@ const fe = { class: "binding-value-property-render-item" }, ve = { class: "anima
           console.warn("Non-OK response status:", o.status);
           return;
         }
-        _.value = o.devices, D.value = o.devices.map((f) => ({
+        _.value = o.devices, A.value = o.devices.map((f) => ({
           label: f.name,
           value: f.asset
         }));
@@ -202,7 +202,7 @@ const fe = { class: "binding-value-property-render-item" }, ve = { class: "anima
       });
     }, p = (o) => {
       d.value = o, v.value = "", b.value = "", u.value = [];
-    }, m = (o) => {
+    }, h = (o) => {
       v.value = o, b.value = o;
       const f = u.value.find(
         (oe) => oe.value === o
@@ -221,15 +221,13 @@ const fe = { class: "binding-value-property-render-item" }, ve = { class: "anima
         animationConfig: r.value?.animationConfig
       });
     };
-    A(
+    N(
       d,
       (o) => {
         console.log("deviceID changed", o), o && e(o);
       },
       { immediate: !0 }
-    ), A(v, (o) => {
-      m(o);
-    });
+    );
     let I = 0, L = 0;
     function O() {
       const o = Date.now();
@@ -250,12 +248,12 @@ const fe = { class: "binding-value-property-render-item" }, ve = { class: "anima
         animationConfig: o
       }), S.value = !1;
     }
-    return A(
+    return N(
       () => S.value,
       (o) => {
         sessionStorage.setItem("graphic-editor-panel-status", `${o}`);
       }
-    ), (o, f) => (w(), N(H, null, [
+    ), (o, f) => (w(), D(H, null, [
       t("div", $e, [
         t("div", Be, [
           x.createBindingShape ? (w(), z(n(Y), {
@@ -285,7 +283,7 @@ const fe = { class: "binding-value-property-render-item" }, ve = { class: "anima
           t("div", Ae, [
             g(n(X), {
               value: d.value,
-              opts: D.value,
+              opts: A.value,
               appendToRoot: !0,
               placeholder: n(l)("请选择一个设备！"),
               onChange: p,
@@ -296,7 +294,7 @@ const fe = { class: "binding-value-property-render-item" }, ve = { class: "anima
               opts: u.value,
               appendToRoot: !0,
               placeholder: n(l)("请选择一个点位"),
-              onChange: m,
+              onChange: h,
               class: "bind-data-item"
             }, null, 8, ["value", "opts", "placeholder"])
           ]),
@@ -330,7 +328,7 @@ const fe = { class: "binding-value-property-render-item" }, ve = { class: "anima
       }, 8, ["show"])) : E("", !0)
     ], 64));
   }
-}), Te = /* @__PURE__ */ pe(Ne, [["__scopeId", "data-v-ebba1642"]]), Le = { class: "property-group-panel-title" }, Ee = { class: "label" }, Me = {
+}), Te = /* @__PURE__ */ pe(Ne, [["__scopeId", "data-v-63de499a"]]), Le = { class: "property-group-panel-title" }, Ee = { class: "label" }, Me = {
   key: 0,
   class: "binding-property-display-all"
 }, Oe = { style: { width: "600px", height: "600px" } }, ze = { class: "default-animation-rule-info" }, Re = { style: { "font-weight": "bold" } }, qe = { class: "default-animation-rule-info" }, Ue = { style: { "font-weight": "bold" } }, Fe = { class: "default-footer-content" }, Ge = /* @__PURE__ */ j({
@@ -341,56 +339,56 @@ const fe = { class: "binding-value-property-render-item" }, ve = { class: "anima
     updateValue: { type: Function }
   },
   setup(s) {
-    const B = s, r = y(!1), C = y(!1), h = J(/* @__PURE__ */ new Map()), x = y(!1);
-    A(() => x.value, (a) => {
+    const B = s, r = y(!1), C = y(!1), m = J(/* @__PURE__ */ new Map()), x = y(!1);
+    N(() => x.value, (a) => {
       sessionStorage.setItem("graphic-editor-panel-status", `${a}`);
     });
-    function D() {
+    function A() {
       C.value ? v.forEach((a) => d(a)) : v.forEach((a) => {
         const e = a.name;
-        h.get(e) || d(a);
+        m.get(e) || d(a);
       });
     }
     let u = [];
     function d(a) {
-      const e = a.name, i = !!h.get(e), p = P.activeItem;
+      const e = a.name, i = !!m.get(e), p = P.activeItem;
       if (i) {
-        const m = u.filter((I) => I.options.propName === e)[0];
-        p.off("updateValueBinding." + e), P.removeItem(m);
+        const h = u.filter((I) => I.options.propName === e)[0];
+        p.off("updateValueBinding." + e), P.removeItem(h);
       } else {
-        const m = new ce({
+        const h = new ce({
           parentUqId: B.optionValues.uqId,
           propName: e,
           propLabel: a.label
         });
-        m.postConstruct(), P.addItem(m);
-        const I = m.options.uqId, L = p.addChildrenBinding(I), O = p.getShapeTopLeft(), R = { x: O.x, y: O.y - (L + 1) * 36 };
-        m.set("center", R), m.set("bindingValue", p.options[e]), p.on("updateValueBinding." + e, (S) => {
-          m.set("bindingValue", S);
+        h.postConstruct(), P.addItem(h);
+        const I = h.options.uqId, L = p.addChildrenBinding(I), O = p.getShapeTopLeft(), R = { x: O.x, y: O.y - (L + 1) * 36 };
+        h.set("center", R), h.set("bindingValue", p.options[e]), p.on("updateValueBinding." + e, (S) => {
+          h.set("bindingValue", S);
         });
       }
-      u = k(B.optionValues.uqId), C.value = v.length === u.length, h.set(e, !h.get(e));
+      u = k(B.optionValues.uqId), C.value = v.length === u.length, m.set(e, !m.get(e));
     }
     function b(a) {
-      const e = a.name, i = !!h.get(e), p = P.activeItem;
+      const e = a.name, i = !!m.get(e), p = P.activeItem;
       if (i) {
-        const m = u.filter((I) => I.options.propName === e)[0];
-        p.off("updateValueBinding." + e), P.removeItem(m);
+        const h = u.filter((I) => I.options.propName === e)[0];
+        p.off("updateValueBinding." + e), P.removeItem(h);
       }
       _();
     }
     let v = [];
     function _() {
       if (v = B.group.items.filter((e) => {
-        const i = e.type === U.bindingValue, p = e.opt && e.opt.createBindingShape !== void 0 && !e.opt.createBindingShape, m = e.opt && e.opt.disabled;
-        return i && !p && !m;
+        const i = e.type === U.bindingValue, p = e.opt && e.opt.createBindingShape !== void 0 && !e.opt.createBindingShape, h = e.opt && e.opt.disabled;
+        return i && !p && !h;
       }), v.length === 0)
         return;
       r.value = v.length > 1, u = k(B.optionValues.uqId);
       const a = P.activeItem;
       a && (u.forEach((e) => {
         const i = e.options.propName;
-        h.set(i, !0), a.off("updateValueBinding." + i), a.on("updateValueBinding." + i, (p) => {
+        m.set(i, !0), a.off("updateValueBinding." + i), a.on("updateValueBinding." + i, (p) => {
           e.set("bindingValue", p);
         });
       }), C.value = v.length === u.length);
@@ -403,7 +401,7 @@ const fe = { class: "binding-value-property-render-item" }, ve = { class: "anima
     function k(a) {
       return P.currLayer.findBindingItems(a);
     }
-    return (a, e) => (w(), N("div", null, [
+    return (a, e) => (w(), D("div", null, [
       t("div", Le, [
         t("span", Ee, c(s.group.group), 1),
         g(n(T), {
@@ -414,14 +412,14 @@ const fe = { class: "binding-value-property-render-item" }, ve = { class: "anima
           onClick: e[0] || (e[0] = (i) => x.value = !0)
         }, null, 8, ["title"])
       ]),
-      r.value ? (w(), N("div", Me, [
+      r.value ? (w(), D("div", Me, [
         g(n(Y), {
           label: n(l)("显示所有可用属性"),
           checked: C.value,
-          onChange: D
+          onChange: A
         }, null, 8, ["label", "checked"])
       ])) : E("", !0),
-      (w(!0), N(H, null, re(s.group.items, (i) => (w(), N("div", null, [
+      (w(!0), D(H, null, re(s.group.items, (i) => (w(), D("div", null, [
         i.type === n(U).bindingValue ? (w(), z(Te, {
           key: 0,
           label: i.label,
@@ -431,7 +429,7 @@ const fe = { class: "binding-value-property-render-item" }, ve = { class: "anima
           onChangeValue: (p) => {
             s.updateValue(i.name, p);
           },
-          checked: h.get(i.name),
+          checked: m.get(i.name),
           onChangeCheck: (p) => d(i)
         }, null, 8, ["label", "value", "id", "opt", "onChangeValue", "checked", "onChangeCheck"])) : E("", !0),
         i.type === n(U).bindingExpression ? (w(), z(ke, {

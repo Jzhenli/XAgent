@@ -251,13 +251,20 @@ const writePointValue = async (pointInfo: PointInfo, value: number) => {
     return;
   }
 
-  const targetService = pointInfo.service || pointInfo.deviceId;
+  // 协议选择：新数据 type → 老数据 service → 兜底 deviceId
+  // 注：不再从 reader 反查 pluginName，避免老数据导入时 reader 缓存时机不确定
+  const targetService =
+    pointInfo.type ||
+    pointInfo.service ||
+    pointInfo.deviceId;
   const point = pointInfo.pointName || pointInfo.pointId;
 
   try {
-    // BACnet 优先级组装：点位缓存值优先 → 系统全局默认 → 不带
+    // priority 组装仅由 pointInfo.type 显式驱动：
+    // - 新项目 graphic-editor 写入 type="bacnet" → 组装 priority
+    // - 老项目无 type（undefined）→ 不组装，后端使用默认优先级 16
     let extraParams: Record<string, unknown> | undefined
-    if (targetService === 'bacnet') {
+    if (pointInfo.type === 'bacnet') {
       const cachedPoint = reader?.resolvePoint(pointInfo.deviceId, point)
       const systemStore = useSystemStore()
       const priority = cachedPoint?.priority ?? systemStore.visualizationConfig.writeValuePriority
