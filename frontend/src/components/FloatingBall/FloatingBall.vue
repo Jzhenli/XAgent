@@ -17,7 +17,7 @@
     :aria-expanded="menuOpen"
     aria-haspopup="menu"
     @mousedown.stop.prevent="onPointerDown"
-    @touchstart.passive="onTouchStart"
+    @touchstart="onTouchStart"
   >
     <!-- 外层动态光环（伪元素 fb-ring） -->
     <!-- 内层发光光球本体 -->
@@ -206,12 +206,11 @@ const loginFormOpen = ref(false)
 const loginLoading = ref(false)
 let wasHiddenBeforeOpen = false  // 打开菜单前是否为边缘半隐藏态
 /**
- * 移动端 touch→click 合成竞态守卫：
- * openMenu 后浏览器会派发一个合成 click，刚好命中刚插入 DOM 的 fb-overlay，
- * 导致 closeMenu 被误触发 → 菜单一闪而过。
- * 设为 true 后首个 overlay click 会被吃掉，rAF 后自动重置。
+ * 兜底守卫：极端 WebView 仍会合成 click 时，用时间戳窗口吃掉首个 overlay click。
+ * 主修复是 startDrag 里的 preventDefault（从源头阻止合成 click），
+ * 这个 500ms 窗口作为 fallback 覆盖 300ms 点击延迟 + 200ms 余量。
  */
-let suppressNextOverlayClick = false
+let suppressNextOverlayUntil = 0
 
 /** ======= 登录表单 ======= */
 const loginForm = ref({
@@ -369,6 +368,9 @@ function onTouchStart(e: TouchEvent) {
 function startDrag(e: MouseEvent | TouchEvent) {
   if (isDragging.value) return  // 防重入：触摸兼容层可能补发 mousedown，避免重复注册 window 监听器
 
+  // touch 端阻止浏览器合成 click，与 mouse 端 mousedown.prevent 对称
+  if ('touches' in e) e.preventDefault()
+
   const { cx, cy } = getPoint(e)
   pointerStartX = cx
   pointerStartY = cy
@@ -519,10 +521,10 @@ function onTouchDragEnd(_e?: TouchEvent) {
 
 /** 未拖拽时的点击逻辑（位移不足阈值时触发） */
 function handleClickAfterDrag() {
+  // 不提前改 ballPos.hidden，由 openMenu 统一记录 wasHiddenBeforeOpen 并展开
+  // 否则 wasHiddenBeforeOpen 读到的永远是 false，closeMenu 的"关闭后自动缩回贴边"失效
   if (ballPos.hidden) {
-    ballPos.hidden = false
-    persistPos()
-    setTimeout(() => openMenu(), 200)
+    requestAnimationFrame(() => openMenu())
   } else {
     toggleMenu()
   }
@@ -535,10 +537,8 @@ function toggleMenu() {
 }
 
 async function openMenu() {
-  // 移动端 touch→click 合成竞态保护：标记后首个 overlay click 会被吃掉
-  suppressNextOverlayClick = true
-  // 下一个绘制帧自动重置：保护期只覆盖"DOM 刚插入 → 合成 click 派发"的窄窗口
-  requestAnimationFrame(() => { suppressNextOverlayClick = false })
+  // 兜底守卫：500ms 内吃掉合成 click（主修复是 startDrag 的 preventDefault）
+  suppressNextOverlayUntil = performance.now() + 500
 
   // 菜单打开时先把按钮展开出来（防止 hidden 态下面板位置算不准）
   wasHiddenBeforeOpen = ballPos.hidden
@@ -559,8 +559,8 @@ async function openMenu() {
 
 /** 遮罩点击：关闭菜单（带合成 click 竞态守卫） */
 function handleOverlayClick() {
-  if (suppressNextOverlayClick) {
-    suppressNextOverlayClick = false  // 吃掉这次合成 click
+  if (performance.now() < suppressNextOverlayUntil) {
+    suppressNextOverlayUntil = 0  // 吃掉这次合成 click
     return
   }
   closeMenu()
