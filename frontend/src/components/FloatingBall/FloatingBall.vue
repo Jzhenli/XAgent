@@ -18,14 +18,7 @@
     aria-haspopup="menu"
     @mousedown.stop.prevent="onPointerDown"
     @touchstart="onTouchStart"
-  >
-    <span class="fb-button-core">
-      <el-icon class="fb-button-icon" :size="22">
-        <User v-if="!currentUser" />
-        <span v-else class="fb-button-avatar">{{ avatarText }}</span>
-      </el-icon>
-    </span>
-  </div>
+  />
 
   <!-- 弹出层（Teleport to body，非 scoped 样式用 .fb- 前缀） -->
   <Teleport to="body">
@@ -625,7 +618,6 @@ onUnmounted(() => {
 .fb-button {
   appearance: none;
   -webkit-appearance: none;
-  background: none;
   border: none;
   border-radius: 50%;
   padding: 0;
@@ -643,13 +635,14 @@ onUnmounted(() => {
   height: 56px;
   z-index: 10001;
 
-  overflow: visible;  /* ::after 用 inset: -2px 向外延伸做 border 光环，必须可见 */
-  isolation: isolate;
+  /* 纯紫色单层球体 */
+  background: #6a5cff;
+
   touch-action: none;
   will-change: transform;
   contain: layout paint;
 
-  /* 过渡仅保留 transform（compositor 友好） */
+  /* 仅 transform 过渡（compositor 友好） */
   transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
 
   font-family:
@@ -657,65 +650,8 @@ onUnmounted(() => {
     "PingFang SC", "Microsoft YaHei", sans-serif;
 }
 
-/* 禁止文本选中 + 消除移动端点击灰色闪烁 */
-.fb-button, .fb-button * { user-select: none; -webkit-user-select: none; }
+/* 消除移动端点击灰色闪烁 */
 .fb-button { -webkit-tap-highlight-color: transparent; }
-
-/* ===== 内层光球：纯色 ===== */
-.fb-button::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  z-index: 0;
-  background: #6a5cff;
-}
-
-/* ===== 外圈光环：简单 border，替代原 conic-gradient + mask ===== */
-.fb-button::after {
-  content: "";
-  position: absolute;
-  inset: -2px;
-  border-radius: 50%;
-  z-index: 0;
-  border: 2px solid rgba(45, 212, 191, 0.7);
-}
-
-/* ===== 内层发光核心 ===== */
-.fb-button-core {
-  position: absolute;
-  inset: 6px;
-  border-radius: 50%;
-  z-index: 1;
-
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  background: rgba(255, 255, 255, 0.15);
-  overflow: hidden;
-  pointer-events: none;
-}
-
-/* ===== 图标/头像 ===== */
-.fb-button-icon {
-  color: #fff !important;
-}
-
-.fb-button-avatar {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background: rgba(0, 0, 0, 0.35);
-  color: #fff;
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.5px;
-  line-height: 1;
-}
 
 /* ===== hover：尺寸微调 ===== */
 .fb-button:hover:not(.fb-button--hidden):not(.fb-button--dragging) {
@@ -746,12 +682,6 @@ onUnmounted(() => {
   height: 24px;
   border-radius: 50%;
 }
-
-.fb-button--hidden .fb-button-core {
-  inset: 4px;
-}
-
-.fb-button--hidden .fb-button-icon { opacity: 0; transition: opacity 0.25s ease; }
 
 .fb-button--hidden:hover,
 .fb-button--hidden:active {
