@@ -37,7 +37,7 @@
     <div
       v-if="menuOpen"
       class="fb-overlay"
-      @click="closeMenu"
+      @click="handleOverlayClick"
     />
 
     <!-- 菜单面板 -->
@@ -178,7 +178,7 @@ const ballPos = reactive<BallPos>({
   x: 0,
   y: 0,
   side: 'right',
-  hidden: false,
+  hidden: true,  // 默认缩小贴边
 })
 
 /** 悬浮球 DOM ref */
@@ -205,6 +205,13 @@ const menuOpen = ref(false)
 const loginFormOpen = ref(false)
 const loginLoading = ref(false)
 let wasHiddenBeforeOpen = false  // 打开菜单前是否为边缘半隐藏态
+/**
+ * 移动端 touch→click 合成竞态守卫：
+ * openMenu 后浏览器会派发一个合成 click，刚好命中刚插入 DOM 的 fb-overlay，
+ * 导致 closeMenu 被误触发 → 菜单一闪而过。
+ * 设为 true 后首个 overlay click 会被吃掉，rAF 后自动重置。
+ */
+let suppressNextOverlayClick = false
 
 /** ======= 登录表单 ======= */
 const loginForm = ref({
@@ -309,15 +316,15 @@ function initBallPos() {
       ballPos.x = parsed.x ?? defaultX()
       ballPos.y = parsed.y ?? defaultY()
       ballPos.side = parsed.side ?? 'right'
-      ballPos.hidden = parsed.hidden ?? false
+      ballPos.hidden = parsed.hidden ?? true  // 默认缩小贴边
       return
     } catch { /* 解析失败回退默认 */ }
   }
-  // 默认初始位置：右下角
+  // 默认初始位置：右下角（缩小贴边态）
   ballPos.x = defaultX()
   ballPos.y = defaultY()
   ballPos.side = 'right'
-  ballPos.hidden = false
+  ballPos.hidden = true  // 默认缩小贴边
 }
 
 function defaultX() {
@@ -528,6 +535,11 @@ function toggleMenu() {
 }
 
 async function openMenu() {
+  // 移动端 touch→click 合成竞态保护：标记后首个 overlay click 会被吃掉
+  suppressNextOverlayClick = true
+  // 下一个绘制帧自动重置：保护期只覆盖"DOM 刚插入 → 合成 click 派发"的窄窗口
+  requestAnimationFrame(() => { suppressNextOverlayClick = false })
+
   // 菜单打开时先把按钮展开出来（防止 hidden 态下面板位置算不准）
   wasHiddenBeforeOpen = ballPos.hidden
   ballPos.hidden = false
@@ -543,6 +555,15 @@ async function openMenu() {
   measurePanelHeight()
 
   persistPos()
+}
+
+/** 遮罩点击：关闭菜单（带合成 click 竞态守卫） */
+function handleOverlayClick() {
+  if (suppressNextOverlayClick) {
+    suppressNextOverlayClick = false  // 吃掉这次合成 click
+    return
+  }
+  closeMenu()
 }
 
 function closeMenu() {
@@ -660,8 +681,9 @@ onUnmounted(() => {
     "PingFang SC", "Microsoft YaHei", sans-serif;
 }
 
-/* 禁止文本选中 */
+/* 禁止文本选中 + 消除移动端点击灰色闪烁 */
 .fb-button, .fb-button * { user-select: none; -webkit-user-select: none; }
+.fb-button { -webkit-tap-highlight-color: transparent; }
 
 /* ===== 内层发光本体（::before） ===== */
 /* radial 渐变 + 3 层 inset shadow = 霓虹光球内核 */
@@ -897,13 +919,25 @@ onUnmounted(() => {
 .fb-button--hidden .fb-button-icon { opacity: 0; transition: opacity 0.25s ease; }
 .fb-button--hidden .fb-button-spec { opacity: 0; transition: opacity 0.25s ease; }
 
-.fb-button--hidden:hover {
+.fb-button--hidden:hover,
+.fb-button--hidden:active {
   width: 28px;
   height: 28px;
   box-shadow:
     0 0 0 1px rgba(106, 92, 255, 0.85),
     0 0 16px rgba(106, 92, 255, 0.9),
     0 0 32px rgba(45, 212, 191, 0.55);
+}
+
+/* hidden 态触摸/悬停时内部伪元素同步稍微放大 */
+.fb-button--hidden:hover::before,
+.fb-button--hidden:active::before { filter: brightness(1.15); }
+
+.fb-button--hidden:hover::after,
+.fb-button--hidden:active::after { opacity: 0.9; }
+
+.fb-button--hidden:active {
+  transform: scale(0.95);  /* 触摸即时按压反馈 */
 }
 
 /* hidden + 左右吸附的轻方向性光晕（弱提示） */

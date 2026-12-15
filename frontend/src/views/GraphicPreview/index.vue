@@ -33,11 +33,7 @@
       </div>
     </div>
 
-    <div v-if="currentPanel" class="floating-tools">
-      <div class="floating-back" @click="handleGoBack">
-        <el-icon :size="40"><ArrowLeft /></el-icon>
-      </div>
-    </div>
+    <FloatingBackButton v-if="currentPanel" @click="handleGoBack" />
 
     <FloatingBall />
   </div>
@@ -49,7 +45,7 @@ import { useRoute, useRouter } from "vue-router";
 import { useI18n } from "vue-i18n";
 import { ElMessage } from "element-plus";
 import { projectApi } from "@/api/projects";
-import { ArrowLeft, Loading } from "@element-plus/icons-vue";
+import { Loading } from "@element-plus/icons-vue";
 import GraphicSingle from "@/views/GraphicPreview/GraphicSingle.vue";
 import type { Project } from "@/types/project";
 import { useScadaEditor } from "@/views/ScadaEditor/hooks/useScadaEditor";
@@ -57,6 +53,7 @@ import { useScadaPolling } from "@/views/ScadaEditor/hooks/useScadaBinding";
 import { useScadaPointReader, ScadaPointReaderKey } from "@/utils/scadaPointReader";
 import { useSystemStore } from "@/stores/system";
 import { panelStore } from "@/utils/panelStore";
+import FloatingBackButton from "@/components/FloatingBackButton.vue";
 import FloatingBall from "@/components/FloatingBall/FloatingBall.vue";
 
 const route = useRoute();
@@ -221,30 +218,5 @@ const handleGoBack = () => {
   display: flex;
   justify-content: center;
   align-items: center;
-}
-
-.floating-tools {
-  position: absolute;
-  top: 16px;
-  left: 16px;
-  z-index: 100;
-}
-
-.floating-back {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 60px;
-  height: 60px;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.12);
-  backdrop-filter: blur(8px);
-  color: #fff;
-  cursor: pointer;
-  transition: background 0.2s ease;
-}
-
-.floating-back:hover {
-  background: rgba(255, 255, 255, 0.22);
 }
 </style>

@@ -1,8 +1,6 @@
 <template>
   <div class="vant-container">
-    <div class="floating-back" @click="exit">
-      <el-icon :size="40"><ArrowLeft /></el-icon>
-    </div>
+    <FloatingBackButton @click="exit" />
 
     <div class="floating-tab-bar">
       <div
@@ -75,9 +73,10 @@ import { projectApi } from "@/api/projects";
 import type { Project } from "@/types/project";
 import { decodeName, extractSortOrder } from "@/views/ProjectList/utils";
 import { useSystemStore } from "@/stores/system";
-import { ArrowLeft, Loading } from "@element-plus/icons-vue";
+import { Loading } from "@element-plus/icons-vue";
 import ScadaCanvas from "@/views/ScadaEditor/components/ScadaCanvas.vue";
 import GraphicSingle from "@/views/GraphicPreview/GraphicSingle.vue";
+import FloatingBackButton from "@/components/FloatingBackButton.vue";
 import FloatingBall from "@/components/FloatingBall/FloatingBall.vue";
 import { useSwipe } from "./composables/useSwipe";
 import { useKeyboardShortcuts } from "./composables/useKeyboardShortcuts";
@@ -291,28 +290,6 @@ watch(activeTab, async () => {
   inset: 0;
   overflow: hidden;
   background: #000;
-}
-
-.floating-back {
-  position: absolute;
-  top: 16px;
-  left: 16px;
-  z-index: 100;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 60px;
-  height: 60px;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.12);
-  backdrop-filter: blur(8px);
-  color: #fff;
-  cursor: pointer;
-  transition: background 0.2s ease;
-}
-
-.floating-back:hover {
-  background: rgba(255, 255, 255, 0.22);
 }
 
 .floating-tab-bar {

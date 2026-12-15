@@ -17,7 +17,7 @@
         <Icon
           name="show"
           type="mono-line"
-          :size="36"
+          :size="50"
           :color="{ normal: themeStore.isDark() ? 'white' : 'black' }"
           @click="$emit('preview', project)"
           class="preview-btn"

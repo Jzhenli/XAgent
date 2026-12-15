@@ -34,9 +34,7 @@
       </div>
     </div>
 
-    <div class="floating-back" @click="handleGoBack">
-      <el-icon :size="40"><ArrowLeft /></el-icon>
-    </div>
+    <FloatingBackButton @click="handleGoBack" />
 
     <FloatingBall />
   </div>
@@ -50,10 +48,11 @@ import { useScadaEditor } from '@/views/ScadaEditor/hooks/useScadaEditor'
 import { useScadaAdapt } from '@/views/ScadaEditor/hooks/useScadaAdapt'
 import { useScadaPolling } from '@/views/ScadaEditor/hooks/useScadaBinding'
 import { useScadaPointReader, ScadaPointReaderKey } from '@/utils/scadaPointReader'
-import { ArrowLeft, Loading } from '@element-plus/icons-vue'
+import { Loading } from '@element-plus/icons-vue'
 import ScadaCanvas from '@/views/ScadaEditor/components/ScadaCanvas.vue'
 import { useSystemStore } from '@/stores/system'
 import { panelStore } from '@/utils/panelStore'
+import FloatingBackButton from '@/components/FloatingBackButton.vue'
 import FloatingBall from '@/components/FloatingBall/FloatingBall.vue'
 
 useI18n()
@@ -227,26 +226,5 @@ const handleGoBack = () => {
   display: flex;
   justify-content: center;
   align-items: center;
-}
-
-.floating-back {
-  position: absolute;
-  top: 16px;
-  left: 16px;
-  z-index: 100;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 60px;
-  height: 60px;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.12);
-  backdrop-filter: blur(8px);
-  color: #fff;
-  cursor: pointer;
-}
-
-.floating-back:hover {
-  background: rgba(255, 255, 255, 0.22);
 }
 </style>
