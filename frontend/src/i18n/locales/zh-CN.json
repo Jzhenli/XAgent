@@ -1898,6 +1898,9 @@
     "buttonConfig": "按钮配置",
     "buttonText": "按钮文字",
     "buttonColor": "按钮颜色",
+    "sendingSection": "发送中状态",
+    "sendingBackgroundColor": "发送中背景颜色",
+    "sendingFontColor": "发送中文字颜色",
     "writeValue": "写入值",
     "acModeConfig": "空调模式配置",
     "acModeIconConfig": "空调模式图标配置",
@@ -2262,6 +2265,7 @@
   },
   "scadaBinding": {
     "noBoundPoint": "未绑定点位",
+    "boundPointNotFound": "绑定的点位不存在（设备 {deviceId} · 点位 {pointName}）",
     "pointNotWritable": "点位 {name} 不可写"
   },
   "confirmDialog": {

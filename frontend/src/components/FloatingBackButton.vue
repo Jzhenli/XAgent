@@ -90,8 +90,6 @@ function handleClick() {
   justify-content: center;
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.12);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
   color: #fff;
   cursor: pointer;
 

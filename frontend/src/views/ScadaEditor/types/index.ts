@@ -504,6 +504,10 @@ export interface ButtonComponentConfig extends BaseComponentConfig {
   borderWidth?: number
   borderColor?: string
   borderStyle?: string
+  /** 发送中状态背景色 */
+  sendingBackgroundColor?: string
+  /** 发送中状态文字颜色 */
+  sendingFontColor?: string
 }
 
 /** 空调模式组件配置 */

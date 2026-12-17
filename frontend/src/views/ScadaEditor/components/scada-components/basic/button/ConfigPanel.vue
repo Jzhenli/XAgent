@@ -67,6 +67,27 @@
         />
       </div>
     </div>
+
+    <!-- 发送中状态配色 -->
+    <div class="subsection-title">{{ t('componentConfig.sendingSection') }}</div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>{{ t('componentConfig.sendingBackgroundColor') }}</label>
+        <el-color-picker
+          :model-value="config.sendingBackgroundColor"
+          show-alpha
+          @change="updateConfig('sendingBackgroundColor', $event as string)"
+        />
+      </div>
+      <div class="form-group">
+        <label>{{ t('componentConfig.sendingFontColor') }}</label>
+        <el-color-picker
+          :model-value="config.sendingFontColor"
+          show-alpha
+          @change="updateConfig('sendingFontColor', $event as string)"
+        />
+      </div>
+    </div>
   </div>
 </template>
 

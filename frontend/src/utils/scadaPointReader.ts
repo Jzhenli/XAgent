@@ -49,6 +49,9 @@ export interface ScadaDeviceValue {
   /** 写值接口所需的插件名 */
   pluginName: string
   points: ScadaPointValue[]
+  /** 点位名→点位值的 O(1) 索引，在设备首次创建时构建一次，后续稳定复用；
+   *  骨架新增点位时同步 set，clearAll 时随 devices.value = [] 整体丢弃 */
+  _pointIndex?: Map<string, ScadaPointValue>
 }
 
 /** 历史请求缓存条目：进行中共享 Promise，完成后保留结果与 TTL 过期时间 */
@@ -108,9 +111,18 @@ const MAX_HISTORY_SIZE = 500
 /** 历史缓存版本号：成功追加增量读数后递增 */
 const historyVersion = ref(0)
 
-/** 写值保护表：pointKey → { value, expiresAt }（写后 10s 内优先使用保护值） */
+/** 写值保护表：pointKey → { value, expiresAt }（自适应主轮询周期，至少覆盖 2 个轮询周期，保底 5s） */
 const writeProtectionMap = new Map<string, { value: any; expiresAt: number }>()
-const WRITE_PROTECTION_DURATION = 10000
+
+/**
+ * 根据主轮询间隔自适应计算写值保护时长：
+ * - 至少覆盖 2 个轮询周期，确保写后有足够时间让硬件执行 + 被主轮询/回读同步到新值
+ * - 保底 4s 避免极短轮询配置下保护窗口过短（如 pollingInterval=1000 时 2*1000=2s 不够）
+ */
+function getWriteProtectionDuration(): number {
+  const polling = useSystemStore().visualizationConfig.pollingInterval
+  return Math.max(polling * 2, 5000)
+}
 
 /** 按 asset 去重的延迟回读定时器：连续写值时同一设备只保留最后一次回读，且多设备互不覆盖（clearDevices 时需要清除，避免离开页面后仍触发请求） */
 const pendingFollowUpTimers = new Map<string, ReturnType<typeof setTimeout>>()
@@ -174,9 +186,11 @@ function normalizeChartValue(value: unknown): number | undefined {
 function applyPointHistory(asset: string, pointName: string, series: ScadaPointHistoryEntry[]): void {
   const device = devices.value.find(d => d.asset === asset || d.name === asset)
   if (!device) return
-  const pointIndex = device.points.findIndex(p => p.name === pointName)
-  if (pointIndex === -1) return
-  device.points[pointIndex] = { ...device.points[pointIndex], historyCache: series }
+  const point = device._pointIndex?.get(pointName)
+    ?? device.points.find(p => p.name === pointName)
+  if (!point) return
+  // 原地赋值：保留点位对象引用不变，避免 _pointIndex 索引失效 + 消除一次临时对象分配
+  point.historyCache = series
 }
 
 /**
@@ -339,7 +353,11 @@ export function useScadaPointReader(): ScadaPointReader {
         // 使下游 boundPoint computed 与 watch 在值未变时不触发，
         // 直接削减 GC 抖动与整屏重栅格化次数（P0-2 优化）
         const device = devices.value[existingIndex]
-        const oldPointMap = new Map(device.points.map(p => [p.name, p]))
+        // 复用设备自带的 _pointIndex：每轮零分配；旧设备首次命中时兜底构建一次
+        if (!device._pointIndex) {
+          device._pointIndex = new Map(device.points.map(p => [p.name, p]))
+        }
+        const oldPointMap = device._pointIndex
 
         for (const pointConfig of points) {
           const newValue = toPointValue(asset, pointConfig, readingData).currentValue
@@ -351,8 +369,10 @@ export function useScadaPointReader(): ScadaPointReader {
               oldPoint.currentValue = newValue
             }
           } else {
-            // 骨架新增点位：创建新对象加入
-            device.points.push(toPointValue(asset, pointConfig, readingData))
+            // 骨架新增点位：创建新对象加入 + 同步索引
+            const newPoint = toPointValue(asset, pointConfig, readingData)
+            device.points.push(newPoint)
+            oldPointMap.set(newPoint.name, newPoint)
           }
         }
         // 注意：旧点位中存在但骨架中已删除的点位暂保留不动（兼容处理）
@@ -361,12 +381,15 @@ export function useScadaPointReader(): ScadaPointReader {
         const device = await deviceApi.get(asset, { signal })
         // 二次守卫：deviceApi.get 期间可能已发生 clearDevices
         if (epoch !== devicesEpoch) return
-        devices.value.push({
+        const newDevice: ScadaDeviceValue = {
           asset: device.asset,
           name: device.name || device.asset,
           pluginName: device.plugin?.name || '',
-          points: points.map(point => toPointValue(asset, point, readingData))
-        })
+          points: points.map(point => toPointValue(asset, point, readingData)),
+        }
+        // 首次构建 _pointIndex（O(N)，设备生命周期内只做这一次）
+        newDevice._pointIndex = new Map(newDevice.points.map(p => [p.name, p]))
+        devices.value.push(newDevice)
       }
 
       // 将本轮最新读数追加到图表绑定点位的历史缓存（内部含基线检查与 timestamp 去重）
@@ -580,7 +603,7 @@ export function useScadaPointReader(): ScadaPointReader {
         const protectionKey = `${deviceAsset}:${pointName}`
         writeProtectionMap.set(protectionKey, {
           value,
-          expiresAt: Date.now() + WRITE_PROTECTION_DURATION
+          expiresAt: Date.now() + getWriteProtectionDuration()
         })
 
         // 立即将保护值写入实时缓存，避免回读延迟期间显示旧值

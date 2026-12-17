@@ -2,6 +2,7 @@
   <div class="button-container">
     <button
       class="scada-button"
+      :class="{ sending }"
       :disabled="writing"
       :style="buttonStyle"
       @click="handleClick"
@@ -12,7 +13,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onUnmounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { ScadaComponent, ButtonComponentConfig } from '@/types/scada'
 import { useScadaBinding } from '@/views/ScadaEditor/hooks'
@@ -37,7 +38,11 @@ const { currentValue, writeValue } = useScadaBinding(
   fallbackValue,
 )
 
+/** 请求进行中（async writeValue 生命周期） */
 const writing = ref(false)
+/** 发送中视觉态（固定 1s，独立于请求） */
+const sending = ref(false)
+let sendingTimer: ReturnType<typeof setTimeout> | null = null
 
 // 按钮显示文字，直接使用配置值，默认回退为 "Button"
 const displayText = computed(() => buttonConfig.value?.text || 'Button')
@@ -46,11 +51,20 @@ const displayText = computed(() => buttonConfig.value?.text || 'Button')
 const buttonStyle = computed(() => {
   const config = buttonConfig.value
   const borderWidth = config.borderWidth ?? 0
-  const borderColor = config.borderColor ?? config.backgroundColor ?? '#409eff'
+  const normalBg = config.backgroundColor ?? '#409eff'
+  const normalFg = config.fontColor ?? '#ffffff'
+  // sending 态使用专属配色，未配置时 fallback 到默认
+  const bgColor = sending.value
+    ? (config.sendingBackgroundColor ?? normalBg)
+    : normalBg
+  const fontColor = sending.value
+    ? (config.sendingFontColor ?? '#1a1a1a')
+    : normalFg
+  const borderColor = config.borderColor ?? normalBg
   return {
-    color: config.fontColor ?? '#ffffff',
+    color: fontColor,
     fontSize: `${config.fontSize ?? 14}px`,
-    backgroundColor: config.backgroundColor ?? '#409eff',
+    backgroundColor: bgColor,
     border: borderWidth > 0
       ? `${borderWidth}px ${config.borderStyle ?? 'solid'} ${borderColor}`
       : 'none',
@@ -60,8 +74,8 @@ const buttonStyle = computed(() => {
 // 点击按钮时直接写入配置值
 const handleClick = async () => {
   if (props.editing) return
-  // 写值请求进行中时忽略点击，避免连续点击产生并发写请求
-  if (writing.value) return
+  // 双守卫：请求进行中 OR 视觉态发送中，均忽略点击
+  if (writing.value || sending.value) return
   if (!userStore.hasPermission('control', 'update')) {
     ElMessage.warning(t('common.noPermission'))
     return
@@ -75,6 +89,13 @@ const handleClick = async () => {
   }
 
   writing.value = true
+  // 启动 1s 发送中视觉态（固定时长，独立于请求生命周期）
+  sending.value = true
+  sendingTimer = setTimeout(() => {
+    sending.value = false
+    sendingTimer = null
+  }, 1000)
+
   try {
     const result = await writeValue(buttonConfig.value?.writeValue)
     if (result.success) {
@@ -89,6 +110,10 @@ const handleClick = async () => {
     writing.value = false
   }
 }
+
+onUnmounted(() => {
+  if (sendingTimer) clearTimeout(sendingTimer)
+})
 </script>
 
 <style scoped>
@@ -119,5 +144,9 @@ const handleClick = async () => {
 .scada-button:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+}
+
+.scada-button.sending {
+  /* 背景/文字颜色变化由 inline style 驱动，无额外 opacity 覆盖 */
 }
 </style>
