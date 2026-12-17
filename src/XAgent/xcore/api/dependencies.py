@@ -10,6 +10,7 @@ from ..core.metadata import MetadataManager
 from ..core.config import ConfigManager
 from ..core.paths import get_paths
 from ..statistics import StatisticsManager
+from ..services.device_lifecycle import DeviceLifecycleCoordinator
 from .services.command_executor import CommandExecutor
 
 if TYPE_CHECKING:
@@ -26,6 +27,7 @@ class AppState:
         self.command_executor: Optional[CommandExecutor] = None
         self.gateway: Optional["Gateway"] = None
         self.cleanup_task: Optional[Any] = None
+        self.device_lifecycle = DeviceLifecycleCoordinator()
         self._gateway_owned: bool = False
         self._config_manager: Optional[ConfigManager] = None
         self.user_permission_service: Optional[Any] = None

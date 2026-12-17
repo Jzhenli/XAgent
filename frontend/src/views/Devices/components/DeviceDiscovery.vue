@@ -675,7 +675,7 @@ const batchAdd = async () => {
 
     if (deleteAssets.length > 0) {
       const deleteResults = await Promise.allSettled(
-        deleteAssets.map((asset) => deviceApi.delete(asset)),
+        deleteAssets.map((asset) => deviceApi.delete(asset, true)),
       );
       deleteSucceeded = deleteResults.filter(
         (r) => r.status === "fulfilled",

@@ -22,6 +22,7 @@ from ...core.metadata import MetadataManager
 from ...api.repositories.device_repository import ConfigRepository as DbConfigRepository
 from ...services.config_service import ConfigService
 from ...services.audit_service import AuditService
+from ...services.device_lifecycle import DeviceLifecycleCoordinator
 
 logger = logging.getLogger(__name__)
 
@@ -32,10 +33,12 @@ class DeviceService:
     def __init__(
         self,
         metadata_manager: MetadataManager,
-        plugin_loader: Any
+        plugin_loader: Any,
+        lifecycle: Optional[DeviceLifecycleCoordinator] = None
     ):
         self.metadata_manager = metadata_manager
         self.plugin_loader = plugin_loader
+        self._lifecycle = lifecycle or DeviceLifecycleCoordinator()
         self._lock: Optional[asyncio.Lock] = None
         
         self._config_repo = DbConfigRepository(metadata_manager.db)
@@ -48,7 +51,8 @@ class DeviceService:
             self._config_service = ConfigService(
                 self._config_repo,
                 self._audit_service,
-                self.plugin_loader
+                self.plugin_loader,
+                lifecycle=self._lifecycle
             )
         return self._config_service
     
@@ -158,17 +162,25 @@ class DeviceService:
         logger.info(f"Device {asset} updated successfully")
         return await self.get_device(asset)
     
-    async def delete_device(self, asset: str) -> None:
+    async def get_cleanup_status(self, asset: str) -> Dict[str, Any]:
+        """查询设备后台清理状态。"""
+        return self._lifecycle.get_cleanup_status(asset)
+
+    async def delete_device(self, asset: str, background: bool = False) -> None:
         """删除设备
         
         Args:
             asset: 设备资产标识
+            background: 是否后台清理插件实例
         """
         config_service = self._get_config_service()
         
-        await config_service.delete_device(asset, user="api")
+        await config_service.delete_device(asset, user="api", background=background)
         
-        logger.info(f"Device {asset} deleted successfully")
+        logger.info(
+            f"Device {asset} deleted successfully"
+            + ("; plugin cleanup scheduled" if background else "")
+        )
     
     async def add_point(
         self,

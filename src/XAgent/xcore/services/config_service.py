@@ -9,6 +9,7 @@
 
 import logging
 import time
+from functools import wraps
 from typing import Any, Dict, List, Optional
 from pathlib import Path
 import yaml
@@ -16,8 +17,29 @@ import yaml
 from ..config.device_config import DeviceConfig
 from ..api.repositories.device_repository import ConfigRepository
 from ..services.audit_service import AuditService
+from ..services.device_lifecycle import DeviceLifecycleCoordinator
 
 logger = logging.getLogger(__name__)
+
+
+def _serialized(func):
+    """按 asset 串行化 ConfigService 的配置变更操作。"""
+    @wraps(func)
+    async def wrapper(self, asset, *args, **kwargs):
+        await self._lifecycle.wait_cleanup(asset)
+        async with self._lifecycle.operation(asset):
+            return await func(self, asset, *args, **kwargs)
+    return wrapper
+
+
+def _serialized_device(func):
+    """按 device.asset 串行化创建设备操作。"""
+    @wraps(func)
+    async def wrapper(self, device, *args, **kwargs):
+        await self._lifecycle.wait_cleanup(device.asset)
+        async with self._lifecycle.operation(device.asset):
+            return await func(self, device, *args, **kwargs)
+    return wrapper
 
 # 仅更新这些字段时不影响采集链路，无需重载设备插件。
 # 其它字段（config/data_type/unit/enabled 等）会影响协议解析或转换，仍需重载。
@@ -31,12 +53,15 @@ class ConfigService:
         self,
         config_repo: ConfigRepository,
         audit_service: AuditService,
-        plugin_loader: Any
+        plugin_loader: Any,
+        lifecycle: Optional[DeviceLifecycleCoordinator] = None
     ):
         self.config_repo = config_repo
         self.audit_service = audit_service
         self.plugin_loader = plugin_loader
+        self._lifecycle = lifecycle or DeviceLifecycleCoordinator()
     
+    @_serialized_device
     async def create_device(
         self,
         device: DeviceConfig,
@@ -77,6 +102,7 @@ class ConfigService:
         
         return created_device
     
+    @_serialized
     async def update_device(
         self,
         asset: str,
@@ -131,31 +157,54 @@ class ConfigService:
         
         return updated_device
     
+    @_serialized
     async def delete_device(
         self,
         asset: str,
-        user: Optional[str] = None
+        user: Optional[str] = None,
+        background: bool = False
     ) -> None:
         """删除设备
-        
+
         Args:
             asset: 设备资产标识
             user: 操作用户
-            
+            background: 配置立即可见删除，插件实例后台清理
+
         Raises:
             ValueError: 如果设备不存在
         """
+        await self._lifecycle.wait_cleanup(asset)
         device = await self.config_repo.get_device(asset)
         if not device:
             raise ValueError(f"Device '{asset}' not found")
-        
+
+        if background:
+            # 配置先删除，失败时不触碰正在运行的插件
+            await self.config_repo.delete_device(asset, user)
+            await self.audit_service.log_action(
+                action='delete',
+                entity_type='device',
+                entity_id=asset,
+                user=user,
+                old_value=device.to_dict()
+            )
+
+            handles = await self.plugin_loader.detach_plugin_by_asset(asset)
+            if handles:
+                self._lifecycle.track_cleanup(
+                    asset, lambda: self._cleanup_plugin_handles(asset, handles)
+                )
+            else:
+                await self._unload_device_plugin(asset)
+            return
+
         try:
             await self._unload_device_plugin(asset)
         except Exception as e:
             logger.warning(f"Failed to unload plugin for device {asset}: {e}")
-        
+
         await self.config_repo.delete_device(asset, user)
-        
         await self.audit_service.log_action(
             action='delete',
             entity_type='device',
@@ -164,6 +213,7 @@ class ConfigService:
             old_value=device.to_dict()
         )
     
+    @_serialized
     async def reload_device(
         self,
         asset: str,
@@ -193,6 +243,7 @@ class ConfigService:
         
         logger.info(f"Device reloaded: {asset} by {user}")
     
+    @_serialized
     async def add_point(
         self,
         asset: str,
@@ -229,6 +280,7 @@ class ConfigService:
             new_value=point
         )
     
+    @_serialized
     async def update_point(
         self,
         asset: str,
@@ -282,6 +334,7 @@ class ConfigService:
             new_value=updates
         )
     
+    @_serialized
     async def delete_point(
         self,
         asset: str,
@@ -328,6 +381,7 @@ class ConfigService:
             old_value=old_point
         )
 
+    @_serialized
     async def delete_points(
         self,
         asset: str,
@@ -386,6 +440,7 @@ class ConfigService:
 
         return result
 
+    @_serialized
     async def add_points(
         self,
         asset: str,
@@ -740,8 +795,19 @@ class ConfigService:
                 return key
         return None
     
+    async def _cleanup_plugin_handles(self, asset: str, handles) -> None:
+        """后台停止删除时捕获的所有旧插件实例。"""
+        for handle in handles:
+            await self.plugin_loader.stop_handle(handle)
+        logger.info(f"Background device cleanup completed: {asset}")
+
     async def _load_device_plugin(self, device: DeviceConfig) -> None:
         """加载设备插件"""
+        await self._lifecycle.wait_cleanup(device.asset)
+        current = await self.config_repo.get_device(device.asset)
+        if not current:
+            logger.info(f"Skip loading plugin for deleted device {device.asset}")
+            return
         try:
             plugin_key = self._resolve_plugin_key(device.plugin_name)
             if not plugin_key:
@@ -780,7 +846,6 @@ class ConfigService:
             
             for plugin in plugins:
                 if plugin.config.get('asset_name') == asset:
-                    await self.plugin_loader.stop_plugin(plugin.plugin_id)
                     await self.plugin_loader.unload_plugin(plugin.plugin_id)
                     logger.info(f"Plugin unloaded for device {asset}")
                     break
@@ -790,5 +855,10 @@ class ConfigService:
     
     async def _reload_device_plugin(self, device: DeviceConfig) -> None:
         """重新加载设备插件"""
+        await self._lifecycle.wait_cleanup(device.asset)
+        current = await self.config_repo.get_device(device.asset)
+        if not current:
+            logger.info(f"Skip reload for deleted device {device.asset}")
+            return
         await self._unload_device_plugin(device.asset)
-        await self._load_device_plugin(device)
+        await self._load_device_plugin(current)

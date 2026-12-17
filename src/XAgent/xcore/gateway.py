@@ -502,6 +502,13 @@ class Gateway(ILifecycle):
         self._running = False
         self._plugins_started = False
         self._core_started = False
+
+        # 等待后台设备清理完成，避免 COV 退订被截断
+        try:
+            from .api.dependencies import get_app_state
+            await get_app_state().device_lifecycle.wait_all_cleanups()
+        except Exception as e:
+            logger.warning(f"Error waiting for device cleanup tasks: {e}")
         
         # 停止调度任务
         if self._config_watcher_task_id:

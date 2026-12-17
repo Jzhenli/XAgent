@@ -1,5 +1,6 @@
 import logging
 from fastapi import APIRouter, HTTPException, Depends, Query, status
+from fastapi.responses import JSONResponse
 from typing import List, Optional
 
 from ..models.device import (
@@ -68,7 +69,8 @@ def get_device_service(state = Depends(get_app_state)):
     
     return DeviceService(
         metadata_manager=state.metadata_manager,
-        plugin_loader=state.gateway.plugin_loader
+        plugin_loader=state.gateway.plugin_loader,
+        lifecycle=state.device_lifecycle
     )
 
 
@@ -319,27 +321,57 @@ async def update_device(
         raise HTTPException(status_code=500, detail="Internal server error")
 
 
-@router.delete("/{asset}", status_code=status.HTTP_204_NO_CONTENT)
+@router.get("/{asset}/cleanup-status")
+async def get_cleanup_status(
+    asset: str,
+    service: DeviceService = Depends(get_device_service),
+    token: str = Depends(verify_api_token)
+):
+    """查询设备后台清理状态。"""
+    return {
+        "success": True,
+        "asset": asset,
+        **await service.get_cleanup_status(asset)
+    }
+
+
+@router.delete(
+    "/{asset}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses={202: {"description": "Device deleted; plugin cleanup is running in background"}}
+)
 async def delete_device(
     asset: str,
+    background: bool = Query(False, description="立即软删除配置，后台清理插件实例"),
     service: DeviceService = Depends(get_device_service),
     token: str = Depends(verify_api_token)
 ):
     """删除设备
     
     删除设备会：
-    1. 停止插件实例
+    1. 停止插件实例（background=true 时后台执行）
     2. 删除配置文件
     3. 从数据库软删除
     
     Args:
         asset: 设备资产标识
+        background: 是否后台清理插件实例
         
     Raises:
         HTTPException: 404 - 设备不存在
     """
     try:
-        await service.delete_device(asset)
+        await service.delete_device(asset, background=background)
+        if background:
+            return JSONResponse(
+                status_code=status.HTTP_202_ACCEPTED,
+                content={
+                    "success": True,
+                    "asset": asset,
+                    "status": "deleting",
+                    "message": "Device deleted; plugin cleanup is running in background"
+                }
+            )
     except ValueError as e:
         raise handle_value_error(e)
     except Exception as e:

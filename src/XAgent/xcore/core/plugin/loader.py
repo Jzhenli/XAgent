@@ -218,6 +218,15 @@ class PluginLoader(ILifecycle):
         """
         return await self.lifecycle.stop_plugin(plugin_id)
     
+    async def detach_plugin(self, plugin_id: str):
+        return await self.lifecycle.detach_plugin(plugin_id)
+
+    async def detach_plugin_by_asset(self, asset: str):
+        return await self.lifecycle.detach_plugin_by_asset(asset)
+
+    async def stop_handle(self, handle) -> None:
+        await self.lifecycle.stop_handle(handle)
+
     async def unload_plugin(self, plugin_id: str) -> bool:
         """卸载插件
         

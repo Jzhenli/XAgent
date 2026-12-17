@@ -7,9 +7,9 @@ import asyncio
 import inspect
 import logging
 import time
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
-from .types import PluginType, PluginStatus, PluginInfo
+from .types import PluginType, PluginStatus, PluginInfo, PluginHandle
 from .registry import PluginRegistry
 from ..event_bus import EventBus, EventType, Event
 from ..scheduler import Scheduler, TaskType
@@ -259,6 +259,58 @@ class PluginLifecycle:
             logger.error(f"Error stopping plugin {plugin_info.name}: {e}")
             raise PluginStopError(plugin_info.name, str(e)) from e
     
+    def make_handle(self, plugin_info: PluginInfo) -> PluginHandle:
+        return PluginHandle(
+            plugin_id=plugin_info.plugin_id,
+            instance_id=plugin_info.instance_id,
+            instance=plugin_info.instance,
+            asset=plugin_info.config.get('asset_name'),
+        )
+
+    async def detach_plugin(self, plugin_id: str) -> Optional[PluginHandle]:
+        """从 registry 摘除插件实例，返回句柄；不执行 instance.stop()。"""
+        plugin_info = self.registry.get_plugin(plugin_id)
+        if not plugin_info:
+            return None
+
+        handle = self.make_handle(plugin_info)
+        task_id = plugin_info.task_id
+        plugin_info.task_id = None
+        plugin_info.status = PluginStatus.STOPPED
+        plugin_info.error_message = None
+
+        self._recovery_failures.pop(plugin_id, None)
+        self._next_recovery_at.pop(plugin_id, None)
+        self.registry.unregister_plugin_instance(plugin_id)
+        await self._publish_status_change(plugin_info)
+
+        if task_id:
+            try:
+                await self.scheduler.stop_task(task_id)
+            except Exception as e:
+                logger.warning(f"Error stopping detached task {task_id}: {e}")
+
+        return handle
+
+    async def detach_plugin_by_asset(self, asset: str) -> List[PluginHandle]:
+        handles: List[PluginHandle] = []
+        for plugin_info in list(self.registry.get_all_plugins()):
+            if plugin_info.config.get('asset_name') == asset:
+                handle = await self.detach_plugin(plugin_info.plugin_id)
+                if handle:
+                    handles.append(handle)
+        return handles
+
+    async def stop_handle(self, handle: PluginHandle) -> None:
+        """停止已摘除的旧插件实例。"""
+        stop = getattr(handle.instance, 'stop', None)
+        if not callable(stop):
+            return
+        if asyncio.iscoroutinefunction(stop):
+            await stop()
+        else:
+            stop()
+
     async def unload_plugin(self, plugin_id: str) -> bool:
         """卸载插件
         

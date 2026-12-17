@@ -132,7 +132,7 @@ export const useDeviceStore = defineStore('devices', () => {
   }
 
   async function deleteDevice(asset: string) {
-    await deviceApi.delete(asset)
+    await deviceApi.delete(asset, true)
     await fetchDevices()
   }
 

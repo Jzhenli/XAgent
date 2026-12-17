@@ -933,6 +933,9 @@ class ConfigService:
 
             plugin_loader = state.gateway.plugin_loader
 
+            # 等待后台删除清理完成，避免导入期间 stop 旧实例冲突
+            await state.device_lifecycle.wait_all_cleanups()
+
             # 获取所有插件（返回的是 List[PluginInfo]）
             plugins = plugin_loader.get_all_plugins()
             stopped = []
@@ -942,12 +945,7 @@ class ConfigService:
             for plugin_info in plugins:
                 try:
                     plugin_id = plugin_info.plugin_id
-                    plugin = plugin_info.instance
-
-                    if hasattr(plugin, 'stop'):
-                        await plugin.stop()
-                    elif hasattr(plugin, 'shutdown'):
-                        plugin.shutdown()
+                    await plugin_loader.unload_plugin(plugin_id)
                     stopped.append(plugin_id)
                 except Exception as e:
                     logger.error(f"Failed to stop plugin {plugin_info.plugin_id}: {e}")
@@ -995,7 +993,8 @@ class ConfigService:
                     from .device_service_db import DeviceService
                     service = DeviceService(
                         metadata_manager=state.metadata_manager,
-                        plugin_loader=state.gateway.plugin_loader
+                        plugin_loader=state.gateway.plugin_loader,
+                        lifecycle=state.device_lifecycle
                     )
                     reload_stats = await service.reload_devices()
                     results["devices"] = reload_stats["succeeded"] > 0

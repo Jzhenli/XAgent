@@ -58,8 +58,8 @@ export const deviceApi = {
     return res.data
   },
 
-  async delete(asset: string): Promise<void> {
-    await api.delete(`/api/devices/${asset}`)
+  async delete(asset: string, background = false): Promise<void> {
+    await api.delete(`/api/devices/${asset}`, { params: { background } })
   },
 
   async addPoint(asset: string, point: PointConfig): Promise<PointCreateResponse> {

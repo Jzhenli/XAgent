@@ -3,6 +3,7 @@
 定义插件系统的核心类型和枚举。
 """
 
+import uuid
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import Enum
@@ -26,6 +27,16 @@ class PluginStatus(str, Enum):
     STARTING = "STARTING"
     RUNNING = "RUNNING"
     ERROR = "ERROR"
+
+
+@dataclass(frozen=True)
+class PluginHandle:
+    """插件实例句柄，用于区分同 plugin_id 的不同代实例。"""
+
+    plugin_id: str
+    instance_id: str
+    instance: Any
+    asset: Optional[str] = None
 
 
 @dataclass
@@ -55,6 +66,7 @@ class PluginInfo:
     loaded_at: datetime = field(default_factory=datetime.now)
     error_message: Optional[str] = None
     task_id: Optional[str] = None
+    instance_id: str = field(default_factory=lambda: uuid.uuid4().hex)
 
 
 @dataclass

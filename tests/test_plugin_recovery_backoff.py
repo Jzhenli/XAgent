@@ -39,10 +39,18 @@ def _load_lifecycle():
         def __init__(self, plugin_id, name):
             self.plugin_id = plugin_id
             self.name = name
+            self.instance_id = "instance"
+            self.instance = None
+            self.config = {}
+            self.task_id = None
+
+    class PluginHandle:
+        pass
 
     types_mod.PluginType = PluginType
     types_mod.PluginStatus = PluginStatus
     types_mod.PluginInfo = PluginInfo
+    types_mod.PluginHandle = PluginHandle
 
     registry_mod = _module(_PLUGIN_PKG + ".registry")
     registry_mod.PluginRegistry = type("PluginRegistry", (), {})

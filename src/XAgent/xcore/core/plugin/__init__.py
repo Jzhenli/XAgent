@@ -3,7 +3,7 @@
 提供插件的发现、注册、生命周期管理等功能。
 """
 
-from .types import PluginType, PluginStatus, PluginInfo, SystemHealthStatus
+from .types import PluginType, PluginStatus, PluginHandle, PluginInfo, SystemHealthStatus
 from .discovery import PluginDiscovery
 from .registry import PluginRegistry
 from .lifecycle import PluginLifecycle
@@ -12,6 +12,7 @@ from .loader import PluginLoader
 __all__ = [
     "PluginType",
     "PluginStatus",
+    "PluginHandle",
     "PluginInfo",
     "SystemHealthStatus",
     "PluginDiscovery",
