@@ -129,6 +129,14 @@
             <el-input-number v-model="form.cov_max_points" :min="0" :max="100000" />
             <div class="form-hint">{{ t('devices.covMaxPointsHint') }}</div>
           </el-form-item>
+          <el-form-item :label="t('devices.covSubscribeBatchSize')">
+            <el-input-number v-model="form.cov_subscribe_batch_size" :min="0" :max="100000" :step="50" />
+            <div class="form-hint">{{ t('devices.covSubscribeBatchSizeHint') }}</div>
+          </el-form-item>
+          <el-form-item :label="t('devices.covUnsubscribeTimeout')">
+            <el-input-number v-model="form.cov_unsubscribe_timeout" :min="0.5" :max="30" :step="0.5" />
+            <div class="form-hint">{{ t('devices.covUnsubscribeTimeoutHint') }}</div>
+          </el-form-item>
           <el-form-item :label="t('devices.covBaselineInterval')">
             <el-input-number v-model="form.cov_baseline_interval" :min="60" :max="86400" />
             <div class="form-hint">{{ t('devices.covBaselineIntervalHint') }}</div>

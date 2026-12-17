@@ -28,6 +28,8 @@ export interface DeviceFormData {
   cov_confirmed: boolean
   cov_max_points: number
   cov_subscribe_concurrency: number
+  cov_subscribe_batch_size: number
+  cov_unsubscribe_timeout: number
   cov_baseline_interval: number
   heartbeat_mode: string
   point_timeout: number
@@ -94,7 +96,9 @@ export const PLUGIN_DEFAULTS: Record<string, Record<string, any>> = {
   bacnet: {
     host: '', port: 47808, device_id: 1234, timeout: 5, interval: 5,
     cov_enabled: false, cov_lifetime: 0, cov_confirmed: true,
-    cov_max_points: 0, cov_subscribe_concurrency: 20, cov_baseline_interval: 3600,
+    cov_max_points: 0, cov_subscribe_concurrency: 20,
+    cov_subscribe_batch_size: 300, cov_unsubscribe_timeout: 3,
+    cov_baseline_interval: 3600,
     heartbeat_mode: 'device_object', point_timeout: 3
   }
 }
@@ -127,6 +131,8 @@ const BASE_FORM_DEFAULTS: DeviceFormData = {
   cov_confirmed: true,
   cov_max_points: 0,
   cov_subscribe_concurrency: 20,
+  cov_subscribe_batch_size: 300,
+  cov_unsubscribe_timeout: 3,
   cov_baseline_interval: 3600,
   heartbeat_mode: 'device_object',
   point_timeout: 3,

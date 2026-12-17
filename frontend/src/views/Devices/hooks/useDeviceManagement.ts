@@ -104,6 +104,8 @@ export function useDeviceManagement() {
       baseConfig.cov_confirmed = form.cov_confirmed
       baseConfig.cov_max_points = form.cov_max_points
       baseConfig.cov_subscribe_concurrency = form.cov_subscribe_concurrency
+      baseConfig.cov_subscribe_batch_size = form.cov_subscribe_batch_size
+      baseConfig.cov_unsubscribe_timeout = form.cov_unsubscribe_timeout
       baseConfig.cov_baseline_interval = form.cov_baseline_interval
       baseConfig.heartbeat_mode = form.heartbeat_mode
       baseConfig.point_timeout = form.point_timeout
