@@ -3,48 +3,71 @@
     <div class="header">
       <span class="header-title">{{ $t("scada.title") }}</span>
       <div class="header-actions">
-        <div class="btn btn-preview" @click="handleStartSlideshow">
-          {{ $t("scada.previewAll") }}
-        </div>
-        <div v-if="canCreate" class="btn btn-create" @click="openCreateDialog">
-          <el-icon :size="16"><Plus /></el-icon>
-          <span>{{ $t("scada.newProject") }}</span>
-        </div>
-        <el-dropdown
-          trigger="hover"
-          placement="bottom-end"
-          popper-class="project-dropdown-popper"
-          :teleported="false"
-          @command="handleMoreCommand"
-        >
-          <el-icon class="more-icon" :size="32">
-            <svg viewBox="0 0 24 24" width="1em" height="1em">
-              <circle cx="12" cy="5" r="2" fill="currentColor" />
-              <circle cx="12" cy="12" r="2" fill="currentColor" />
-              <circle cx="12" cy="19" r="2" fill="currentColor" />
-            </svg>
-          </el-icon>
-          <template #dropdown>
-            <el-dropdown-menu class="project-more-menu">
-              <el-dropdown-item command="refresh" class="dropdown-item-refresh">
-                <el-icon :size="18"><Refresh /></el-icon>
-                <span>{{ $t("common.refresh") }}</span>
-              </el-dropdown-item>
-              <el-dropdown-item
-                v-if="canCreate"
-                command="import"
-                class="dropdown-item-import"
-              >
-                <el-icon :size="18"><Upload /></el-icon>
-                <span>{{ $t("common.import") }}</span>
-              </el-dropdown-item>
-              <el-dropdown-item command="export" class="dropdown-item-export">
-                <el-icon :size="18"><Download /></el-icon>
-                <span>{{ $t("common.export") }}</span>
-              </el-dropdown-item>
-            </el-dropdown-menu>
-          </template>
-        </el-dropdown>
+        <!-- ====== 非编辑模式：所有操作按钮 ====== -->
+        <template v-if="!isEditMode">
+          <div
+            v-if="canUpdate"
+            class="btn btn-edit-mode"
+            @click="enterEditMode"
+          >
+            <el-icon :size="16"><EditPen /></el-icon>
+            <span>{{ $t("scada.enterEditMode") }}</span>
+          </div>
+          <div class="btn btn-preview" @click="handleStartSlideshow">
+            {{ $t("scada.previewAll") }}
+          </div>
+          <div v-if="canCreate" class="btn btn-create" @click="openCreateDialog">
+            <el-icon :size="16"><Plus /></el-icon>
+            <span>{{ $t("scada.newProject") }}</span>
+          </div>
+          <el-dropdown
+            trigger="hover"
+            placement="bottom-end"
+            popper-class="project-dropdown-popper"
+            :teleported="false"
+            @command="handleMoreCommand"
+          >
+            <el-icon class="more-icon" :size="32">
+              <svg viewBox="0 0 24 24" width="1em" height="1em">
+                <circle cx="12" cy="5" r="2" fill="currentColor" />
+                <circle cx="12" cy="12" r="2" fill="currentColor" />
+                <circle cx="12" cy="19" r="2" fill="currentColor" />
+              </svg>
+            </el-icon>
+            <template #dropdown>
+              <el-dropdown-menu class="project-more-menu">
+                <el-dropdown-item command="refresh" class="dropdown-item-refresh">
+                  <el-icon :size="18"><Refresh /></el-icon>
+                  <span>{{ $t("common.refresh") }}</span>
+                </el-dropdown-item>
+                <el-dropdown-item
+                  v-if="canCreate"
+                  command="import"
+                  class="dropdown-item-import"
+                >
+                  <el-icon :size="18"><Upload /></el-icon>
+                  <span>{{ $t("common.import") }}</span>
+                </el-dropdown-item>
+                <el-dropdown-item command="export" class="dropdown-item-export">
+                  <el-icon :size="18"><Download /></el-icon>
+                  <span>{{ $t("common.export") }}</span>
+                </el-dropdown-item>
+              </el-dropdown-menu>
+            </template>
+          </el-dropdown>
+        </template>
+
+        <!-- ====== 编辑模式：只保留取消 / 完成 ====== -->
+        <template v-else>
+          <div class="btn btn-cancel" @click="cancelEditMode">
+            <el-icon :size="16"><Close /></el-icon>
+            <span>{{ $t("common.cancel") }}</span>
+          </div>
+          <div class="btn btn-edit-mode is-active" @click="completeEditMode">
+            <el-icon :size="16"><Select /></el-icon>
+            <span>{{ $t("scada.exitEditMode") }}</span>
+          </div>
+        </template>
       </div>
     </div>
 
@@ -65,7 +88,9 @@
       <VueDraggable
         v-model="projects"
         class="project-grid"
+        :class="{ 'is-edit-mode': isEditMode }"
         :animation="200"
+        :disabled="!isEditMode"
         ghost-class="drag-ghost"
         chosen-class="drag-chosen"
         drag-class="drag-dragging"
@@ -80,6 +105,7 @@
           :can-create="canCreate"
           :can-update="canUpdate"
           :can-delete="canDelete"
+          :is-edit-mode="isEditMode"
           @preview="handlePreview"
           @edit="handleEdit"
           @settings="openEditDialog"
@@ -145,6 +171,9 @@ import {
   Upload,
   Download,
   Loading,
+  EditPen,
+  Select,
+  Close,
 } from "@element-plus/icons-vue";
 import { projectApi } from "@/api/projects";
 import type { ProjectBrief, ProjectCreateRequest } from "@/api/projects";
@@ -173,6 +202,11 @@ const canDelete = computed(() => userStore.hasPermission("scada", "delete"));
 
 // 项目列表（概要，不含 data）
 const projects = ref<ProjectBrief[]>([]);
+
+// 编辑模式状态（拖拽排序专用）
+const isEditMode = ref(false);
+const editModeSnapshot = ref<ProjectBrief[]>([]);
+const hasUnsavedChanges = ref(false);
 
 // 加载状态
 const loading = ref(false);
@@ -271,14 +305,18 @@ const loadProjects = async (): Promise<boolean> => {
   }
 };
 
-/** 拖拽结束：重新分配排序序号并批量保存 */
-const handleDragEnd = async () => {
+/** 拖拽结束：仅标记有未保存变更，不立即请求后端 */
+const handleDragEnd = () => {
+  hasUnsavedChanges.value = true;
+};
+
+/** 统一保存排序：按当前 projects 数组顺序重新分配序号并批量更新 */
+const saveSortOrder = async () => {
   const updates = projects.value
     .map((project, index) => {
       const actualName = decodeName(project.name);
       const newName = encodeName(actualName, index + 1);
 
-      // 如果名称没变，跳过
       if (project.name === newName) return null;
 
       return {
@@ -299,10 +337,41 @@ const handleDragEnd = async () => {
         }),
       ),
     );
+    ElMessage.success(t("scada.sortSaveSuccess"));
   } catch (error) {
-    ElMessage.error(getErrorMessage(error, "排序保存失败"));
+    ElMessage.error(getErrorMessage(error, t("scada.sortSaveFailed")));
+    // 保存失败 → 回滚到快照状态
+    projects.value = [...editModeSnapshot.value];
     await loadProjects();
   }
+};
+
+/** 进入编辑模式 */
+const enterEditMode = () => {
+  editModeSnapshot.value = [...projects.value];
+  isEditMode.value = true;
+  hasUnsavedChanges.value = false;
+  ElMessage.info(t("scada.editModeHint"));
+};
+
+/** 完成编辑：保存变更后退出 */
+const completeEditMode = async () => {
+  if (hasUnsavedChanges.value) {
+    await saveSortOrder();
+  }
+  isEditMode.value = false;
+  hasUnsavedChanges.value = false;
+  editModeSnapshot.value = [];
+};
+
+/** 取消编辑：恢复快照，不保存 */
+const cancelEditMode = () => {
+  if (hasUnsavedChanges.value) {
+    projects.value = [...editModeSnapshot.value];
+  }
+  isEditMode.value = false;
+  hasUnsavedChanges.value = false;
+  editModeSnapshot.value = [];
 };
 
 /** 重置对话框表单 */
@@ -850,6 +919,34 @@ const formatTime = (timestamp: number) => {
 
 .btn-create:hover {
   background-color: rgba(102, 102, 255, 0.9);
+}
+
+.btn-edit-mode {
+  background-color: transparent;
+  color: var(--text-secondary);
+  border: 1px solid var(--el-border-color);
+}
+
+.btn-edit-mode:hover {
+  color: var(--el-color-primary);
+  border-color: var(--el-color-primary);
+}
+
+.btn-edit-mode.is-active {
+  background-color: var(--el-color-primary);
+  color: white;
+  border-color: var(--el-color-primary);
+}
+
+.btn-cancel {
+  background-color: transparent;
+  color: var(--text-secondary);
+  border: 1px solid var(--el-border-color);
+}
+
+.btn-cancel:hover {
+  color: var(--el-color-danger);
+  border-color: var(--el-color-danger);
 }
 </style>
 
