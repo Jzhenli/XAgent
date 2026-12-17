@@ -1523,6 +1523,11 @@
       "ungroup": "Ungroup {count} components"
     },
     "groupTag": "Grouped",
+    "enterEditMode": "Edit Mode",
+    "exitEditMode": "Done",
+    "editModeHint": "Drag cards to reorder, click Done to save",
+    "sortSaveSuccess": "Sort order saved",
+    "sortSaveFailed": "Failed to save sort order",
     "configPopup": {
       "defaultTitle": "Config Dialog",
       "on": "On",

@@ -1524,6 +1524,11 @@
       "ungroup": "取消分组 {count} 个组件"
     },
     "groupTag": "已分组",
+    "enterEditMode": "编辑模式",
+    "exitEditMode": "完成",
+    "editModeHint": "拖动卡片调整顺序，点击完成保存",
+    "sortSaveSuccess": "排序已保存",
+    "sortSaveFailed": "排序保存失败",
     "configPopup": {
       "defaultTitle": "配置弹窗",
       "on": "开",
