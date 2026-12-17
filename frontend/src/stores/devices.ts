@@ -142,6 +142,8 @@ export const useDeviceStore = defineStore('devices', () => {
       const enabled = !device.enabled
       await deviceApi.update(asset, { enabled }, !enabled)
       await fetchDevices()
+      // disable 会立即摘除插件实例，刷新连接状态避免在线徽标残留
+      await fetchConnectionStatus()
     }
   }
 
