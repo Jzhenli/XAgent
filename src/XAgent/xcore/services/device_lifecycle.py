@@ -31,6 +31,11 @@ class DeviceLifecycleCoordinator:
         """串行化同一设备的配置操作。"""
         lock = self._locks.setdefault(asset, asyncio.Lock())
         async with lock:
+            # 没有正在运行的 cleanup 时，新操作视为新的生命周期代次，
+            # 避免查询到上一次删除/禁用遗留的状态。
+            task = self._cleanup_tasks.get(asset)
+            if not task or task.done():
+                self._cleanup_status.pop(asset, None)
             yield
 
     async def wait_cleanup(
@@ -108,7 +113,7 @@ class DeviceLifecycleCoordinator:
         return task
 
     def get_cleanup_status(self, asset: str) -> Dict[str, Any]:
-        """返回清理状态；没有清理任务时返回 none。"""
+        """返回最近一次清理状态；没有历史清理时返回 none。"""
         status = self._cleanup_status.get(asset)
         if status:
             return dict(status)

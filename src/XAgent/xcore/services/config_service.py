@@ -108,7 +108,8 @@ class ConfigService:
         asset: str,
         updates: Dict[str, Any],
         user: Optional[str] = None,
-        reload: bool = True
+        reload: bool = True,
+        background: bool = False
     ) -> DeviceConfig:
         """更新设备
         
@@ -117,6 +118,7 @@ class ConfigService:
             updates: 更新内容
             user: 操作用户
             reload: 是否立即重载插件
+            background: disable 时是否后台清理插件实例
             
         Returns:
             更新后的设备配置
@@ -135,8 +137,15 @@ class ConfigService:
             new_enabled = updated_device.enabled
             
             if old_enabled and not new_enabled:
-                await self._unload_device_plugin(asset)
-                logger.info(f"Device '{asset}' disabled, plugin unloaded")
+                if background:
+                    handles = await self._schedule_instance_cleanup(asset)
+                    logger.info(
+                        f"Device '{asset}' disabled, plugin cleanup "
+                        + ("scheduled" if handles else "completed")
+                    )
+                else:
+                    await self._unload_device_plugin(asset)
+                    logger.info(f"Device '{asset}' disabled, plugin unloaded")
             elif not old_enabled and new_enabled:
                 await self._load_device_plugin(updated_device)
                 logger.info(f"Device '{asset}' enabled, plugin loaded")
@@ -190,13 +199,7 @@ class ConfigService:
                 old_value=device.to_dict()
             )
 
-            handles = await self.plugin_loader.detach_plugin_by_asset(asset)
-            if handles:
-                self._lifecycle.track_cleanup(
-                    asset, lambda: self._cleanup_plugin_handles(asset, handles)
-                )
-            else:
-                await self._unload_device_plugin(asset)
+            await self._schedule_instance_cleanup(asset)
             return
 
         try:
@@ -795,6 +798,23 @@ class ConfigService:
                 return key
         return None
     
+    async def _schedule_instance_cleanup(self, asset: str):
+        """摘除旧实例并登记后台清理；失败时退回同步卸载。"""
+        try:
+            handles = await self.plugin_loader.detach_plugin_by_asset(asset)
+        except Exception as e:
+            logger.warning(f"Failed to detach plugins for {asset}: {e}")
+            await self._unload_device_plugin(asset)
+            return []
+
+        if handles:
+            self._lifecycle.track_cleanup(
+                asset, lambda: self._cleanup_plugin_handles(asset, handles)
+            )
+        else:
+            await self._unload_device_plugin(asset)
+        return handles
+
     async def _cleanup_plugin_handles(self, asset: str, handles) -> None:
         """后台停止删除时捕获的所有旧插件实例。"""
         for handle in handles:

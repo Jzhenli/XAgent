@@ -143,13 +143,15 @@ class DeviceService:
     async def update_device(
         self,
         asset: str,
-        updates: Dict[str, Any]
+        updates: Dict[str, Any],
+        background: bool = False
     ) -> DeviceConfig:
         """更新设备
         
         Args:
             asset: 设备资产标识
             updates: 更新内容
+            background: disable 时是否后台清理插件实例
             
         Returns:
             更新后的设备配置
@@ -157,7 +159,9 @@ class DeviceService:
         config_service = self._get_config_service()
         
         db_updates = self._convert_api_updates_to_db_updates(updates)
-        await config_service.update_device(asset, db_updates, user="api")
+        await config_service.update_device(
+            asset, db_updates, user="api", background=background
+        )
         
         logger.info(f"Device {asset} updated successfully")
         return await self.get_device(asset)

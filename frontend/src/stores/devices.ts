@@ -139,7 +139,8 @@ export const useDeviceStore = defineStore('devices', () => {
   async function toggleDevice(asset: string) {
     const device = devices.value.find(d => d.asset === asset)
     if (device) {
-      await deviceApi.update(asset, { enabled: !device.enabled })
+      const enabled = !device.enabled
+      await deviceApi.update(asset, { enabled }, !enabled)
       await fetchDevices()
     }
   }

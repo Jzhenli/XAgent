@@ -53,8 +53,14 @@ export const deviceApi = {
     return res.data
   },
 
-  async update(asset: string, updates: Record<string, unknown>): Promise<DeviceUpdateResponse> {
-    const res = await api.put(`/api/devices/${asset}`, updates)
+  async update(
+    asset: string,
+    updates: Record<string, unknown>,
+    background = false
+  ): Promise<DeviceUpdateResponse> {
+    const res = await api.put(`/api/devices/${asset}`, updates, {
+      params: { background }
+    })
     return res.data
   },
 

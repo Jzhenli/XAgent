@@ -279,6 +279,7 @@ async def get_device(
 async def update_device(
     asset: str,
     updates: dict,
+    background: bool = Query(False, description="disable 时后台清理插件实例"),
     service: DeviceService = Depends(get_device_service),
     token: str = Depends(verify_api_token)
 ):
@@ -289,6 +290,7 @@ async def update_device(
     Args:
         asset: 设备资产标识
         updates: 更新内容
+        background: disable 时是否后台清理插件实例
         
     Returns:
         更新结果
@@ -298,7 +300,7 @@ async def update_device(
         HTTPException: 400 - 更新内容无效
     """
     try:
-        updated_device = await service.update_device(asset, updates)
+        updated_device = await service.update_device(asset, updates, background=background)
         
         updated_fields = list(updates.keys())
         
