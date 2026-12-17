@@ -23,10 +23,25 @@ from XAgent.plugins.south.bacnet.plugin import BACnetPlugin
 
 
 class FakeCOVManager:
-    def __init__(self, active_count=1, failed=None):
+    def __init__(self, active_count=1, failed=None, pending=None, active=None):
         self.active_count = active_count
         self.failed_points = set(failed or [])
+        self.pending_points = set(pending or [])
+        self.active_points = set(active or [])
         self.retry_called = 0
+        self.batch_calls = 0
+
+    @property
+    def has_pending(self):
+        return bool(self.pending_points)
+
+    @property
+    def degraded_points(self):
+        return self.failed_points | self.pending_points
+
+    async def subscribe_next_batch(self):
+        self.batch_calls += 1
+        return 0
 
     async def retry_failed(self, point_infos):
         self.retry_called += 1
@@ -44,6 +59,7 @@ def _plugin(cov_manager, cache, point_order=None):
     p._asset_name = "test"
     p._point_map = {}
     p._cov_eligible = []
+    p._cov_non_cov_points = set()
     p._read_calls = []
 
     async def fake_read(names=None):
@@ -66,6 +82,38 @@ async def test_failed_point_is_polled():
     assert p._read_calls == [["p1"]]
     assert raw == {"p1": 10.0, "p2": 2.0}
     assert p._point_cache["p1"] == 10.0
+
+
+@pytest.mark.asyncio
+async def test_pending_point_is_polled():
+    mgr = FakeCOVManager(active_count=1, pending={"p2"})
+    p = _plugin(mgr, {"p1": 1.0, "p2": 2.0})
+    p._live_data = {"p2": 20.0}
+
+    raw = await p._get_poll_data()
+
+    assert mgr.batch_calls == 1
+    assert p._read_calls == [["p2"]]
+    assert raw == {"p1": 1.0, "p2": 20.0}
+    assert p._point_cache["p2"] == 20.0
+
+
+@pytest.mark.asyncio
+async def test_non_cov_and_uncovered_points_are_polled():
+    mgr = FakeCOVManager(active_count=1, active={"p_cov"})
+    p = _plugin(mgr, {"p_cov": 1.0, "p_status": 2.0, "p_over_limit": 3.0})
+    p._cov_eligible = [
+        {"name": "p_cov"}, {"name": "p_status"}, {"name": "p_over_limit"}
+    ]
+    p._cov_non_cov_points = {"p_status"}
+    p._live_data = {"p_status": 20.0, "p_over_limit": 30.0}
+
+    raw = await p._get_poll_data()
+
+    assert p._read_calls == [["p_over_limit", "p_status"]]
+    assert raw["p_cov"] == 1.0
+    assert raw["p_status"] == 20.0
+    assert raw["p_over_limit"] == 30.0
 
 
 @pytest.mark.asyncio

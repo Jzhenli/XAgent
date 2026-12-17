@@ -384,6 +384,15 @@ class SouthPluginBase(IPlugin):
             是否成功
         """
         reading = self.create_reading(data, tags)
+        reading.standard_points = [
+            {
+                "point_name": point_name,
+                "value": value,
+                "quality": "good",
+                "timestamp": reading.timestamp,
+            }
+            for point_name, value in data.items()
+        ]
         
         if self.storage:
             await self.storage.write(reading)

@@ -30,6 +30,7 @@ class BACnetCOVManager:
         confirmed: bool = True,
         concurrency: int = 20,
         unsubscribe_timeout: float = 3.0,
+        batch_size: int = 0,
     ) -> None:
         self._app = app
         self._address = address
@@ -41,11 +42,16 @@ class BACnetCOVManager:
         self._confirmed = confirmed
         self._concurrency = max(1, min(concurrency, 32))  # 硬上限，绝不能到 256
         self._unsubscribe_timeout = unsubscribe_timeout
+        self._batch_size = max(0, batch_size)
 
         self._scms: Dict[str, Any] = {}
         self._pids: Dict[str, int] = {}
         self._tasks: Dict[str, asyncio.Task] = {}
         self._failed: Set[str] = set()
+        self._pending: List[Dict[str, Any]] = []
+        self._target_count = 0
+        self._batch_complete_logged = False
+        self._capacity_reached = False
         # 连续 decode 错误计数：超过阈值则标记该点失败，让降级轮询接管，
         # 避免畸形通知导致点位永久停在旧缓存值。
         self._decode_errors: Dict[str, int] = {}
@@ -93,8 +99,91 @@ class BACnetCOVManager:
         return len(self._scms)
 
     @property
+    def active_points(self) -> Set[str]:
+        return set(self._scms)
+
+    @property
     def failed_points(self) -> Set[str]:
         return set(self._failed)
+
+    @property
+    def pending_points(self) -> Set[str]:
+        return {p.get("name", "?") for p in self._pending}
+
+    @property
+    def degraded_points(self) -> Set[str]:
+        """尚未订阅或订阅失败、需要降级轮询的点位。"""
+        return self.failed_points | self.pending_points
+
+    @property
+    def has_pending(self) -> bool:
+        return bool(self._pending)
+
+    @staticmethod
+    def _is_capacity_error(exc: BaseException) -> bool:
+        error_class = str(getattr(exc, "errorClass", "")).lower()
+        error_code = str(getattr(exc, "errorCode", "")).lower()
+        return "resources" in error_class and ("no-space" in error_code or "no_space" in error_code)
+
+    def _targets(self, point_infos: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        return point_infos[:self._max_points] if self._max_points > 0 else list(point_infos)
+
+    def enqueue_points(self, point_infos: List[Dict[str, Any]]) -> None:
+        """设置待订阅队列；已有 active 订阅不会被清除。"""
+        self._ensure_types()
+        self._pending = self._targets(point_infos)
+        self._target_count = len(self._pending)
+        self._failed.clear()
+        self._capacity_reached = False
+        self._batch_complete_logged = False
+
+    async def _subscribe_many(self, point_infos: List[Dict[str, Any]]) -> int:
+        sem = asyncio.Semaphore(self._concurrency)
+
+        async def one(info: Dict[str, Any]) -> bool:
+            async with sem:
+                return await self._subscribe(info)
+
+        results = await asyncio.gather(*(one(info) for info in point_infos), return_exceptions=True)
+        if any(isinstance(result, asyncio.CancelledError) for result in results):
+            raise asyncio.CancelledError()
+        return sum(1 for result in results if result is True)
+
+    async def subscribe_next_batch(self) -> int:
+        """订阅下一批点位；返回本批新成功数量。"""
+        if not self._pending:
+            return 0
+        if self._capacity_reached:
+            self._failed.update(self.pending_points)
+            self._pending.clear()
+            return 0
+
+        batch_size = self._batch_size or len(self._pending)
+        batch = self._pending[:batch_size]
+        succeeded = await self._subscribe_many(batch)
+        self._pending = self._pending[len(batch):]
+
+        if self._capacity_reached:
+            self._failed.update(self.pending_points)
+            self._pending.clear()
+
+        logger.info(
+            f"COV subscription batch: established={succeeded}/{len(batch)}, "
+            f"active={self.active_count}, remaining={len(self._pending)}"
+        )
+        if not self._pending and not self._batch_complete_logged:
+            logger.info(
+                f"COV subscriptions established in batches: "
+                f"{self.active_count}/{self._target_count} "
+                f"(confirmed={self._confirmed}, lifetime={self._lifetime})"
+            )
+            self._batch_complete_logged = True
+        return succeeded
+
+    async def start_batched(self, point_infos: List[Dict[str, Any]]) -> int:
+        """初始化队列并订阅第一批。"""
+        self.enqueue_points(point_infos)
+        return await self.subscribe_next_batch()
 
     def _take_point(self, name: str) -> tuple:
         """取出并从注册表移除一个点位的 scm / pid / task（幂等）。
@@ -125,39 +214,26 @@ class BACnetCOVManager:
 
     async def retry_failed(self, point_infos: List[Dict[str, Any]]) -> int:
         """重试之前失败的点位订阅，返回本次新成功的数量"""
+        if self._capacity_reached:
+            return 0
         failed = set(self._failed)
         if not failed:
             return 0
         candidates = [p for p in point_infos if p.get("name") in failed]
-        succeeded = 0
-        sem = asyncio.Semaphore(self._concurrency)
-
-        async def one(info):
-            nonlocal succeeded
-            async with sem:
-                if await self._subscribe(info):
-                    succeeded += 1
-
-        await asyncio.gather(*(one(p) for p in candidates), return_exceptions=True)
+        succeeded = await self._subscribe_many(candidates)
         if succeeded:
             logger.info(f"COV retry recovered {succeeded} subscriptions")
         return succeeded
 
     async def start(self, point_infos: List[Dict[str, Any]]) -> None:
-        """为点位建立订阅（限流）"""
+        """一次性建立全部订阅（兼容既有调用方）"""
         self._ensure_types()
-        targets = point_infos[: self._max_points] if self._max_points > 0 else point_infos
+        targets = self._targets(point_infos)
         if not targets:
             return
 
-        sem = asyncio.Semaphore(self._concurrency)
-
-        async def one(info: Dict[str, Any]) -> bool:
-            async with sem:
-                return await self._subscribe(info)
-
-        results = await asyncio.gather(*(one(info) for info in targets), return_exceptions=True)
-        ok = sum(1 for r in results if r is True)
+        self._target_count = len(targets)
+        ok = await self._subscribe_many(targets)
         logger.info(
             f"COV subscriptions established: {ok}/{len(targets)} "
             f"(confirmed={self._confirmed}, lifetime={self._lifetime})"
@@ -170,6 +246,10 @@ class BACnetCOVManager:
         先完整清理旧资源再建立新的，避免 PID/scm/task 泄漏。
         """
         name = point_info.get("name", "?")
+        if self._capacity_reached:
+            self._failed.add(name)
+            return False
+
         old_scm, _old_pid, _old_task = self._take_point(name)
         if old_scm is not None:
             await self._release_scm(name, old_scm)
@@ -183,15 +263,39 @@ class BACnetCOVManager:
             logger.warning(f"COV subscribe skipped for {name}: {exc}")
             return False
 
-        scm = self._subscription_ctx_cls(
-            self._app, self._address, objid, pid, self._confirmed, self._lifetime
-        )
         try:
-            await scm.__aenter__()
+            scm = self._subscription_ctx_cls(
+                self._app, self._address, objid, pid, self._confirmed, self._lifetime
+            )
+        except asyncio.CancelledError:
+            self._release_pid(pid)
+            raise
         except BaseException as exc:
             self._release_pid(pid)
             self._failed.add(name)
-            logger.warning(f"COV subscribe failed for {name}: {type(exc).__name__}: {exc!r}")
+            logger.warning(f"COV subscribe init failed for {name}: {type(exc).__name__}: {exc!r}")
+            return False
+
+        try:
+            await scm.__aenter__()
+        except asyncio.CancelledError:
+            self._release_pid(pid)
+            raise
+        except BaseException as exc:
+            self._release_pid(pid)
+            self._failed.add(name)
+            error_class = getattr(exc, "errorClass", None)
+            error_code = getattr(exc, "errorCode", None)
+            detail = f", errorClass={error_class}, errorCode={error_code}" if error_class or error_code else ""
+            if self._is_capacity_error(exc) and not self._capacity_reached:
+                self._capacity_reached = True
+                logger.warning(
+                    f"COV subscription capacity reached for {self._address}; "
+                    "remaining points will use degraded polling"
+                )
+            logger.warning(
+                f"COV subscribe failed for {name}: {type(exc).__name__}: {exc!r}{detail}"
+            )
             return False
 
         self._scms[name] = scm
@@ -277,7 +381,11 @@ class BACnetCOVManager:
         self._tasks.clear()
         self._scms.clear()
         self._pids.clear()
+        self._pending.clear()
+        self._failed.clear()
         self._decode_errors.clear()
+        self._capacity_reached = False
+        self._batch_complete_logged = False
         logger.info("COV subscriptions abandoned locally")
 
     async def stop(self) -> None:
@@ -309,5 +417,9 @@ class BACnetCOVManager:
             ), return_exceptions=True)
         self._scms.clear()
         self._pids.clear()
+        self._pending.clear()
+        self._failed.clear()
         self._decode_errors.clear()
+        self._capacity_reached = False
+        self._batch_complete_logged = False
         logger.info("COV subscriptions stopped")

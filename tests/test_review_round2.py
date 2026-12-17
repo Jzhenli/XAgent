@@ -144,6 +144,7 @@ def test_cov_eligibility_normalized():
     p._point_order = []
     p._write_points = {}
     p._cov_eligible = []
+    p._cov_non_cov_points = set()
 
     p._points = [
         {"name": f"p{i}", "data_type": "analogInput",

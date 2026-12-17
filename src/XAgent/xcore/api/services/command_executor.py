@@ -364,7 +364,7 @@ class CommandExecutor(ILifecycle):
             if priority is not None:
                 extra_kwargs["priority"] = priority
 
-            return await asyncio.wait_for(
+            result = await asyncio.wait_for(
                 instance.write_setpoint(
                     command.target_asset,
                     command.parameters.get("point"),
@@ -373,6 +373,8 @@ class CommandExecutor(ILifecycle):
                 ),
                 timeout=self.default_timeout
             )
+            await self._notify_write_completed(instance, command, result)
+            return result
 
         elif command.operation == "execute_operation":
             if not hasattr(instance, "execute_operation"):
@@ -389,6 +391,35 @@ class CommandExecutor(ILifecycle):
 
         else:
             raise ValueError(f"Unknown operation: {command.operation}")
+
+    async def _notify_write_completed(
+        self, instance: Any, command: ControlCommand, result: Any
+    ) -> None:
+        """写值命令成功后同步 latest_values；失败不影响命令终态。"""
+        if command.operation != "write_setpoint" or result is False:
+            return
+        if command.status in (CommandStatus.FAILED, CommandStatus.EXPIRED):
+            logger.info(
+                f"Skip write completion sync for terminal command {command.command_id}: "
+                f"{command.status.value}"
+            )
+            return
+
+        point = command.parameters.get("point")
+        value = command.parameters.get("value")
+        if point is None or value is None:
+            return
+
+        callback = getattr(instance, "on_write_completed", None)
+        if not callable(callback):
+            return
+
+        try:
+            await callback(command.target_asset, {point: value})
+        except Exception as exc:
+            logger.warning(
+                f"Write completed sync failed for {command.target_asset}/{point}: {exc}"
+            )
 
     def _cleanup_expired_commands(self):
         now = time.time()

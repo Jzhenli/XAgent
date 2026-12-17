@@ -67,7 +67,7 @@ def patch_scm(monkeypatch):
     monkeypatch.setattr(BACnetCOVManager, "_ensure_types", fake_ensure_types)
 
 
-def make_manager(on_value=None, max_points=0, concurrency=20):
+def make_manager(on_value=None, max_points=0, concurrency=20, batch_size=0):
     acquired = []
     released = []
     values = []
@@ -91,6 +91,7 @@ def make_manager(on_value=None, max_points=0, concurrency=20):
         release_pid=release,
         max_points=max_points,
         concurrency=concurrency,
+        batch_size=batch_size,
     )
     return mgr, acquired, released, values
 
@@ -188,6 +189,99 @@ def test_concurrency_cap():
     async def run():
         mgr, _, _, _ = make_manager(concurrency=100)
         assert mgr._concurrency == 32  # 硬上限，防 invokeID 耗尽
+    asyncio.run(run())
+
+
+def test_batched_subscription_progresses_by_batch():
+    async def run():
+        mgr, acquired, _, _ = make_manager(batch_size=3)
+        points = [
+            {"name": f"p{i}", "object_type": "analogInput", "object_instance": i}
+            for i in range(7)
+        ]
+
+        assert await mgr.start_batched(points) == 3
+        assert mgr.active_count == 3
+        assert len(mgr.pending_points) == 4
+        assert mgr.degraded_points == {"p3", "p4", "p5", "p6"}
+
+        assert await mgr.subscribe_next_batch() == 3
+        assert mgr.active_count == 6
+        assert len(mgr.pending_points) == 1
+
+        assert await mgr.subscribe_next_batch() == 1
+        assert mgr.active_count == 7
+        assert mgr.pending_points == set()
+        assert mgr.degraded_points == set()
+        assert len(acquired) == 7
+        await mgr.stop()
+
+    asyncio.run(run())
+
+
+def test_capacity_error_stops_further_subscription(monkeypatch):
+    from bacpypes3.basetypes import ObjectIdentifier, ObjectType
+
+    class CapacityError(Exception):
+        errorClass = "resources"
+        errorCode = "no-space-to-add-list-element"
+
+    class CapacitySCM(FakeSCM):
+        async def __aenter__(self):
+            raise CapacityError("no space")
+
+    def capacity_ensure_types(self):
+        if self._object_identifier_cls is not None:
+            return
+        self._object_identifier_cls = ObjectIdentifier
+        self._object_type_enum = ObjectType
+        self._subscription_ctx_cls = CapacitySCM
+
+    async def run():
+        monkeypatch.setattr(BACnetCOVManager, "_ensure_types", capacity_ensure_types)
+        mgr, acquired, _, _ = make_manager(batch_size=1)
+        points = [
+            {"name": f"p{i}", "object_type": "analogInput", "object_instance": i}
+            for i in range(6)
+        ]
+
+        await mgr.start_batched(points)
+        assert mgr._capacity_reached is True
+        assert mgr.active_count == 0
+        assert mgr.pending_points == set()
+        assert mgr.failed_points == {"p0", "p1", "p2", "p3", "p4", "p5"}
+        assert len(acquired) == 1
+        assert await mgr.retry_failed(points) == 0
+
+    asyncio.run(run())
+
+
+def test_scm_constructor_error_releases_pid_and_keeps_point_degraded(monkeypatch):
+    from bacpypes3.basetypes import ObjectIdentifier, ObjectType
+
+    class BrokenSCM:
+        def __init__(self, app, address, objid, pid, confirmed, lifetime):
+            raise RuntimeError("constructor failed")
+
+    def broken_ensure_types(self):
+        if self._object_identifier_cls is not None:
+            return
+        self._object_identifier_cls = ObjectIdentifier
+        self._object_type_enum = ObjectType
+        self._subscription_ctx_cls = BrokenSCM
+
+    async def run():
+        monkeypatch.setattr(BACnetCOVManager, "_ensure_types", broken_ensure_types)
+        mgr, acquired, released, _ = make_manager(batch_size=1)
+        point = {"name": "p1", "object_type": "analogInput", "object_instance": 1}
+
+        assert await mgr.start_batched([point]) == 0
+        assert mgr.active_count == 0
+        assert mgr.failed_points == {"p1"}
+        assert mgr.degraded_points == {"p1"}
+        assert len(acquired) == 1
+        assert len(released) == 1
+
     asyncio.run(run())
 
 

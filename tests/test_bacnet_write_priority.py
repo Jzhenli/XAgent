@@ -16,7 +16,7 @@ from typing import Any, Dict, Optional
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
 from XAgent.plugins.south.bacnet.plugin import BACnetPlugin
-from XAgent.xcore.api.models.command import ControlCommand
+from XAgent.xcore.api.models.command import CommandStatus, ControlCommand
 from XAgent.xcore.api.services.command_executor import CommandExecutor
 from XAgent.xcore.core.plugin import PluginType
 
@@ -63,6 +63,13 @@ def _plugin(write_priority: Any = None) -> BACnetPlugin:
     }
     # 恒等反变换，绕开 transformer 依赖
     plugin._reverse_transform_value = lambda value, point_config: value
+    plugin._point_cache = {}
+    plugin._cov_updates_during_baseline = set()
+
+    async def noop_on_write_completed(asset, data, tags=None):
+        return True
+
+    plugin.on_write_completed = noop_on_write_completed
     return plugin
 
 
@@ -103,17 +110,88 @@ def test_no_priority_uses_device_default():
     assert plugin._app.calls[0]["priority"] is None
 
 
+def test_successful_write_updates_raw_cache_without_write_completed():
+    plugin = _plugin(write_priority=16)
+    calls = []
+
+    async def record_write_completed(asset, data, tags=None):
+        calls.append((asset, data))
+
+    plugin.on_write_completed = record_write_completed
+    plugin._reverse_transform_value = lambda value, point_config: value * 2
+
+    result = asyncio.run(
+        plugin.write_setpoint("dev1", "temp_setpoint", 24.5, priority=8)
+    )
+
+    assert result is True
+    assert plugin._app.calls[0]["value"] == 49.0
+    # 缓存保存设备原始值，后续 converter 才会做 scale/offset 正变换
+    assert plugin._point_cache["temp_setpoint"] == 49.0
+    assert "temp_setpoint" in plugin._cov_updates_during_baseline
+    # 写完成通知统一由 CommandExecutor / COMMAND_RECEIVED 触发，插件不重复调用
+    assert calls == []
+
+
+def test_non_present_value_write_does_not_update_point_cache():
+    plugin = _plugin(write_priority=None)
+    plugin._reverse_transform_value = lambda value, point_config: value
+    plugin._write_points["status_flags"] = {
+        "name": "status_flags",
+        "object_type": "analogValue",
+        "object_instance": 2,
+        "property_id": "status-flags",
+        "config": {"object_type": "analogValue", "object_instance": 2},
+    }
+
+    result = asyncio.run(
+        plugin.write_setpoint("dev1", "status_flags", 1)
+    )
+
+    assert result is True
+    assert plugin._app.calls[0]["value"] == 1
+    assert plugin._point_cache == {}
+
+
+def test_failed_write_does_not_update_cache():
+    plugin = _plugin(write_priority=None)
+    calls = []
+
+    async def record_write_completed(asset, data, tags=None):
+        calls.append((asset, data))
+
+    plugin.on_write_completed = record_write_completed
+
+    async def failed_write(*args, **kwargs):
+        return False
+
+    plugin._write_point_value = failed_write
+
+    result = asyncio.run(
+        plugin.write_setpoint("dev1", "temp_setpoint", 24.5)
+    )
+
+    assert result is False
+    assert plugin._point_cache == {}
+    assert calls == []
+
+
 def test_dispatcher_passes_priority_from_parameters():
     executor = CommandExecutor.__new__(CommandExecutor)
     executor.default_timeout = 5.0
 
     received = {}
+    completed = []
 
     class FakePluginInstance:
         @staticmethod
         async def write_setpoint(asset, point, value, priority=None):
             received.update(asset=asset, point=point, value=value, priority=priority)
             return True
+
+        @staticmethod
+        async def on_write_completed(asset, data, tags=None):
+            completed.append((asset, data))
 
     class FakePluginInfo:
         plugin_id = "bacnet_dev1"
@@ -143,6 +221,80 @@ def test_dispatcher_passes_priority_from_parameters():
         "value": 24.5,
         "priority": 8,
     }
+    assert completed == [("dev1", {"temp_setpoint": 24.5})]
+
+
+def test_failed_command_does_not_emit_write_completed():
+    executor = CommandExecutor.__new__(CommandExecutor)
+    executor.default_timeout = 5.0
+    completed = []
+
+    class FakePluginInstance:
+        @staticmethod
+        async def write_setpoint(asset, point, value, priority=None):
+            return True
+
+        @staticmethod
+        async def on_write_completed(asset, data, tags=None):
+            completed.append((asset, data))
+
+    class FakePluginInfo:
+        plugin_id = "bacnet_dev1"
+        name = "bacnet"
+        instance = FakePluginInstance()
+
+    class FakeLoader:
+        @staticmethod
+        def get_plugins_by_type(_plugin_type):
+            return [FakePluginInfo]
+
+    executor._plugin_loader = FakeLoader()
+    command = ControlCommand(
+        command_id="cmd-hard-timeout",
+        target_service="bacnet",
+        target_asset="dev1",
+        operation="write_setpoint",
+        parameters={"point": "temp_setpoint", "value": 24.5},
+        status=CommandStatus.FAILED,
+    )
+
+    assert asyncio.run(executor._dispatch_to_plugin(command)) is True
+    assert completed == []
+
+
+def test_write_completed_sync_failure_does_not_fail_command():
+    executor = CommandExecutor.__new__(CommandExecutor)
+    executor.default_timeout = 5.0
+
+    class FakePluginInstance:
+        @staticmethod
+        async def write_setpoint(asset, point, value, priority=None):
+            return True
+
+        @staticmethod
+        async def on_write_completed(asset, data, tags=None):
+            raise RuntimeError("storage unavailable")
+
+    class FakePluginInfo:
+        plugin_id = "bacnet_dev1"
+        name = "bacnet"
+        instance = FakePluginInstance()
+
+    class FakeLoader:
+        @staticmethod
+        def get_plugins_by_type(_plugin_type):
+            return [FakePluginInfo]
+
+    executor._plugin_loader = FakeLoader()
+    command = ControlCommand(
+        command_id="cmd-sync-fail",
+        target_service="bacnet",
+        target_asset="dev1",
+        operation="write_setpoint",
+        parameters={"point": "temp_setpoint", "value": 24.5},
+    )
+
+    assert asyncio.run(executor._dispatch_to_plugin(command)) is True
 
 
 def test_dispatcher_omits_priority_for_legacy_3arg_plugin():

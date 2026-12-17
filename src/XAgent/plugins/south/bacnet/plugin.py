@@ -47,6 +47,7 @@ from .constants import (
     DEFAULT_COV_CONFIRMED,
     DEFAULT_COV_MAX_POINTS,
     DEFAULT_COV_SUBSCRIBE_CONCURRENCY,
+    DEFAULT_COV_SUBSCRIBE_BATCH_SIZE,
     DEFAULT_COV_UNSUBSCRIBE_TIMEOUT,
     DEFAULT_COV_BASELINE_INTERVAL,
 )
@@ -71,6 +72,11 @@ STATE_PROP_MAP = {
 def _unpack_property_value(value: Any) -> Any:
     """bacpypes3 属性值可能是带 .value 的对象或原生值。"""
     return value.value if hasattr(value, "value") else value
+
+
+def _normalize_property_id(value: Any) -> str:
+    """归一化为 presentValue / statusFlags 等小驼峰枚举名。"""
+    return str(value).lower().replace("-", "").replace("_", "")
 
 
 class BACnetAppManager:
@@ -288,6 +294,7 @@ class BACnetPlugin(SouthPluginBase):
                 "cov_confirmed": {"type": "boolean", "default": DEFAULT_COV_CONFIRMED, "title": "使用确认型COV通知"},
                 "cov_max_points": {"type": "integer", "default": DEFAULT_COV_MAX_POINTS, "title": "COV最大订阅点数(0=不限)"},
                 "cov_subscribe_concurrency": {"type": "integer", "default": DEFAULT_COV_SUBSCRIBE_CONCURRENCY, "title": "COV订阅并发数(<=32)"},
+                "cov_subscribe_batch_size": {"type": "integer", "default": DEFAULT_COV_SUBSCRIBE_BATCH_SIZE, "title": "COV每批订阅点数(0=不限)"},
                 "cov_unsubscribe_timeout": {"type": "number", "default": DEFAULT_COV_UNSUBSCRIBE_TIMEOUT, "title": "COV退订超时(秒)"},
                 "cov_baseline_interval": {"type": "number", "default": DEFAULT_COV_BASELINE_INTERVAL, "title": "COV基线全量读间隔(秒)"},
             },
@@ -382,6 +389,9 @@ class BACnetPlugin(SouthPluginBase):
         self._cov_confirmed = config.get("cov_confirmed", DEFAULT_COV_CONFIRMED)
         self._cov_max_points = self._safe_int(config, "cov_max_points", DEFAULT_COV_MAX_POINTS)
         self._cov_concurrency = self._safe_int(config, "cov_subscribe_concurrency", DEFAULT_COV_SUBSCRIBE_CONCURRENCY)
+        self._cov_batch_size = max(0, self._safe_int(
+            config, "cov_subscribe_batch_size", DEFAULT_COV_SUBSCRIBE_BATCH_SIZE
+        ))
         self._cov_unsubscribe_timeout = self._safe_float(config, "cov_unsubscribe_timeout", DEFAULT_COV_UNSUBSCRIBE_TIMEOUT)
         self._cov_baseline_interval = self._safe_float(config, "cov_baseline_interval", DEFAULT_COV_BASELINE_INTERVAL)
 
@@ -397,6 +407,7 @@ class BACnetPlugin(SouthPluginBase):
         # COV 运行状态
         self._cov_manager: Optional[BACnetCOVManager] = None
         self._cov_eligible: List[Dict[str, Any]] = []  # 可订阅点位（presentValue）
+        self._cov_non_cov_points: Set[str] = set()  # 非 presentValue、需常规轮询的点
         self._point_cache: Dict[str, Any] = {}  # 点位最新值缓存（基线 + COV 更新）
         self._cov_baseline_done = False
         self._last_baseline: float = 0.0
@@ -508,6 +519,7 @@ class BACnetPlugin(SouthPluginBase):
                 self._point_map.clear()
                 self._write_points.clear()
                 self._cov_eligible.clear()
+                self._cov_non_cov_points.clear()
                 self._point_cache.clear()
                 self._cov_baseline_done = False
                 logger.info(f"Disconnected from BACnet device {self._asset_name}")
@@ -578,12 +590,16 @@ class BACnetPlugin(SouthPluginBase):
 
     async def _get_poll_data(self) -> Dict[str, Any]:
         """获取本轮点位数据：COV 启用且订阅健康时用缓存，否则全量读设备"""
+        if self._cov_enabled and self._cov_manager and self._cov_manager.has_pending:
+            await self._cov_manager.subscribe_next_batch()
+
         now = time.time()
         cov_active = bool(self._cov_manager and self._cov_manager.active_count > 0)
+        cov_pending = bool(self._cov_manager and self._cov_manager.has_pending)
         need_baseline = (
             not self._cov_baseline_done
             or (now - self._last_baseline >= self._cov_baseline_interval)
-            or (self._cov_enabled and not cov_active)
+            or (self._cov_enabled and not cov_active and not cov_pending)
         )
 
         if need_baseline:
@@ -621,40 +637,49 @@ class BACnetPlugin(SouthPluginBase):
             if self._cov_enabled:
                 if self._cov_manager is None:
                     await self._start_cov()
-                elif self._cov_manager.failed_points:
+                elif not self._cov_manager.has_pending and self._cov_manager.failed_points:
                     # 基线时重试之前订阅失败的点，避免它们永远停在基线值
                     await self._cov_manager.retry_failed(self._cov_eligible)
             # 后处理期间到达的 COV 也补进本轮，不留给下一轮（下轮会 drain 丢弃）
             apply_updates(raw_data, drain_updates())
             return raw_data
 
-        # COV 订阅健康且未到基线周期：用缓存 + 失败点降级轮询。
-        # 部分订阅失败的点不会收到 COV 通知，若直接返回缓存会永远停在基线旧值；
-        # 这些点每轮实时读，其余点仍走缓存。
-        failed_names = self._cov_manager.failed_points if self._cov_manager else set()
-        failed_names &= set(self._point_order)
-        live_data: Dict[str, Any] = {}
-        if failed_names:
-            logger.debug(
-                f"COV degraded for {self._asset_name}: polling {len(failed_names)} failed points"
+        # COV 订阅健康且未到基线周期：用缓存 + 未覆盖点降级轮询。
+        # 非 presentValue 点、订阅失败点、待订阅点、被 cov_max_points 截断的点
+        # 都不会收到 COV 通知，直接返回缓存会停在旧值，必须每轮实时读。
+        degraded_names = set(self._cov_non_cov_points)
+        if self._cov_manager:
+            degraded_names |= self._cov_manager.degraded_points
+            eligible_names = {p.get("name") for p in self._cov_eligible}
+            tracked = (
+                self._cov_manager.active_points
+                | self._cov_manager.pending_points
+                | self._cov_manager.failed_points
             )
-            live_data = await self._read_points_concurrent(sorted(failed_names))
+            degraded_names |= eligible_names - tracked
+        degraded_names &= set(self._point_order)
+        live_data: Dict[str, Any] = {}
+        if degraded_names:
+            logger.debug(
+                f"COV degraded for {self._asset_name}: polling {len(degraded_names)} points"
+            )
+            live_data = await self._read_points_concurrent(sorted(degraded_names))
 
         # 快照必须在 await 之后取：读失败点期间到达的 COV 更新也能进入本轮
         raw_data = dict(self._point_cache)
-        if failed_names:
+        if degraded_names:
             # 降级点必须以实时读结果为准：
             # - 读到值 → 用新值；
             # - 读失败（包括 BaseException 导致 live_data 缺 key）→ 显式置 None，
             #   让 converter 判 bad，避免旧缓存值伪装成 good。
-            for name in failed_names:
+            for name in degraded_names:
                 raw_data[name] = live_data.get(name)
             # cache 只更新非 None，保留 known-good 值供订阅恢复后使用
             self._point_cache.update({k: v for k, v in live_data.items() if v is not None})
 
         logger.debug(
             f"Using COV cache for {self._asset_name} ({cov_active} subscriptions, "
-            f"{len(failed_names)} degraded)"
+            f"{len(degraded_names)} degraded)"
         )
         return raw_data
 
@@ -696,22 +721,14 @@ class BACnetPlugin(SouthPluginBase):
             confirmed=self._cov_confirmed,
             concurrency=self._cov_concurrency,
             unsubscribe_timeout=self._cov_unsubscribe_timeout,
+            batch_size=self._cov_batch_size,
         )
-        # start 过程中不提前挂到 self._cov_manager：若 start 抛异常，
-        # 半初始化的 manager 会让 cov_active 判定异常，导致每轮都走基线全量读。
-        try:
-            await manager.start(self._cov_eligible)
-        except Exception as exc:
-            logger.error(f"Failed to start COV manager for {self._asset_name}: {exc}")
-            try:
-                await manager.stop()
-            except Exception:
-                pass
-            return
+        # 先挂 manager 并保留 pending，由后续 poll 按批推进订阅。
+        manager.enqueue_points(self._cov_eligible)
         self._cov_manager = manager
         logger.info(
-            f"COV manager started for {self._asset_name}: "
-            f"{manager.active_count} subscriptions, failed={len(manager.failed_points)}"
+            f"COV manager initialized for {self._asset_name}: "
+            f"pending={len(manager.pending_points)}, batch_size={self._cov_batch_size}"
         )
 
     async def _on_cov_value(
@@ -741,13 +758,10 @@ class BACnetPlugin(SouthPluginBase):
             logger.debug(f"COV state update: {self._asset_name}/{point_name} reliability={value!r}")
             return
 
-        # 归一化比较：presentValue / present-value / present_value / presentvalue 等价
-        def norm(text: str) -> str:
-            return text.lower().replace("-", "").replace("_", "")
-
-        configured = norm(str(point_info.get("property_id", "presentValue")))
-        if norm(prop) != configured or configured != "presentvalue":
+        configured = _normalize_property_id(point_info.get("property_id", "presentValue"))
+        if _normalize_property_id(prop) != configured or configured != "presentvalue":
             return
+
 
         self._point_cache[point_name] = value
         if hasattr(self, "_cov_updates_during_baseline"):
@@ -794,12 +808,22 @@ class BACnetPlugin(SouthPluginBase):
             logger.error(f"Failed to reverse transform value {value} for point {point}")
             return False
 
+        property_id = write_info.get("property_id", "presentValue")
+        standard_type = BACNET_DATA_TYPES.get(write_info.get("object_type"), {}).get("standard_type")
+
         try:
+            device_value = int(raw_value) if standard_type == "int" else raw_value
             success = await self._write_point_value(
-                write_info, raw_value, priority_override=priority_override
+                write_info, device_value, priority_override=priority_override
             )
             if success:
                 logger.info(f"Successfully wrote {value} to {point}")
+                # 只有写 presentValue 时才是点位当前值；其它属性写成功不代表
+                # Reading 值变化。缓存保存真正发给设备的原始值。
+                if _normalize_property_id(property_id) == "presentvalue":
+                    self._point_cache[point] = device_value
+                    if hasattr(self, "_cov_updates_during_baseline"):
+                        self._cov_updates_during_baseline.add(point)
             else:
                 logger.error(f"Failed to write {value} to {point}")
             return success
@@ -952,7 +976,9 @@ class BACnetPlugin(SouthPluginBase):
         self._point_map.clear()
         self._write_points.clear()
         self._cov_eligible.clear()
+        self._cov_non_cov_points.clear()
         
+        eligible_names: Set[str] = set()
         for point in self._points:
             point_name = point.get("name")
             if not point_name:
@@ -982,10 +1008,17 @@ class BACnetPlugin(SouthPluginBase):
                 self._write_points[point_name] = point_info
 
             # COV 只通知 presentValue，只有这类点位可订阅。
-            # 兼容 presentValue / present-value / present_value / presentvalue 写法
-            normalized_pid = str(property_id).lower().replace("-", "").replace("_", "")
-            if self._cov_enabled and normalized_pid == "presentvalue":
+            if self._cov_enabled and _normalize_property_id(property_id) == "presentvalue":
                 self._cov_eligible.append(point_info)
+                eligible_names.add(point_name)
+            elif self._cov_enabled:
+                self._cov_non_cov_points.add(point_name)
+
+        if self._cov_enabled:
+            logger.debug(
+                "COV coverage: "
+                f"eligible={len(eligible_names)}, polling={len(self._cov_non_cov_points)}"
+            )
     
     async def _read_with_retry(
         self,
