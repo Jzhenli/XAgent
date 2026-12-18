@@ -1528,6 +1528,8 @@
     "editModeHint": "拖動卡片調整順序，點擊完成保存",
     "sortSaveSuccess": "排序已保存",
     "sortSaveFailed": "排序保存失敗",
+    "projectLimitReached": "已達到專案數量上限（最多 {max} 個）",
+    "importExceedsLimit": "目前已有 {current} 個專案，本次選擇 {selected} 個，總數將超過上限（最多 {max} 個）",
     "configPopup": {
       "defaultTitle": "配置彈窗",
       "on": "開",

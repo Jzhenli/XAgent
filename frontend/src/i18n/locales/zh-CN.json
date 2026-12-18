@@ -1529,6 +1529,8 @@
     "editModeHint": "拖动卡片调整顺序，点击完成保存",
     "sortSaveSuccess": "排序已保存",
     "sortSaveFailed": "排序保存失败",
+    "projectLimitReached": "已达到项目数量上限（最多 {max} 个）",
+    "importExceedsLimit": "当前已有 {current} 个项目，本次选择 {selected} 个，总数将超过上限（最多 {max} 个）",
     "configPopup": {
       "defaultTitle": "配置弹窗",
       "on": "开",

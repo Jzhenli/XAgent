@@ -1528,6 +1528,8 @@
     "editModeHint": "Drag cards to reorder, click Done to save",
     "sortSaveSuccess": "Sort order saved",
     "sortSaveFailed": "Failed to save sort order",
+    "projectLimitReached": "Project limit reached (max {max})",
+    "importExceedsLimit": "Already have {current} projects, selected {selected}. Total would exceed max {max}",
     "configPopup": {
       "defaultTitle": "Config Dialog",
       "on": "On",
