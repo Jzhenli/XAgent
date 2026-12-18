@@ -828,7 +828,7 @@
       "backup": "Backup",
       "users": "Users",
       "permissions": "Permissions",
-      "visualization": "Visualization"
+      "visualization": "Other"
     },
     "general": {
       "log_level": "Log Level",
@@ -936,7 +936,7 @@
     "visualization": {
       "polling_interval": "Polling Interval",
       "milliseconds": "ms",
-      "config_hint": "Visualization config takes effect immediately",
+      "config_hint": "Other config takes effect immediately",
       "auto_jump_preview": "Auto Jump to Preview on Startup",
       "auto_jump_preview_hint": "After restarting the device and opening the app, go directly to the preview page",
       "alert_polling_enabled": "Enable Alert Polling",
@@ -945,7 +945,7 @@
       "write_value_priority": "Write Priority",
       "enable_floating_ball": "Enable Floating Ball"
     },
-    "config_saved": "Visualization config saved",
+    "config_saved": "Other config saved",
     "config_load_failed": "Config Load Failed",
     "config_save_failed": "Config Save Failed",
     "operation_failed": "Operation Failed",

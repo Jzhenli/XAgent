@@ -828,7 +828,7 @@
       "backup": "備份",
       "users": "使用者",
       "permissions": "權限",
-      "visualization": "視覺化"
+      "visualization": "其他"
     },
     "general": {
       "log_level": "記錄層級",
@@ -936,7 +936,7 @@
     "visualization": {
       "polling_interval": "輪詢間隔",
       "milliseconds": "ms",
-      "config_hint": "視覺化設定立即生效",
+      "config_hint": "其他設定立即生效",
       "auto_jump_preview": "啟動自動跳轉預覽",
       "auto_jump_preview_hint": "重啟設備後打開軟體，直接進入預覽頁面",
       "alert_polling_enabled": "開啟告警輪詢",
@@ -945,7 +945,7 @@
       "write_value_priority": "點位寫值優先級",
       "enable_floating_ball": "開啟懸浮球"
     },
-    "config_saved": "可視化配置已儲存",
+    "config_saved": "其他配置已儲存",
     "config_load_failed": "設定載入失敗",
     "config_save_failed": "設定儲存失敗",
     "operation_failed": "操作失敗",
