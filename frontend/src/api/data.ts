@@ -38,6 +38,23 @@ export interface PointTrendResponse {
   points: TrendPoint[]
 }
 
+export interface PointLatestValue {
+  asset: string
+  point: string
+  found: boolean
+  value: number | boolean | string | Record<string, unknown> | unknown[] | null
+  quality: string | null
+  value_text?: string | null
+  timestamp?: number | null
+  seen_at?: number | null
+  error_code?: number | null
+}
+
+export interface PointsLatestResponse {
+  count: number
+  points: PointLatestValue[]
+}
+
 export const dataApi = {
   async getReadings(params?: {
     asset?: string
@@ -52,6 +69,18 @@ export const dataApi = {
 
   async getLatestReadings(asset: string, limit = 1): Promise<ReadingsResponse> {
     return this.getReadings({ asset, limit, active_only: false })
+  },
+
+  /**
+   * 批量查询点位最新值：传 1 个点位即单点查询，可跨设备。
+   * found=false 表示点位不存在，区别于 value=null（点位存在但值为空）。
+   */
+  async getLatestValues(
+    points: Array<{ asset: string; point: string }>,
+    config?: AxiosRequestConfig
+  ): Promise<PointsLatestResponse> {
+    const res = await api.post('/api/data/points/latest', { points }, config)
+    return res.data
   },
 
   async getHistoryReadings(

@@ -1,12 +1,22 @@
 """Data API routes"""
 
-from typing import Optional
+from typing import List, Optional
 from fastapi import APIRouter, Depends, Query
+from pydantic import BaseModel, Field
 
 from ..dependencies import get_storage
 from ...storage import StorageInterface
 
 router = APIRouter(tags=["Data"])
+
+
+class PointRef(BaseModel):
+    asset: str = Field(..., min_length=1)
+    point: str = Field(..., min_length=1)
+
+
+class PointsLatestRequest(BaseModel):
+    points: List[PointRef] = Field(..., min_length=1, max_length=500)
 
 
 @router.get("/api/data/readings")
@@ -49,6 +59,21 @@ async def get_point_trend(
         limit=limit
     )
     return {"count": len(points), "points": points}
+
+
+@router.post("/api/data/points/latest")
+async def get_points_latest(
+    req: PointsLatestRequest,
+    storage: StorageInterface = Depends(get_storage)
+):
+    """批量查询点位最新值；points 传单个元素即为单点查询。
+
+    返回项含 found 标记，用于区分"点位不存在"与"值本身为 null"。
+    """
+    results = await storage.get_points_latest(
+        [(p.asset, p.point) for p in req.points]
+    )
+    return {"count": len(results), "points": results}
 
 
 @router.delete("/api/data/readings")

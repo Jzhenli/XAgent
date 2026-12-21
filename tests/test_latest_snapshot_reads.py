@@ -85,6 +85,27 @@ def test_get_latest_snapshot_full_points(storage):
     assert snap.tags == ["tag1"]
 
 
+def test_snapshot_hides_error_code_when_quality_good(storage):
+    """good 质量下即使 error_code 非空也不暴露，与 points/latest 对齐。"""
+    s, db_path = storage
+
+    async def _insert():
+        async with aiosqlite.connect(db_path) as db:
+            await db.execute(
+                "INSERT INTO latest_values "
+                "(asset, point_name, value, quality, value_text, error_code, changed_at, seen_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                ("dev_1", "p1", "1", "good", None, 99, 1000.0, 1000.0),
+            )
+            await db.commit()
+    asyncio.run(_insert())
+
+    snap = asyncio.run(s.get_latest_snapshot("dev_1"))
+    sp = {p["point_name"]: p for p in snap.standard_points}
+    assert sp["p1"]["quality"] == "good"
+    assert "metadata" not in sp["p1"]
+
+
 def test_snapshot_point_timestamp_is_changed_at_not_seen_at(storage):
     """值未变时 seen_at 前进，但点位 timestamp（changed_at）保持不变。"""
     s, db_path = storage
