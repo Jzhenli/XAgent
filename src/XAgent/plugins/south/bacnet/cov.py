@@ -201,15 +201,30 @@ class BACnetCOVManager:
             task.cancel()
         return scm, pid, task
 
-    async def _release_scm(self, name: str, scm: Any) -> None:
-        """退订一个 scm 并吞掉所有异常（用于异常清理路径）"""
+    async def _cancel_refresh_task(self, scm: Any) -> None:
+        """取消底层 SCM 的续订任务，避免清理后续订链复活。"""
+        task = getattr(scm, "refresh_subscription_task", None)
+        if task is None or task.done():
+            return
+        task.cancel()
+        try:
+            await task
+        except asyncio.CancelledError:
+            pass
+        except BaseException as exc:
+            logger.debug(f"COV refresh task canceled with error: {exc!r}")
+
+    async def _release_scm(self, name: str, scm: Any, abandon: bool = False) -> None:
+        """清理一个 scm；abandon=True 时只删本地 context，不发退订请求。"""
+        await self._cancel_refresh_task(scm)
+        exc_details = (True, None, None) if abandon else (None, None, None)
         try:
             await asyncio.wait_for(
-                scm.__aexit__(None, None, None),
+                scm.__aexit__(*exc_details),
                 timeout=self._unsubscribe_timeout,
             )
         except BaseException as exc:
-            logger.debug(f"COV unsubscribe during cleanup failed for {name}: "
+            logger.debug(f"COV cleanup failed for {name}: "
                          f"{type(exc).__name__}: {exc!r}")
 
     async def retry_failed(self, point_infos: List[Dict[str, Any]]) -> int:
@@ -276,6 +291,8 @@ class BACnetCOVManager:
             logger.warning(f"COV subscribe init failed for {name}: {type(exc).__name__}: {exc!r}")
             return False
 
+        self._wrap_refresh_task(name, scm)
+
         try:
             await scm.__aenter__()
         except asyncio.CancelledError:
@@ -304,6 +321,43 @@ class BACnetCOVManager:
         self._tasks[name] = asyncio.create_task(self._consume(name, scm))
         logger.debug(f"COV subscribed: {name} -> {objid} (pid={pid})")
         return True
+
+    def _wrap_refresh_task(self, name: str, scm: Any) -> None:
+        """挂接底层自动续订任务；失败时降级为轮询。"""
+        original = getattr(scm, "create_refresh_task", None)
+        if not callable(original):
+            return
+
+        def create_refresh_task() -> None:
+            original()
+            task = getattr(scm, "refresh_subscription_task", None)
+            if task is None or getattr(task, "_cov_refresh_tracked", False):
+                return
+            task._cov_refresh_tracked = True
+            task.add_done_callback(
+                lambda done: self._on_refresh_task_done(name, scm, done)
+            )
+
+        scm.create_refresh_task = create_refresh_task
+
+    def _on_refresh_task_done(self, name: str, scm: Any, task: asyncio.Task) -> None:
+        if task.cancelled():
+            return
+        exc = task.exception()
+        if exc is None:
+            return
+        asyncio.create_task(self._handle_renew_failure(name, scm, exc))
+
+    async def _handle_renew_failure(self, name: str, scm: Any, exc: BaseException) -> None:
+        """续订失败时在 handler 内再次校验实例，避免清理新一代订阅。"""
+        if self._scms.get(name) is not scm:
+            logger.debug(f"Ignore stale COV renewal failure for {name}")
+            return
+        logger.warning(
+            f"COV renewal failed for {name}: {type(exc).__name__}: {exc!r}; "
+            "degrading this point to polling"
+        )
+        await self._handle_consumer_failure(name, scm, abandon=True)
 
     async def _consume(self, name: str, scm: Any) -> None:
         try:
@@ -350,11 +404,16 @@ class BACnetCOVManager:
             logger.warning(f"COV consumer stopped for {name}: {type(exc).__name__}: {exc!r}")
             await self._handle_consumer_failure(name, scm)
 
-    async def _handle_consumer_failure(self, name: str, scm: Any) -> None:
-        """consumer 异常退出时清理该点位资源并标记失败，供 retry_failed 重建"""
+    async def _handle_consumer_failure(
+        self,
+        name: str,
+        scm: Any,
+        abandon: bool = False,
+    ) -> None:
+        """清理失败点位资源并标记失败，供 retry_failed 重建。"""
         old_scm, _pid, _task = self._take_point(name)
         target = old_scm or scm
-        await self._release_scm(name, target)
+        await self._release_scm(name, target, abandon=abandon)
         self._failed.add(name)
 
     async def abandon(self) -> None:
@@ -372,6 +431,7 @@ class BACnetCOVManager:
 
         for name, scm in list(self._scms.items()):
             try:
+                await self._cancel_refresh_task(scm)
                 # 传非 None exc_details → 库只删 context，不发退订请求
                 await scm.__aexit__(True, None, None)
             except BaseException as exc:
@@ -401,6 +461,7 @@ class BACnetCOVManager:
         async def unsubscribe(name: str, scm: Any, pid: int) -> None:
             async with sem:
                 try:
+                    await self._cancel_refresh_task(scm)
                     await asyncio.wait_for(
                         scm.__aexit__(None, None, None),
                         timeout=self._unsubscribe_timeout,
