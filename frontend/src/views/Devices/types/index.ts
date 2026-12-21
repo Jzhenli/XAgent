@@ -95,7 +95,7 @@ export const PLUGIN_DEFAULTS: Record<string, Record<string, any>> = {
   },
   bacnet: {
     host: '', port: 47808, device_id: 1234, timeout: 5, interval: 5,
-    cov_enabled: false, cov_lifetime: 0, cov_confirmed: true,
+    cov_enabled: true, cov_lifetime: 3600, cov_confirmed: true,
     cov_max_points: 0, cov_subscribe_concurrency: 20,
     cov_subscribe_batch_size: 300, cov_unsubscribe_timeout: 3,
     cov_baseline_interval: 3600,
@@ -126,7 +126,7 @@ const BASE_FORM_DEFAULTS: DeviceFormData = {
   sync_mode: 'smart',
   sync_interval: 60,
   device_id: 1234,
-  cov_enabled: false,
+  cov_enabled: true,
   cov_lifetime: 0,
   cov_confirmed: true,
   cov_max_points: 0,
