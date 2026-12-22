@@ -4,6 +4,7 @@
 统一调用 patch_bacpypes()，保证补丁幂等地全局生效。
 """
 
+import asyncio
 import logging
 
 logger = logging.getLogger(__name__)
@@ -23,6 +24,7 @@ def patch_bacpypes() -> bool:
 
     try:
         from bacpypes3.apdu import AbortReason
+        from bacpypes3.app import Application
         from bacpypes3.appservice import ClientSSM
         from bacpypes3.errors import DecodingError
         from bacpypes3.ipv4 import IPv4DatagramServer
@@ -35,6 +37,7 @@ def patch_bacpypes() -> bool:
     _patch_bvll_codec(BVLLCodec, DecodingError, PDU)
     _patch_datagram_server(IPv4DatagramServer)
     _patch_client_ssm(ClientSSM, AbortReason)
+    _patch_application_confirmation(Application)
 
     _patched = True
     logger.debug("bacpypes3 runtime patches applied")
@@ -163,3 +166,47 @@ async def abort_pending_transactions(app) -> int:
         except Exception as exc:
             logger.debug("Abort pending server transaction failed: %r", exc)
     return aborted
+
+
+def _patch_application_confirmation(Application) -> None:
+    """修复关闭/取消后迟到响应触发 InvalidStateError 的噪音。
+
+    Application.confirmation 按 invokeID 把响应匹配到 _requests 里的 future，
+    随后无条件 future.set_result()/set_exception()。当请求端已取消（poll task
+    被 cancel、app 关闭）而响应包仍在网络栈中排队时，future 已处于终态，
+    set_result 抛 InvalidStateError；udp 收包是 fire-and-forget 协程，
+    该异常无人 await，被 asyncio 记为 "Task exception was never retrieved"。
+
+    此处在调用原 confirmation 前先清掉 _requests 中已终态的 future
+    （与库自身的 _request_done 清理语义一致，只是提前并覆盖取消场景），
+    使迟到响应匹配不到请求而被静默丢弃；并在外包一层 InvalidStateError
+    作防御性兜底（如外部线程/子类覆写导致的异常），正常路径不受影响。
+    """
+    original_confirmation = Application.confirmation
+
+    async def confirmation(self, apdu) -> None:
+        requests_by_source = getattr(self, "_requests", None)
+        pdu_source = getattr(apdu, "pduSource", None)
+        if requests_by_source and pdu_source is not None:
+            requests = requests_by_source.get(pdu_source)
+            if requests:
+                alive = [(req, fut) for req, fut in requests if not fut.done()]
+                if len(alive) != len(requests):
+                    if alive:
+                        requests_by_source[pdu_source] = alive
+                    else:
+                        requests_by_source.pop(pdu_source, None)
+                    logger.debug(
+                        "Dropped %d stale BACnet request future(s) for %s before confirmation",
+                        len(requests) - len(alive), pdu_source,
+                    )
+        try:
+            await original_confirmation(self, apdu)
+        except asyncio.InvalidStateError:
+            # 防御性兜底：终态 future 的 set_result/set_exception 抛错时静默降级
+            logger.debug(
+                "Ignored InvalidStateError in BACnet confirmation for %s (stale request future)",
+                pdu_source,
+            )
+
+    Application.confirmation = confirmation
