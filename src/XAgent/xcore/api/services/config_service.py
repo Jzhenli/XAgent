@@ -1047,6 +1047,7 @@ class ConfigService:
                 "storage": {
                     "retention_days": config.storage.retention_days,
                     "cleanup_interval": config.storage.cleanup_interval,
+                    "flush_interval": config.storage.flush_interval,
                     "dedup_enabled": config.storage.dedup_enabled,
                     "dedup_heartbeat_interval": config.storage.dedup_heartbeat_interval,
                     "write_full_snapshot": config.storage.write_full_snapshot,

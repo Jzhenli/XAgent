@@ -20,7 +20,7 @@ storage:
   database: "${data_dir}/xagent.db"
   wal_mode: true
   batch_size: 100
-  flush_interval: 5
+  flush_interval: 2
   retention_days: 7
   cleanup_interval: 3600
   cleanup_batch_size: 10000

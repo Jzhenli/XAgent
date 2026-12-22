@@ -211,6 +211,7 @@ interface LoggingConfig {
 interface StorageConfig {
   retention_days: number;
   cleanup_interval: number;
+  flush_interval: number;
   dedup_enabled: boolean;
   dedup_heartbeat_interval: number;
   write_full_snapshot: boolean;
@@ -312,6 +313,15 @@ const storageFields: NumberField<keyof StorageConfig>[] = [
     step: 1,
     unitKey: "settings.general.unit_seconds",
     hintKey: "settings.general.cleanup_interval_hint",
+  },
+  {
+    key: "flush_interval",
+    labelKey: "settings.general.flush_interval",
+    min: 1,
+    max: 60,
+    step: 1,
+    unitKey: "settings.general.unit_seconds",
+    hintKey: "settings.general.flush_interval_hint",
   },
 ];
 </script>

@@ -459,8 +459,24 @@ class Gateway(ILifecycle):
         """
         if self.config_manager:
             self.config_manager.register_reload_callback(self._on_log_level_change)
+            self.config_manager.register_reload_callback(self._on_flush_interval_change)
             logger.info("Config reload callbacks registered")
-    
+
+    def _on_flush_interval_change(self, old_config, new_config) -> None:
+        """刷盘间隔变更回调：由 config_watcher 触发，延迟生效。"""
+        if not (old_config and new_config):
+            return
+        old_interval = old_config.storage.flush_interval
+        new_interval = new_config.storage.flush_interval
+        if old_interval == new_interval:
+            return
+        buffer = self.buffer
+        if buffer is None:
+            logger.warning("Buffer not available, cannot apply flush_interval change")
+            return
+        buffer.set_flush_interval(new_interval)
+        logger.info(f"Flush interval updated: {old_interval} → {new_interval}s")
+
     def _on_log_level_change(self, old_config, new_config) -> None:
         """日志级别变更回调
         

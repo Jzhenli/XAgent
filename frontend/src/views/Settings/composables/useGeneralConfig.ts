@@ -24,6 +24,7 @@ export function useGeneralConfig() {
     storage: {
       retention_days: 30,
       cleanup_interval: 3600,
+      flush_interval: 2,
       dedup_enabled: false,
       dedup_heartbeat_interval: 300,
       write_full_snapshot: true

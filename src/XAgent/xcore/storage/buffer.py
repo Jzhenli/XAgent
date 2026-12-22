@@ -29,7 +29,7 @@ class WriteBehindBuffer(ILifecycle):
         self,
         storage: StorageInterface,
         batch_size: int = 100,
-        flush_interval: float = 5.0,
+        flush_interval: float = 2.0,
         dedup_enabled: bool = False,
         dedup_heartbeat_interval: float = 300.0
     ):
@@ -205,6 +205,12 @@ class WriteBehindBuffer(ILifecycle):
                 break
             except Exception as e:
                 logger.error(f"Error in flush loop: {e}")
+
+    def set_flush_interval(self, interval: float) -> None:
+        """运行时更新刷盘间隔；_flush_loop 每轮重新读取该值。"""
+        if interval <= 0:
+            raise ValueError("flush_interval must be positive")
+        self.flush_interval = interval
 
     def get_stats(self) -> BufferStats:
         return self._stats

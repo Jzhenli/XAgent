@@ -51,7 +51,7 @@ class StorageConfig(BaseModel):
     database: str = "${data_dir}/xagent.db"
     wal_mode: bool = True
     batch_size: int = 100
-    flush_interval: int = 5
+    flush_interval: int = Field(default=2, ge=1, le=60)
     retention_days: int = Field(default=30, ge=0, description="Data retention period in days, 0 to disable auto cleanup")
     cleanup_interval: int = Field(default=3600, ge=60, description="Cleanup task interval in seconds")
     cleanup_batch_size: int = Field(default=10000, ge=100, description="Max records to delete per batch")
@@ -268,7 +268,7 @@ storage:
   database: "${data_dir}/xagent.db"
   wal_mode: true
   batch_size: 100
-  flush_interval: 5
+  flush_interval: 2
   retention_days: 1
   cleanup_interval: 300
   cleanup_batch_size: 10000

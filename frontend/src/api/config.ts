@@ -52,6 +52,7 @@ export interface SystemConfig {
   storage: {
     retention_days: number
     cleanup_interval: number
+    flush_interval: number
     dedup_enabled: boolean
     dedup_heartbeat_interval: number
     write_full_snapshot: boolean
@@ -67,6 +68,7 @@ export interface SystemConfigUpdate {
   storage?: {
     retention_days?: number
     cleanup_interval?: number
+    flush_interval?: number
     dedup_enabled?: boolean
     dedup_heartbeat_interval?: number
     write_full_snapshot?: boolean
