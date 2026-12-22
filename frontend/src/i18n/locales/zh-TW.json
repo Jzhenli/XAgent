@@ -394,7 +394,7 @@
     "covEnabled": "啟用 COV 訂閱",
     "covEnabledHint": "訂閱設備點位變化，無需頻繁輪詢；關閉則按採集週期讀點",
     "covLifetime": "訂閱有效期(秒)",
-    "covLifetimeHint": "0 表示永久訂閱",
+    "covLifetimeHint": "0 表示永久訂閱，大批量點位建議為 5 分鐘以上",
     "covConfirmed": "確認型通知",
     "covMaxPoints": "最大訂閱點數",
     "covMaxPointsHint": "0 表示不限制",
@@ -854,6 +854,7 @@
       "storage_config_title": "資料儲存設定",
       "unit_days": "天",
       "unit_mb": "MB",
+      "unit_minutes": "分鐘",
       "unit_seconds": "秒"
     },
     "log": {

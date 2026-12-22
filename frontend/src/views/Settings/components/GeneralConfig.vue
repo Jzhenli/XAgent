@@ -92,6 +92,17 @@
             {{ $t(field.unitKey) }} ({{ $t(field.hintKey) }})
           </span>
         </el-form-item>
+        <!-- 清理间隔：UI 按分钟显示，内部存秒 -->
+        <el-form-item :label="$t('settings.general.cleanup_interval')">
+          <el-input-number
+            v-model="cleanupIntervalMinutes"
+            class="plain-input-number"
+            :min="1"
+            :max="1440"
+            :step="1"
+          />
+          <span class="config-unit">{{ $t("settings.general.unit_minutes") }} ({{ $t("settings.general.cleanup_interval_hint") }})</span>
+        </el-form-item>
         <!-- 写库优化开关 -->
         <el-form-item :label="$t('settings.general.write_dedup_enabled')">
           <el-switch v-model="systemConfig.storage.dedup_enabled" :disabled="!canUpdate" />
@@ -258,6 +269,17 @@ const sparseWriteEnabled = computed({
   }
 });
 
+/**
+ * 清理间隔：UI 按分钟显示，后端实际存储秒。
+ * 双向 computed 自动完成 秒 ↔ 分钟 的转换，保存下发仍是秒。
+ */
+const cleanupIntervalMinutes = computed({
+  get: () => Math.round(props.systemConfig.storage.cleanup_interval / 60),
+  set: (minutes: number) => {
+    props.systemConfig.storage.cleanup_interval = Math.max(1, minutes) * 60
+  }
+});
+
 const emit = defineEmits<{
   /** 保存配置事件 */
   (e: "save"): void;
@@ -303,15 +325,6 @@ const storageFields: NumberField<keyof StorageConfig>[] = [
     step: 1,
     unitKey: "settings.general.unit_days",
     hintKey: "settings.general.data_retention_hint",
-  },
-  {
-    key: "cleanup_interval",
-    labelKey: "settings.general.cleanup_interval",
-    min: 60,
-    max: 86400,
-    step: 1,
-    unitKey: "settings.general.unit_seconds",
-    hintKey: "settings.general.cleanup_interval_hint",
   },
 ];
 </script>

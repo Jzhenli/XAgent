@@ -499,7 +499,9 @@ const OBJECT_TYPE_OPTIONS = [
   { value: "accumulator", label: "ACC" },
 ];
 
-const selectedObjectTypes = ref<string[]>([]);
+/** 默认选中前 9 种常用类型（analog* 3 + binary* 3 + multiState* 3） */
+const DEFAULT_OBJECT_TYPES = OBJECT_TYPE_OPTIONS.slice(0, 9).map((o) => o.value);
+const selectedObjectTypes = ref<string[]>(DEFAULT_OBJECT_TYPES);
 const searching = ref(false);
 const searchProgress = ref(0);
 const discoveredPoints = ref<DiscoveredPoint[]>([]);
@@ -987,6 +989,7 @@ const handleClose = () => {
   currentPage.value = 1;
   showBatchEditDialog.value = false;
   resetBatchEditForm();
+  selectedObjectTypes.value = DEFAULT_OBJECT_TYPES;
   emit("close");
 };
 </script>
