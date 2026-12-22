@@ -231,6 +231,9 @@ const dialogDescription = ref("");
 
 const VALID_PROJECT_TYPES: PanelType[] = ["Dashboard", "Graphic"];
 
+/** 项目数量上限 */
+const MAX_PROJECTS = 15;
+
 const isValidProjectType = (type: string): type is PanelType =>
   VALID_PROJECT_TYPES.includes(type as PanelType);
 
@@ -410,6 +413,11 @@ const validateCreateParams = (): boolean => {
 /** 创建项目 */
 const handleCreate = async () => {
   if (!validateCreateParams()) return;
+
+  if (projects.value.length >= MAX_PROJECTS) {
+    ElMessage.warning(t("scada.projectLimitReached", { max: MAX_PROJECTS }));
+    return;
+  }
 
   try {
     const now = Date.now();
@@ -653,6 +661,19 @@ const handleImportFileChange = async (event: Event) => {
 
 /** 确认导入选中项目（并行创建，结束后统一反馈） */
 const handleImportConfirm = async (indices: number[]) => {
+  const currentCount = projects.value.length;
+  if (currentCount + indices.length > MAX_PROJECTS) {
+    ElMessage.warning(
+      t("scada.importExceedsLimit", {
+        current: currentCount,
+        selected: indices.length,
+        max: MAX_PROJECTS,
+      }),
+    );
+    showImportDialog.value = false;
+    return;
+  }
+
   importConfirmLoading.value = true;
   try {
     // 当前已有的最大排序序号

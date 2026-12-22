@@ -336,6 +336,7 @@ import type {
   DiscoverDevicesRequest,
   NetworkInterfaceResponse,
 } from "@/api/types";
+import { PLUGIN_DEFAULTS } from "../types";
 
 const { t } = useI18n();
 
@@ -430,8 +431,10 @@ function isAddingDevice(device: DiscoveredDeviceResponse): boolean {
 
 /**
  * 构建 BACnet 设备配置，复用于单个添加和批量添加。
+ * 以 PLUGIN_DEFAULTS.bacnet 为基础，确保 COV 等配置与手动新增保持一致。
  */
 function buildDeviceConfig(device: DiscoveredDeviceResponse): DeviceConfig {
+  const defaults = PLUGIN_DEFAULTS.bacnet;
   return {
     asset: `bacnet_${device.device_id}`,
     name: device.device_name || `BACnet Device ${device.device_id}`,
@@ -440,10 +443,11 @@ function buildDeviceConfig(device: DiscoveredDeviceResponse): DeviceConfig {
     plugin: {
       name: "bacnet",
       config: {
+        ...defaults,
         host: device.address,
         port: device.port,
         device_id: device.device_id,
-        timeout: 5,
+        // 自动发现时 interval 设为 1，比手动默认的 5 更快初始化
         interval: 1,
       },
     },

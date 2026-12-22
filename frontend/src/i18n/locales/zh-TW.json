@@ -394,7 +394,7 @@
     "covEnabled": "啟用 COV 訂閱",
     "covEnabledHint": "訂閱設備點位變化，無需頻繁輪詢；關閉則按採集週期讀點",
     "covLifetime": "訂閱有效期(秒)",
-    "covLifetimeHint": "0 表示永久訂閱",
+    "covLifetimeHint": "0 表示永久訂閱，大批量點位建議為 5 分鐘以上",
     "covConfirmed": "確認型通知",
     "covMaxPoints": "最大訂閱點數",
     "covMaxPointsHint": "0 表示不限制",
@@ -828,7 +828,7 @@
       "backup": "備份",
       "users": "使用者",
       "permissions": "權限",
-      "visualization": "視覺化"
+      "visualization": "其他"
     },
     "general": {
       "log_level": "記錄層級",
@@ -856,6 +856,7 @@
       "storage_config_title": "資料儲存設定",
       "unit_days": "天",
       "unit_mb": "MB",
+      "unit_minutes": "分鐘",
       "unit_seconds": "秒"
     },
     "log": {
@@ -938,7 +939,7 @@
     "visualization": {
       "polling_interval": "輪詢間隔",
       "milliseconds": "ms",
-      "config_hint": "視覺化設定立即生效",
+      "config_hint": "其他設定立即生效",
       "auto_jump_preview": "啟動自動跳轉預覽",
       "auto_jump_preview_hint": "重啟設備後打開軟體，直接進入預覽頁面",
       "alert_polling_enabled": "開啟告警輪詢",
@@ -947,7 +948,7 @@
       "write_value_priority": "點位寫值優先級",
       "enable_floating_ball": "開啟懸浮球"
     },
-    "config_saved": "可視化配置已儲存",
+    "config_saved": "其他配置已儲存",
     "config_load_failed": "設定載入失敗",
     "config_save_failed": "設定儲存失敗",
     "operation_failed": "操作失敗",
@@ -1530,6 +1531,8 @@
     "editModeHint": "拖動卡片調整順序，點擊完成保存",
     "sortSaveSuccess": "排序已保存",
     "sortSaveFailed": "排序保存失敗",
+    "projectLimitReached": "已達到專案數量上限（最多 {max} 個）",
+    "importExceedsLimit": "目前已有 {current} 個專案，本次選擇 {selected} 個，總數將超過上限（最多 {max} 個）",
     "configPopup": {
       "defaultTitle": "配置彈窗",
       "on": "開",

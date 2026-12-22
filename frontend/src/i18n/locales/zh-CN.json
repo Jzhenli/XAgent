@@ -410,7 +410,7 @@
     "covEnabled": "启用 COV 订阅",
     "covEnabledHint": "订阅设备点位变化，无需频繁轮询；关闭则按采集周期读点",
     "covLifetime": "订阅有效期(秒)",
-    "covLifetimeHint": "0 表示永久订阅",
+    "covLifetimeHint": "0 表示永久订阅，大批量点位建议为 5 分钟以上",
     "covConfirmed": "确认型通知",
     "covMaxPoints": "最大订阅点数",
     "covMaxPointsHint": "0 表示不限制",
@@ -829,7 +829,7 @@
       "backup": "备份",
       "users": "用户",
       "permissions": "权限",
-      "visualization": "可视化"
+      "visualization": "其他"
     },
     "general": {
       "log_level": "日志级别",
@@ -846,6 +846,7 @@
       "storage_config_hint": "部分配置保存后延迟生效或需重启服务",
       "unit_mb": "MB",
       "unit_days": "天",
+      "unit_minutes": "分钟",
       "unit_seconds": "秒",
       "data_retention_hint": "0表示永不删除",
       "cleanup_interval_hint": "1分钟-24小时",
@@ -939,7 +940,7 @@
     "visualization": {
       "polling_interval": "读值周期",
       "milliseconds": "毫秒",
-      "config_hint": "可视化配置将立即生效",
+      "config_hint": "其他配置将立即生效",
       "auto_jump_preview": "启动自动跳转预览",
       "auto_jump_preview_hint": "重启设备后打开软件，直接进入预览页面",
       "alert_polling_enabled": "开启告警轮询",
@@ -948,7 +949,7 @@
       "write_value_priority": "点位写值优先级",
       "enable_floating_ball": "开启悬浮球"
     },
-    "config_saved": "可视化配置已保存",
+    "config_saved": "其他配置已保存",
     "config_load_failed": "配置加载失败",
     "config_save_failed": "配置保存失败",
     "operation_failed": "操作失败",
@@ -1531,6 +1532,8 @@
     "editModeHint": "拖动卡片调整顺序，点击完成保存",
     "sortSaveSuccess": "排序已保存",
     "sortSaveFailed": "排序保存失败",
+    "projectLimitReached": "已达到项目数量上限（最多 {max} 个）",
+    "importExceedsLimit": "当前已有 {current} 个项目，本次选择 {selected} 个，总数将超过上限（最多 {max} 个）",
     "configPopup": {
       "defaultTitle": "配置弹窗",
       "on": "开",

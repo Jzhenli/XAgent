@@ -409,7 +409,7 @@
     "covEnabled": "Enable COV Subscription",
     "covEnabledHint": "Subscribe to point changes instead of frequent polling",
     "covLifetime": "Subscription Lifetime (s)",
-    "covLifetimeHint": "0 means permanent",
+    "covLifetimeHint": "0 means permanent. For large point counts, use at least 5 minutes",
     "covConfirmed": "Confirmed Notifications",
     "covMaxPoints": "Max Subscription Points",
     "covMaxPointsHint": "0 means unlimited",
@@ -828,7 +828,7 @@
       "backup": "Backup",
       "users": "Users",
       "permissions": "Permissions",
-      "visualization": "Visualization"
+      "visualization": "Other"
     },
     "general": {
       "log_level": "Log Level",
@@ -845,6 +845,7 @@
       "storage_config_hint": "Some settings apply after a short delay or require a restart",
       "unit_mb": "MB",
       "unit_days": "Days",
+      "unit_minutes": "Minutes",
       "unit_seconds": "Seconds",
       "data_retention_hint": "0 means never delete",
       "cleanup_interval_hint": "1 minute to 24 hours",
@@ -938,7 +939,7 @@
     "visualization": {
       "polling_interval": "Polling Interval",
       "milliseconds": "ms",
-      "config_hint": "Visualization config takes effect immediately",
+      "config_hint": "Other config takes effect immediately",
       "auto_jump_preview": "Auto Jump to Preview on Startup",
       "auto_jump_preview_hint": "After restarting the device and opening the app, go directly to the preview page",
       "alert_polling_enabled": "Enable Alert Polling",
@@ -947,7 +948,7 @@
       "write_value_priority": "Write Priority",
       "enable_floating_ball": "Enable Floating Ball"
     },
-    "config_saved": "Visualization config saved",
+    "config_saved": "Other config saved",
     "config_load_failed": "Config Load Failed",
     "config_save_failed": "Config Save Failed",
     "operation_failed": "Operation Failed",
@@ -1530,6 +1531,8 @@
     "editModeHint": "Drag cards to reorder, click Done to save",
     "sortSaveSuccess": "Sort order saved",
     "sortSaveFailed": "Failed to save sort order",
+    "projectLimitReached": "Project limit reached (max {max})",
+    "importExceedsLimit": "Already have {current} projects, selected {selected}. Total would exceed max {max}",
     "configPopup": {
       "defaultTitle": "Config Dialog",
       "on": "On",
