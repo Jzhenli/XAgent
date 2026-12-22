@@ -229,6 +229,11 @@ class WriteBehindBuffer(ILifecycle):
     async def get_latest_snapshots(self, limit: int = 100) -> List[Reading]:
         return await self.storage.get_latest_snapshots(limit)
 
+    async def get_points_latest(
+        self, requests: List[Tuple[str, str]]
+    ) -> List[Dict[str, Any]]:
+        return await self.storage.get_points_latest(requests)
+
     async def delete_old_readings(self, before_timestamp: float) -> int:
         return await self.storage.delete_old_readings(before_timestamp)
 

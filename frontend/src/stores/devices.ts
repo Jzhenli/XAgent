@@ -71,6 +71,7 @@ function mapDeviceToListItem(device: DeviceConfig, connectionStatusMap: Record<s
 export const useDeviceStore = defineStore('devices', () => {
   const devices = ref<DeviceConfig[]>([])
   const connectionStatusMap = ref<Record<string, string>>({})
+  const togglingAssets = ref<Record<string, boolean>>({})
   const loading = ref(false)
   const error = ref<string | null>(null)
 
@@ -137,13 +138,22 @@ export const useDeviceStore = defineStore('devices', () => {
   }
 
   async function toggleDevice(asset: string) {
+    if (togglingAssets.value[asset]) {
+      return
+    }
     const device = devices.value.find(d => d.asset === asset)
-    if (device) {
-      const enabled = !device.enabled
+    if (!device) {
+      return
+    }
+
+    const enabled = !device.enabled
+    togglingAssets.value = { ...togglingAssets.value, [asset]: true }
+    try {
       await deviceApi.update(asset, { enabled }, !enabled)
+    } finally {
       await fetchDevices()
-      // disable 会立即摘除插件实例，刷新连接状态避免在线徽标残留
       await fetchConnectionStatus()
+      togglingAssets.value = { ...togglingAssets.value, [asset]: false }
     }
   }
 
@@ -171,6 +181,7 @@ export const useDeviceStore = defineStore('devices', () => {
     totalDevices,
     totalPoints,
     connectionStatusMap,
+    togglingAssets,
     fetchDevices,
     fetchConnectionStatus,
     createDevice,

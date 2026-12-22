@@ -34,6 +34,7 @@ class FakeSCM:
         self.lifetime = lifetime
         self.entered = False
         self.exited = False
+        self.exit_details = None
         self.queue = asyncio.Queue()
 
     async def __aenter__(self):
@@ -42,6 +43,7 @@ class FakeSCM:
 
     async def __aexit__(self, *args):
         self.exited = True
+        self.exit_details = args
 
     async def get_value(self):
         item = await self.queue.get()
@@ -293,6 +295,141 @@ def test_object_identifier_error_degrades():
         assert mgr.active_count == 0
         assert "bad_type" in mgr.failed_points
         assert len(released) == 1
+    asyncio.run(run())
+
+
+def test_refresh_task_failure_degrades_to_polling(monkeypatch):
+    from bacpypes3.basetypes import ObjectIdentifier, ObjectType
+
+    class RenewalFailureSCM(FakeSCM):
+        def __init__(self, app, address, objid, pid, confirmed, lifetime):
+            super().__init__(app, address, objid, pid, confirmed, lifetime)
+            self.refresh_subscription_task = None
+
+        def create_refresh_task(self):
+            async def fail():
+                raise RuntimeError("renew failed")
+
+            self.refresh_subscription_task = asyncio.create_task(fail())
+
+    def renewal_ensure_types(self):
+        if self._object_identifier_cls is not None:
+            return
+        self._object_identifier_cls = ObjectIdentifier
+        self._object_type_enum = ObjectType
+        self._subscription_ctx_cls = RenewalFailureSCM
+
+    async def run():
+        monkeypatch.setattr(BACnetCOVManager, "_ensure_types", renewal_ensure_types)
+        mgr, acquired, released, _ = make_manager()
+        points = [{"name": "p1", "object_type": "analogInput", "object_instance": 1}]
+
+        await mgr.start(points)
+        scm = mgr._scms["p1"]
+
+        scm.create_refresh_task()
+        await asyncio.sleep(0.1)
+
+        assert mgr.active_count == 0
+        assert mgr.failed_points == {"p1"}
+        assert mgr.degraded_points == {"p1"}
+        assert len(released) == 1
+        assert scm.exited is True
+        assert scm.exit_details == (True, None, None)
+
+    asyncio.run(run())
+
+
+def test_consumer_failure_still_uses_normal_unsubscribe():
+    async def run():
+        mgr, acquired, released, _ = make_manager()
+        points = [{"name": "p1", "object_type": "analogInput", "object_instance": 1}]
+        await mgr.start(points)
+
+        scm = mgr._scms["p1"]
+        await scm.put(RuntimeError("malformed notification"))
+        await asyncio.sleep(0.1)
+
+        assert mgr.failed_points == {"p1"}
+        assert scm.exited is True
+        assert scm.exit_details == (None, None, None)
+
+    asyncio.run(run())
+
+
+def test_stale_refresh_failure_does_not_degrade_new_subscription():
+    async def run():
+        mgr, acquired, released, _ = make_manager()
+        points = [{"name": "p1", "object_type": "analogInput", "object_instance": 1}]
+        await mgr.start(points)
+
+        old_scm = mgr._scms["p1"]
+        new_scm = FakeSCM(mgr._app, mgr._address, old_scm.objid, 999, False, 0)
+        await new_scm.__aenter__()
+        mgr._scms["p1"] = new_scm
+        mgr._pids["p1"] = 999
+
+        async def fail():
+            raise RuntimeError("stale renew failed")
+
+        failed_task = asyncio.create_task(fail())
+        await asyncio.sleep(0)
+        mgr._on_refresh_task_done("p1", old_scm, failed_task)
+        await asyncio.sleep(0.1)
+
+        assert mgr._scms["p1"] is new_scm
+        assert mgr.failed_points == set()
+        assert mgr.degraded_points == set()
+        assert released == []
+
+        await new_scm.__aexit__()
+
+    asyncio.run(run())
+
+
+def test_stop_cancels_inflight_refresh_task():
+    async def run():
+        mgr, acquired, released, _ = make_manager()
+        points = [{"name": "p1", "object_type": "analogInput", "object_instance": 1}]
+        await mgr.start(points)
+
+        scm = mgr._scms["p1"]
+
+        async def pending_refresh():
+            await asyncio.Event().wait()
+
+        scm.refresh_subscription_task = asyncio.create_task(pending_refresh())
+        await asyncio.sleep(0)
+
+        await mgr.stop()
+
+        assert scm.refresh_subscription_task.cancelled() is True
+        assert scm.exited is True
+        assert len(released) == 1
+
+    asyncio.run(run())
+
+
+def test_abandon_cancels_inflight_refresh_task():
+    async def run():
+        mgr, acquired, released, _ = make_manager()
+        points = [{"name": "p1", "object_type": "analogInput", "object_instance": 1}]
+        await mgr.start(points)
+
+        scm = mgr._scms["p1"]
+
+        async def pending_refresh():
+            await asyncio.Event().wait()
+
+        scm.refresh_subscription_task = asyncio.create_task(pending_refresh())
+        await asyncio.sleep(0)
+
+        await mgr.abandon()
+
+        assert scm.refresh_subscription_task.cancelled() is True
+        assert scm.exited is True
+        assert len(released) == 1
+
     asyncio.run(run())
 
 

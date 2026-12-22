@@ -144,6 +144,7 @@
           <el-switch
             v-if="canUpdate"
             :model-value="device.enabled"
+            :disabled="Boolean(props.togglingAssets?.[device.asset])"
             :size="actionSize"
             @change="emit('toggle', device.asset)"
             @click.stop
@@ -280,6 +281,7 @@
           <el-switch
             v-if="canUpdate"
             :model-value="device.enabled"
+            :disabled="Boolean(props.togglingAssets?.[device.asset])"
             :size="actionSize"
             @change="emit('toggle', device.asset)"
           />
@@ -353,11 +355,12 @@ import type { DeviceListItem } from "@/stores/devices";
  * - selectedAsset: 当前选中的设备 asset 编号
  * - isCompact: 是否以紧凑模式渲染（移动/平板 vs 桌面端）
  */
-defineProps<{
+const props = defineProps<{
   devices: DeviceListItem[];
   loading: boolean;
   selectedAsset: string | null;
   isCompact: boolean;
+  togglingAssets?: Record<string, boolean>;
 }>();
 
 /**

@@ -1027,6 +1027,29 @@ class SQLiteStorage(StorageInterface):
 
         return readings
 
+    @staticmethod
+    def _parse_latest_value_row(row: Sequence[Any]) -> Dict[str, Any]:
+        """解析 latest_values 的一行，返回归一化字段字典。
+
+        row: (point_name, value, quality, value_text, error_code, changed_at, seen_at)
+        raw_quality 保留原始值，供调用方判断是否需要携带 error_code。
+        """
+        point_name, value_json, quality, value_text, error_code, changed_at, seen_at = row
+        try:
+            value = json.loads(value_json) if value_json else None
+        except (json.JSONDecodeError, TypeError):
+            value = None
+        return {
+            "point_name": point_name,
+            "value": value,
+            "quality": quality or "good",
+            "raw_quality": quality,
+            "value_text": value_text,
+            "error_code": error_code,
+            "changed_at": changed_at,
+            "seen_at": seen_at,
+        }
+
     async def get_latest_snapshot(self, asset: str) -> Optional[Reading]:
         """从 latest_values 组装单台设备的当前值全量快照 Reading。
 
@@ -1050,29 +1073,27 @@ class SQLiteStorage(StorageInterface):
         data: Dict[str, Any] = {}
         standard_points: List[Dict[str, Any]] = []
         latest_seen = 0.0
-        for point_name, value_json, quality, value_text, error_code, changed_at, seen_at in rows:
-            try:
-                value = json.loads(value_json) if value_json else None
-            except (json.JSONDecodeError, TypeError):
-                value = None
-            data[point_name] = value
+        for row in rows:
+            parsed = self._parse_latest_value_row(row)
+            point_name = parsed["point_name"]
+            data[point_name] = parsed["value"]
             point: Dict[str, Any] = {
                 "point_name": point_name,
-                "value": value,
-                "quality": quality or "good",
+                "value": parsed["value"],
+                "quality": parsed["quality"],
             }
-            if value_text is not None:
-                point["value_text"] = value_text
+            if parsed["value_text"] is not None:
+                point["value_text"] = parsed["value_text"]
             # changed_at 暴露给前端作为"最后变化时间"（去重/稀疏写下比 seen_at 更贴切）
-            if changed_at is not None:
-                point["timestamp"] = changed_at
+            if parsed["changed_at"] is not None:
+                point["timestamp"] = parsed["changed_at"]
             metadata: Dict[str, Any] = {}
-            if quality != "good" and error_code is not None:
-                metadata["error_code"] = error_code
+            if parsed["raw_quality"] != "good" and parsed["error_code"] is not None:
+                metadata["error_code"] = parsed["error_code"]
             if metadata:
                 point["metadata"] = metadata
             standard_points.append(point)
-            latest_seen = max(latest_seen, seen_at or 0.0)
+            latest_seen = max(latest_seen, parsed["seen_at"] or 0.0)
 
         # 运行态信息从 readings 最新行补取
         service_name = "latest_values"
@@ -1103,6 +1124,60 @@ class SQLiteStorage(StorageInterface):
             standard_points=standard_points,
             device_status=device_status,
         )
+
+    async def get_points_latest(
+        self, requests: List[Tuple[str, str]]
+    ) -> List[Dict[str, Any]]:
+        """批量查询点位最新值：按 asset 分组走主键点查，保持请求顺序。"""
+        if not self._initialized or not self._db:
+            raise RuntimeError("Storage not initialized")
+        if not requests:
+            return []
+
+        grouped: Dict[str, List[Tuple[int, str]]] = {}
+        for idx, (asset, point_name) in enumerate(requests):
+            grouped.setdefault(asset, []).append((idx, point_name))
+
+        found_map: Dict[int, Dict[str, Any]] = {}
+        for asset, items in grouped.items():
+            names = list({name for _, name in items})
+            placeholders = ",".join("?" for _ in names)
+            async with self._db.execute(
+                "SELECT point_name, value, quality, value_text, error_code, changed_at, seen_at "
+                f"FROM latest_values WHERE asset = ? AND point_name IN ({placeholders})",
+                [asset] + names,
+            ) as cursor:
+                rows = await cursor.fetchall()
+            row_map: Dict[str, Dict[str, Any]] = {}
+            for row in rows:
+                parsed = self._parse_latest_value_row(row)
+                row_map[parsed["point_name"]] = {
+                    "found": True,
+                    "value": parsed["value"],
+                    "quality": parsed["quality"],
+                    "value_text": parsed["value_text"],
+                    "timestamp": parsed["changed_at"],
+                    "seen_at": parsed["seen_at"],
+                    # 与 get_latest_snapshot 对齐：仅非 good 质量才暴露错误码
+                    "error_code": (
+                        parsed["error_code"] if parsed["raw_quality"] != "good" else None
+                    ),
+                }
+            for idx, name in items:
+                if name in row_map:
+                    found_map[idx] = row_map[name]
+
+        results: List[Dict[str, Any]] = []
+        for idx, (asset, point_name) in enumerate(requests):
+            if idx in found_map:
+                results.append({"asset": asset, "point": point_name, **found_map[idx]})
+            else:
+                results.append({
+                    "asset": asset, "point": point_name, "found": False,
+                    "value": None, "quality": None, "value_text": None,
+                    "timestamp": None, "seen_at": None, "error_code": None,
+                })
+        return results
 
     async def get_latest_snapshots(self, limit: int = 100) -> List[Reading]:
         """获取所有设备当前值快照（北向周期上报用）。

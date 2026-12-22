@@ -472,6 +472,7 @@ const deviceListProps = computed(() => ({
   devices: filteredSouthDevices.value,
   loading: deviceStore.loading,
   selectedAsset: selectedDeviceAsset.value,
+  togglingAssets: deviceStore.togglingAssets,
 }));
 
 /**
