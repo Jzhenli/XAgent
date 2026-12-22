@@ -31,10 +31,10 @@ export const useUserStore = defineStore('user', () => {
   async function login(username: string, password: string): Promise<LoginResult> {
     _loadingCount.value++
     try {
-      const { data: hwData } = await userApi.checkHardware()
-      if (hwData.status !== 'OK') {
-        return { success: false, errorCode: 'HARDWARE_MISMATCH' }
-      }
+      // const { data: hwData } = await userApi.checkHardware()
+      // if (hwData.status !== 'OK') {
+      //   return { success: false, errorCode: 'HARDWARE_MISMATCH' }
+      // }
 
       const { data } = await userApi.login({ username, password })
       if (!data.success || !data.user) {
