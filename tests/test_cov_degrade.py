@@ -198,3 +198,25 @@ async def test_failed_point_not_in_point_order_is_ignored():
 
     await p._get_poll_data()
     assert p._read_calls == [["p1"]]  # unknown_point 被过滤
+
+
+@pytest.mark.asyncio
+async def test_cov_disabled_polls_every_cycle():
+    """COV 关闭时每轮都必须全量读设备，不能返回首轮缓存。"""
+    p = _plugin(None, {"p1": 1.0})
+    p._cov_enabled = False
+    p._cov_manager = None
+    p._cov_baseline_done = True       # 首轮已完成，且未到 3600s 基线
+    p._last_baseline = time.time()
+
+    async def fake_snapshot():
+        p._read_calls.append(None)
+        return {"p1": p._live_data["p1"]}
+
+    p._read_snapshot = fake_snapshot
+    p._live_data = {"p1": 42.0}
+
+    raw = await p._get_poll_data()
+    assert p._read_calls == [None]    # 每轮都真实读设备
+    assert raw == {"p1": 42.0}
+    assert p._point_cache["p1"] == 42.0

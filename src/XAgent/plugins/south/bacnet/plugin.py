@@ -596,10 +596,12 @@ class BACnetPlugin(SouthPluginBase):
         now = time.time()
         cov_active = bool(self._cov_manager and self._cov_manager.active_count > 0)
         cov_pending = bool(self._cov_manager and self._cov_manager.has_pending)
+        # COV 关闭时无订阅可依赖，必须每轮全量读设备（不依赖 _cov_manager 为 None）
         need_baseline = (
-            not self._cov_baseline_done
+            not self._cov_enabled
+            or not self._cov_baseline_done
             or (now - self._last_baseline >= self._cov_baseline_interval)
-            or (self._cov_enabled and not cov_active and not cov_pending)
+            or (not cov_active and not cov_pending)
         )
 
         if need_baseline:
