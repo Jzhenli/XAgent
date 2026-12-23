@@ -2140,7 +2140,8 @@
     "bindingModalDevicePointCount": "{count} 个点位",
     "bindingModalMatchedCount": "共 {count} 个匹配结果",
     "bindingModalClear": "清空绑定",
-    "bindingModalTruncated": "（结果较多，请缩小关键字）"
+    "bindingModalTruncated": "（结果较多，请缩小关键字）",
+    "bindingModalOpenHint": "打开点位绑定选择弹窗"
   },
   "scadaComponentCategories": {
     "gauge": "仪表",

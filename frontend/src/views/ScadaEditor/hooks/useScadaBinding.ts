@@ -208,49 +208,50 @@ export function useScadaBinding(
 // ═══════════════════════════════════════════════════════════════════════════════
 
 /**
- * 从组件列表中提取已绑定的设备 asset 集合
+ * 从组件列表中提取 设备 asset → 绑定点位名集合 的映射
+ * 供轮询时只查询实际渲染的点位，避免整设备数百点位全量进请求体
  * @param components 面板组件列表
  */
-function extractBoundAssets(components: ScadaComponent[]): string[] {
-  const assets = new Set<string>()
+function extractBoundBindings(components: ScadaComponent[]): Map<string, Set<string>> {
+  const bindings = new Map<string, Set<string>>()
+
+  const addBinding = (bind: { deviceId?: string; pointName?: string } | null | undefined) => {
+    if (!bind?.deviceId) return
+    let pointNames = bindings.get(bind.deviceId)
+    if (!pointNames) {
+      pointNames = new Set<string>()
+      bindings.set(bind.deviceId, pointNames)
+    }
+    if (bind.pointName) pointNames.add(bind.pointName)
+  }
+
   for (const component of components) {
     // 1. 顶层 binding（适用于柱状图、数值组件、指示灯等）
-    if (component.binding?.deviceId) {
-      assets.add(component.binding.deviceId)
-    }
-    // 2. 折线图 seriesItems 内部 binding（适用于 chart-line 的多序列绑定）
+    addBinding(component.binding)
     const cfg = component.config as unknown as Record<string, unknown>
+    // 2. 折线图 seriesItems 内部 binding（适用于 chart-line 的多序列绑定）
     const seriesItems = cfg?.seriesItems
     if (Array.isArray(seriesItems)) {
       for (const item of seriesItems) {
-        const bind = (item as Record<string, any>)?.binding
-        if (bind?.deviceId) {
-          assets.add(bind.deviceId)
-        }
+        addBinding((item as Record<string, any>)?.binding)
       }
     }
     // 3. slider-bar items 内部 binding（适用于滑块式柱状图的多柱点位绑定）
     const items = cfg?.items
     if (Array.isArray(items)) {
       for (const item of items) {
-        const bind = (item as Record<string, any>)?.binding
-        if (bind?.deviceId) {
-          assets.add(bind.deviceId)
-        }
+        addBinding((item as Record<string, any>)?.binding)
       }
     }
     // 4. ac-controller 组件的嵌套 bindings 对象（5 个专用点位）
-    const bindings = cfg?.bindings
-    if (bindings && typeof bindings === 'object' && !Array.isArray(bindings)) {
-      for (const key of Object.keys(bindings)) {
-        const bind = (bindings as Record<string, any>)[key]
-        if (bind?.deviceId) {
-          assets.add(bind.deviceId)
-        }
+    const nestedBindings = cfg?.bindings
+    if (nestedBindings && typeof nestedBindings === 'object' && !Array.isArray(nestedBindings)) {
+      for (const key of Object.keys(nestedBindings)) {
+        addBinding((nestedBindings as Record<string, any>)[key])
       }
     }
   }
-  return Array.from(assets)
+  return bindings
 }
 
 /**
@@ -286,11 +287,16 @@ export function useScadaPolling(options: UseScadaPollingOptions = {}) {
   const injectedReader = inject(ScadaPointReaderKey, null)
   const effectiveReader = reader ?? injectedReader
 
+  /** 面板组件绑定：asset → 绑定点位名集合，作为轮询的点位过滤条件 */
+  const boundBindings = computed(() => {
+    if (assets) return new Map<string, Set<string>>()  // 自定义 assets 无法推断点位 → 走全量
+    return extractBoundBindings(scada.currentPanel.value?.components || [])
+  })
+
   /** 当前需要轮询的设备 asset 列表 */
   const boundAssets = computed(() => {
     if (assets) return assets()
-    const components = scada.currentPanel.value?.components || []
-    return extractBoundAssets(components)
+    return Array.from(boundBindings.value.keys())
   })
 
   /** 刷新指定设备列表的最新点位数据 */
@@ -303,12 +309,14 @@ export function useScadaPolling(options: UseScadaPollingOptions = {}) {
       : boundAssets.value
     if (targets.length === 0) return
 
-    const fetcher = (asset: string) =>
-      effectiveReader ? effectiveReader.fetchDevicePoints(asset) : pointStore.fetchDevicePoints(asset)
+    if (effectiveReader) {
+      // 跨设备合并为一次 POST /api/data/points/latest，且仅查询面板实际绑定的点位
+      await effectiveReader.fetchPointsBatch(targets, boundBindings.value)
+    } else {
+      await Promise.allSettled(targets.map(asset => pointStore.fetchDevicePoints(asset)))
+    }
 
-    await Promise.allSettled(targets.map(fetcher))
-
-    // 历史增量追加在 fetchDevicePoints 内部完成：仅图表绑定（持有 historyCache）的点位被追加，
+    // 历史增量追加在 fetchPointsBatch 内部完成：仅图表绑定（持有 historyCache）的点位被追加，
     // 内含 timestamp 去重与基线检查，成功追加后 historyVersion 自动递增触发图表增量刷新
   }
 

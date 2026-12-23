@@ -2139,7 +2139,8 @@
     "bindingModalDevicePointCount": "{count} points",
     "bindingModalMatchedCount": "{count} matched results",
     "bindingModalClear": "Clear Binding",
-    "bindingModalTruncated": " (refine your search for more)"
+    "bindingModalTruncated": " (refine your search for more)",
+    "bindingModalOpenHint": "Open point binding selection dialog"
   },
   "scadaComponentCategories": {
     "gauge": "Gauges",

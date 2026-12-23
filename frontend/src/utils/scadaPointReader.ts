@@ -1,11 +1,10 @@
 import { ref, computed, type InjectionKey, type Ref } from 'vue'
 import { deviceApi } from '@/api/devices'
-import { dataApi } from '@/api/data'
+import { dataApi, type PointLatestValue, type PointsLatestResponse } from '@/api/data'
 import { controlApi } from '@/api/control'
 import { useSystemStore } from '@/stores/system'
 import type { PointConfig } from '@/api/types'
-import { parseStandardPoints, isPointWritable } from '@/utils/pointMapping'
-import type { ReadingData } from '@/utils/pointMapping'
+import { isPointWritable } from '@/utils/pointMapping'
 import i18n from '@/i18n'
 
 // ════════════════════════════ 类型定义 ════════════════════════════
@@ -81,6 +80,9 @@ export interface ScadaPointReader {
   unregisterAssets: (ownerId: string) => void
   /** 当前所有订阅者需求的设备 asset 去重列表 */
   getDemandedAssets: () => string[]
+  /** 批量获取多台设备最新点位值：跨设备合并为一次 POST /api/data/points/latest；
+   *  pointFilter 可选，命中时仅查询该设备被绑定的点位，未命中设备查询骨架全量点位 */
+  fetchPointsBatch: (assets: string[], pointFilter?: Map<string, Set<string>>) => Promise<void>
   /** 调试用：导出读值中枢保存在内存中的全部缓存结构（原始引用，devtools 可展开查看） */
   getCacheSnapshot: () => Record<string, unknown>
   /** 轻量重置：abort 在途请求 + 清运行时状态，保留数据缓存（跨面板复用） */
@@ -161,6 +163,9 @@ let devicesEpoch = 0
 const DEVICE_FETCH_REUSE_MS = 1000
 const inflightDeviceFetches = new Map<string, { promise: Promise<void>; expiresAt: number }>()
 
+/** 新设备初始化进行中标记：并发轮询在 deviceApi.get 返回前不会重复 push 同一设备 */
+const pendingDeviceInits = new Set<string>()
+
 /** 设备需求注册表：asset → 需要该资产的 ownerId 集合（引用计数），供订阅者（graphic 面板等）声明轮询需求 */
 const assetDemand = new Map<string, Set<string>>()
 
@@ -182,6 +187,12 @@ function normalizeChartValue(value: unknown): number | undefined {
   return undefined
 }
 
+/** latest 值归一：仅接受标量（number/boolean/string），对象/数组/null 视为无效值 */
+function normalizeLatestValue(value: PointLatestValue['value']): number | boolean | string | undefined {
+  if (typeof value === 'number' || typeof value === 'boolean' || typeof value === 'string') return value
+  return undefined
+}
+
 /** 将提取的时间序列写入 devices 中对应点位的 historyCache（设备/点位不存在时静默跳过，待就绪后重载） */
 function applyPointHistory(asset: string, pointName: string, series: ScadaPointHistoryEntry[]): void {
   const device = devices.value.find(d => d.asset === asset || d.name === asset)
@@ -194,12 +205,34 @@ function applyPointHistory(asset: string, pointName: string, series: ScadaPointH
 }
 
 /**
- * 将本轮最新读数追加到该设备所有已持有历史缓存的点位（即图表绑定的点位）
- * 按 timestamp 去重（仅追加更新时间）、截断至 MAX_HISTORY_SIZE；有新增时递增 historyVersion
+ * 将本轮 latest 接口响应解析为 设备 → 点位名 → PointLatestValue 的嵌套 Map
+ * 仅保留 found=true 的点位；asset 维度分组供批量回包按设备应用
  */
-function appendLatestToBoundPoints(asset: string, timestamp: number, readingData: ReadingData): void {
-  const device = devices.value.find(d => d.asset === asset)
+function parseLatestByAsset(resp: PointsLatestResponse): Map<string, Map<string, PointLatestValue>> {
+  const byAsset = new Map<string, Map<string, PointLatestValue>>()
+  for (const p of resp.points) {
+    if (!p.found) continue
+    let map = byAsset.get(p.asset)
+    if (!map) {
+      map = new Map()
+      byAsset.set(p.asset, map)
+    }
+    map.set(p.point, p)
+  }
+  return byAsset
+}
+
+/**
+ * 将本轮最新读数追加到该设备所有已持有历史缓存的点位（即图表绑定的点位）
+ * 采样时间取客户端当前时间（秒）而非 latest 返回的点位 timestamp ——
+ * 后者语义是"该点位最后一次变化时间"，非单调，直接作为时间序列键会导致
+ * 追加被下一行的去重判断全部跳过或时间轴乱序；客户端采样时间与原 readings 快照时间语义一致
+ */
+function appendLatestToBoundPoints(asset: string, latestMap: Map<string, PointLatestValue>): void {
+  const device = devices.value.find(d => d.asset === asset || d.name === asset)
   if (!device) return
+
+  const timestamp = Math.floor(Date.now() / 1000)
 
   let appended = false
   for (const point of device.points) {
@@ -211,9 +244,7 @@ function appendLatestToBoundPoints(asset: string, timestamp: number, readingData
     if (!series) continue
     if (series.length > 0 && timestamp <= series[series.length - 1].timestamp) continue
 
-    const value = normalizeChartValue(
-      readingData.standardPoints.get(point.name)?.value ?? readingData.data[point.name]
-    )
+    const value = normalizeChartValue(latestMap.get(point.name)?.value)
     if (value === undefined) continue
 
     series.push({ timestamp, value })
@@ -226,15 +257,13 @@ function appendLatestToBoundPoints(asset: string, timestamp: number, readingData
 }
 
 /** 将点位配置映射为预览最小点位值结构，并应用写保护值覆盖 */
-function toPointValue(asset: string, point: PointConfig, readingData: ReadingData | undefined): ScadaPointValue {
-  const standardPoint = readingData?.standardPoints.get(point.name)
-  const rawValue = readingData?.data[point.name]
+function toPointValue(asset: string, point: PointConfig, latestValue: PointLatestValue | undefined): ScadaPointValue {
   const result: ScadaPointValue = {
     name: point.name,
     type: point.standard_data_type === 'bool' ? 'digital' : 'analog',
     standard_data_type: point.standard_data_type,
     writable: isPointWritable(point),
-    currentValue: standardPoint?.value ?? (rawValue as number | boolean | string | undefined)
+    currentValue: normalizeLatestValue(latestValue?.value)
   }
 
   // 从 metadata 提取 BACnet 写值优先级（可选，非 BACnet 点位无此字段）
@@ -259,11 +288,25 @@ function toPointValue(asset: string, point: PointConfig, readingData: ReadingDat
 
 export function useScadaPointReader(): ScadaPointReader {
   /**
-   * 获取指定设备的点位并合并最新读数
-   * 同一 asset 的并发调用共享同一个网络请求（in-flight 去重）
+   * 获取指定设备的点位并合并最新读数（单设备入口）
+   * 与批量入口共用同一 in-flight 去重表，并发调用会被合并
    * @param asset 设备 asset
    */
-  async function fetchDevicePoints(asset: string): Promise<void> {
+  function fetchDevicePoints(asset: string): Promise<void> {
+    return fetchPointsBatch([asset])
+  }
+
+  /**
+   * 批量获取多台设备的最新点位值（唯一公共入口，统一承担 in-flight 去重）
+   * - 在途或 1s 复用窗口内的 asset 直接跳过，避免首屏多入口并发重复请求
+   * - pointFilter 命中时仅查询被绑定点位，未命中设备查询骨架全量点位
+   * @param assets 设备 asset 列表
+   * @param pointFilter 设备 asset → 绑定点位名集合（可选）
+   */
+  async function fetchPointsBatch(
+    assets: string[],
+    pointFilter?: Map<string, Set<string>>
+  ): Promise<void> {
     // P2-1：顺带清理过期条目 —— Map 长期持有过期 Promise 会累积，
     // clearDevices 时才清空；每次进入清理一次，O(n) 极小
     const now = Date.now()
@@ -271,135 +314,165 @@ export function useScadaPointReader(): ScadaPointReader {
       if (entry.expiresAt <= now) inflightDeviceFetches.delete(key)
     }
 
-    // 进行中或 1s 复用窗口内的相同请求 → 直接共享，不发新请求
-    const existing = inflightDeviceFetches.get(asset)
-    if (existing && Date.now() < existing.expiresAt) return existing.promise
-
-    const promise = doFetchDevicePoints(asset).finally(() => {
-      // 完成后不立即删除：保留 1s 复用窗口，过期条目由下次调用或 clearDevices 清理
+    // 过滤在途 / 复用窗口内的 asset：轮询 tick、boundAssets watch、registerAssets
+    // 即时拉取等多个入口共享同一批请求，低端平板上避免重复 POST
+    const targets = Array.from(new Set(assets)).filter(asset => {
       const entry = inflightDeviceFetches.get(asset)
-      if (entry && entry.promise === promise) {
-        entry.expiresAt = Date.now() + DEVICE_FETCH_REUSE_MS
+      return !(entry && Date.now() < entry.expiresAt)
+    })
+    if (targets.length === 0) return
+
+    // 发请求前先登记在途：同一批 asset 共享同一 Promise
+    const promise = executeBatchFetch(targets, pointFilter).finally(() => {
+      // 完成后不立即删除：保留 1s 复用窗口，过期条目由下次调用或 clearDevices 清理
+      const expiresAt = Date.now() + DEVICE_FETCH_REUSE_MS
+      for (const asset of targets) {
+        const entry = inflightDeviceFetches.get(asset)
+        if (entry && entry.promise === promise) {
+          entry.expiresAt = expiresAt
+        }
       }
     })
-    inflightDeviceFetches.set(asset, { promise, expiresAt: Number.MAX_SAFE_INTEGER })
+    for (const asset of targets) {
+      inflightDeviceFetches.set(asset, { promise, expiresAt: Number.MAX_SAFE_INTEGER })
+    }
     return promise
   }
 
-  /** fetchDevicePoints 的实际实现（不含去重逻辑） */
-  async function doFetchDevicePoints(asset: string): Promise<void> {
+  /**
+   * fetchPointsBatch 的实际实现（不含去重）：
+   * 骨架缺失设备并行补拉 → 组装点位查询列表 → 单次 POST → 逐设备应用
+   */
+  async function executeBatchFetch(
+    assets: string[],
+    pointFilter?: Map<string, Set<string>>
+  ): Promise<void> {
     const epoch = devicesEpoch
     const signal = currentAbortController?.signal
     try {
-      // 骨架命中缓存：只拉读数；未命中：并行拉骨架 + 读数
-      const cachedSkeleton = skeletonCache.get(asset)
-      const tasks: Promise<any>[] = [
-        dataApi.getReadings({ asset, limit: 1, active_only: false }, { signal })
-      ]
-      if (!cachedSkeleton) {
-        tasks.push(deviceApi.listPoints(asset, { signal }))
-      }
-
-      const [readingsResult, pointsResult] = await Promise.allSettled(tasks)
-
-      // clearDevices 已发生：丢弃在途回包，避免离开页面后污染单例状态
-      if (epoch !== devicesEpoch) return
-
-      // 如果请求是被 abort 取消的，静默返回（不打 console.error）
-      const isAborted = (r: PromiseSettledResult<any> | undefined) =>
-        r?.status === 'rejected' && (r.reason as any)?.name === 'CanceledError'
-      if (isAborted(readingsResult) || isAborted(pointsResult)) return
-
-      const readings = readingsResult.status === 'fulfilled' ? readingsResult.value.readings : []
-      const reading = readings[0]
-
-      // 解析最新读数：点位值映射与历史增量追加共用一份解析结果
-      let readingData: ReadingData | undefined
-      if (reading) {
-        const { standardPoints } = parseStandardPoints(reading.standard_points)
-        readingData = { data: reading.data || {}, standardPoints, timestamp: reading.timestamp }
-      }
-
-      // 骨架来源：缓存 > 本次拉取成功 > 已有设备旧点位（保留不清空，网络抖动防护）> 空（下轮重试）
-      let points: PointConfig[]
-      if (cachedSkeleton) {
-        points = cachedSkeleton
-      } else if (pointsResult?.status === 'fulfilled') {
-        points = pointsResult.value
-        skeletonCache.set(asset, points)
-      } else {
-        const existing = devices.value.find(d => d.asset === asset)
-        if (existing) {
-          // listPoints 失败但有旧点位：原地刷新 currentValue，其余字段全部保留（含 historyCache）
-          // 同样遵循 P0-2 原地更新策略，不重建对象
-          for (const p of existing.points) {
-            const newValue = readingData?.standardPoints.get(p.name)?.value
-            if (newValue !== undefined && !Object.is(p.currentValue, newValue)) {
-              p.currentValue = newValue
-            }
-          }
-          if (readingData) appendLatestToBoundPoints(asset, readingData.timestamp, readingData)
-          return
-        }
-        // 设备首次出现且 listPoints 失败：本轮放弃，不缓存空骨架，下轮重试
-        points = []
-      }
-
-      const existingIndex = devices.value.findIndex(d => d.asset === asset)
-
-      if (existingIndex !== -1) {
-        // ── 原地更新已有设备：仅当 currentValue 真正变化时才赋值 ──
-        // 保留点位对象引用、device 对象引用、points 数组引用不变，
-        // 使下游 boundPoint computed 与 watch 在值未变时不触发，
-        // 直接削减 GC 抖动与整屏重栅格化次数（P0-2 优化）
-        const device = devices.value[existingIndex]
-        // 复用设备自带的 _pointIndex：每轮零分配；旧设备首次命中时兜底构建一次
-        if (!device._pointIndex) {
-          device._pointIndex = new Map(device.points.map(p => [p.name, p]))
-        }
-        const oldPointMap = device._pointIndex
-
-        for (const pointConfig of points) {
-          const newValue = toPointValue(asset, pointConfig, readingData).currentValue
-          const oldPoint = oldPointMap.get(pointConfig.name)
-          if (oldPoint) {
-            // 点位存在：Object.is 比较新旧值，不同才原地更新 currentValue
-            // 原地赋值不影响 historyCache 等其他属性
-            if (!Object.is(oldPoint.currentValue, newValue)) {
-              oldPoint.currentValue = newValue
-            }
-          } else {
-            // 骨架新增点位：创建新对象加入 + 同步索引
-            const newPoint = toPointValue(asset, pointConfig, readingData)
-            device.points.push(newPoint)
-            oldPointMap.set(newPoint.name, newPoint)
-          }
-        }
-        // 注意：旧点位中存在但骨架中已删除的点位暂保留不动（兼容处理）
-      } else {
-        // ── 新设备：首次出现，拉取设备元信息后初始化 ──
-        const device = await deviceApi.get(asset, { signal })
-        // 二次守卫：deviceApi.get 期间可能已发生 clearDevices
+      // 1. 骨架未就绪的设备：并行拉取点位骨架（准静态，会话级缓存）
+      const missingSkeletons = assets.filter(a => !skeletonCache.has(a))
+      if (missingSkeletons.length > 0) {
+        const results = await Promise.allSettled(
+          missingSkeletons.map(asset => deviceApi.listPoints(asset, { signal }))
+        )
+        // clearDevices 已发生：丢弃在途回包
         if (epoch !== devicesEpoch) return
-        const newDevice: ScadaDeviceValue = {
-          asset: device.asset,
-          name: device.name || device.asset,
-          pluginName: device.plugin?.name || '',
-          points: points.map(point => toPointValue(asset, point, readingData)),
-        }
-        // 首次构建 _pointIndex（O(N)，设备生命周期内只做这一次）
-        newDevice._pointIndex = new Map(newDevice.points.map(p => [p.name, p]))
-        devices.value.push(newDevice)
+        results.forEach((r, i) => {
+          if (r.status === 'fulfilled') {
+            skeletonCache.set(missingSkeletons[i], r.value)
+          }
+        })
       }
 
-      // 将本轮最新读数追加到图表绑定点位的历史缓存（内部含基线检查与 timestamp 去重）
-      if (readingData) {
-        appendLatestToBoundPoints(asset, readingData.timestamp, readingData)
+      // 2. 组装本轮 latest 查询列表：优先只查绑定点位，未提供过滤的设备查骨架全量
+      const queryPoints: Array<{ asset: string; point: string }> = []
+      for (const asset of assets) {
+        const skeleton = skeletonCache.get(asset)
+        if (!skeleton?.length) continue
+        const filter = pointFilter?.get(asset)
+        if (filter && filter.size > 0) {
+          // 仅绑定点位：请求体从"整设备数百点"收敛到"实际渲染的数十点"
+          for (const pointName of filter) {
+            queryPoints.push({ asset, point: pointName })
+          }
+        } else {
+          for (const p of skeleton) {
+            queryPoints.push({ asset, point: p.name })
+          }
+        }
+      }
+      if (queryPoints.length === 0) return
+
+      // 3. 一次 POST 合并全部设备点位查询
+      const resp = await dataApi.getLatestValues(queryPoints, { signal })
+      if (epoch !== devicesEpoch) return
+      const latestByAsset = parseLatestByAsset(resp)
+
+      // 4. 逐设备应用读数（原地更新优先，新设备初始化兜底）
+      for (const asset of assets) {
+        applyLatestToDevice(asset, latestByAsset.get(asset))
       }
     } catch (e: unknown) {
       // abort 取消的请求静默忽略，不打 error 日志
       if ((e as any)?.name === 'CanceledError') return
-      console.error(`Failed to fetch points for device ${asset}:`, e)
+      console.error(`Failed to fetch latest values for devices [${assets.join(', ')}]:`, e)
+    }
+  }
+
+  /**
+   * 将单设备的 latest Map 应用到 devices 缓存：
+   * - 已有设备：原地更新 currentValue（Object.is 比较，未变不触发 watch）
+   * - 回包缺失点位（found=false / 查询失败）：保留旧值，避免弱网抖动闪空
+   * - 新设备：pendingDeviceInits 串行化初始化，防止并发轮询重复 push
+   * - listPoints 失败的设备：本轮跳过，等下轮骨架就绪
+   */
+  function applyLatestToDevice(asset: string, latestMap: Map<string, PointLatestValue> | undefined): void {
+    const skeleton = skeletonCache.get(asset)
+    if (!skeleton) return  // 骨架未就绪（如 listPoints 失败）：本轮跳过，下轮重试
+
+    // asset / name 双匹配：兼容历史数据中 deviceId 存设备名的情况
+    const existing = devices.value.find(d => d.asset === asset || d.name === asset)
+
+    if (existing) {
+      // ── 原地更新已有设备：仅当 currentValue 真正变化时才赋值 ──
+      if (!existing._pointIndex) {
+        existing._pointIndex = new Map(existing.points.map(p => [p.name, p]))
+      }
+      const pointIndex = existing._pointIndex
+
+      for (const pointConfig of skeleton) {
+        const latest = latestMap?.get(pointConfig.name)
+        const oldPoint = pointIndex.get(pointConfig.name)
+        if (oldPoint) {
+          // 回包未含该点位：保留上一轮值，弱网点位级抖动不应清空显示值
+          if (latest === undefined) continue
+          const newValue = normalizeLatestValue(latest.value)
+          if (!Object.is(oldPoint.currentValue, newValue)) {
+            oldPoint.currentValue = newValue
+          }
+        } else {
+          // 骨架新增点位：创建新对象加入 + 同步索引
+          const newPoint = toPointValue(asset, pointConfig, latest)
+          existing.points.push(newPoint)
+          pointIndex.set(newPoint.name, newPoint)
+        }
+      }
+    } else {
+      // ── 新设备：pendingDeviceInits 保证同一 asset 只初始化一次 ──
+      // 低端平板弱网下 deviceApi.get 可能跨多个轮询周期，期间并发调用若都判定"设备不存在"
+      // 会 push 出重复设备项，导致 deviceIndex 被后者覆盖、界面值停止刷新
+      if (pendingDeviceInits.has(asset)) return
+      pendingDeviceInits.add(asset)
+      void (async () => {
+        const epoch = devicesEpoch
+        const signal = currentAbortController?.signal
+        try {
+          const device = await deviceApi.get(asset, { signal })
+          if (epoch !== devicesEpoch) return
+          const newDevice: ScadaDeviceValue = {
+            asset: device.asset,
+            name: device.name || device.asset,
+            pluginName: device.plugin?.name || '',
+            points: skeleton.map(point => toPointValue(asset, point, latestMap?.get(point.name))),
+          }
+          newDevice._pointIndex = new Map(newDevice.points.map(p => [p.name, p]))
+          devices.value.push(newDevice)
+          // 设备真正就绪后补一轮历史基线，首屏图表不必等下一轮轮询
+          if (latestMap) appendLatestToBoundPoints(asset, latestMap)
+        } catch (e) {
+          if ((e as any)?.name === 'CanceledError') return
+          console.error(`Failed to init device ${asset}:`, e)
+        } finally {
+          pendingDeviceInits.delete(asset)
+        }
+      })()
+      return
+    }
+
+    // 图表绑定点位历史增量追加（内部含基线检查与 timestamp 去重）
+    if (latestMap) {
+      appendLatestToBoundPoints(asset, latestMap)
     }
   }
 
@@ -695,6 +768,7 @@ export function useScadaPointReader(): ScadaPointReader {
 
     // 3. 重置轮询相关运行时状态
     inflightDeviceFetches.clear()
+    pendingDeviceInits.clear()
     assetDemand.clear()
     historyVersion.value = 0
 
@@ -738,6 +812,8 @@ export function useScadaPointReader(): ScadaPointReader {
       skeletonCache,
       // 设备请求 in-flight 去重表：asset → { promise, expiresAt }（完成后保留 1s 复用窗口）
       inflightDeviceFetches,
+      // 新设备初始化进行中标记：asset 集合（防止并发轮询重复 push）
+      pendingDeviceInits,
       // 设备需求注册表：asset → ownerId 集合（引用计数语义）
       assetDemand,
       // 写值保护表：pointKey → { value, expiresAt }（写后 10s 内优先使用保护值）
@@ -752,6 +828,7 @@ export function useScadaPointReader(): ScadaPointReader {
   return {
     historyVersion,
     fetchDevicePoints,
+    fetchPointsBatch,
     fetchPointHistory,
     hasPointHistory,
     getPointTrendData,
