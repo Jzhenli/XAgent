@@ -74,7 +74,7 @@
       <div class="config-group-title">
         {{ $t("settings.general.storage_config_title") }}
       </div>
-      <el-form label-width="140px" label-position="left" class="settings-form">
+      <el-form label-width="140px" label-position="left" class="settings-form storage-form">
         <!-- 存储数字配置项 -->
         <el-form-item
           v-for="field in storageFields"
@@ -394,6 +394,19 @@ const storageFields: NumberField<keyof StorageConfig>[] = [
 
 .settings-form {
   max-width: 600px;
+}
+
+/* 存储配置组：刷盘间隔等提示文案较长，放宽表单宽度并强制同行显示，避免换行 */
+.storage-form {
+  max-width: 920px;
+}
+
+.storage-form :deep(.el-form-item__content) {
+  flex-wrap: nowrap;
+}
+
+.storage-form .config-unit {
+  white-space: nowrap;
 }
 
 .settings-form :deep(.el-loading-mask) {
