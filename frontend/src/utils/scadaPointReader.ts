@@ -255,7 +255,13 @@ function appendLatestToBoundPoints(asset: string, latestMap: Map<string, PointLa
     if (!series) continue
     if (series.length > 0 && timestamp <= series[series.length - 1].timestamp) continue
 
-    const value = normalizeChartValue(latestMap.get(point.name)?.value)
+    // 写保护期内追加保护值，让趋势曲线与实时显示对齐，避免"下凹"假象
+    const protection = writeProtectionMap.get(`${asset}:${point.name}`)
+    const rawValue =
+      protection && Date.now() < protection.expiresAt
+        ? protection.value
+        : latestMap.get(point.name)?.value
+    const value = normalizeChartValue(rawValue)
     if (value === undefined) continue
 
     series.push({ timestamp, value })
@@ -436,6 +442,13 @@ export function useScadaPointReader(): ScadaPointReader {
         const latest = latestMap?.get(pointConfig.name)
         const oldPoint = pointIndex.get(pointConfig.name)
         if (oldPoint) {
+          // 写保护期门禁：跳过本轮覆盖，UI 钉死用户刚写的值（含保护已过期的顺手清理）
+          const protectionKey = `${asset}:${pointConfig.name}`
+          const protection = writeProtectionMap.get(protectionKey)
+          if (protection) {
+            if (Date.now() < protection.expiresAt) continue
+            writeProtectionMap.delete(protectionKey)
+          }
           // 回包未含该点位：保留上一轮值，弱网点位级抖动不应清空显示值
           if (latest === undefined) continue
           const newValue = normalizeLatestValue(latest.value)
@@ -690,17 +703,14 @@ export function useScadaPointReader(): ScadaPointReader {
           expiresAt: Date.now() + getWriteProtectionDuration()
         })
 
-        // 立即将保护值写入实时缓存，避免回读延迟期间显示旧值
-        const existingIndex = devices.value.findIndex(d => d.asset === deviceAsset)
-        if (existingIndex !== -1) {
-          // 原地更新：与 doFetchDevicePoints 的 P0-2 策略保持一致，
-          // 保留 device 引用、points 数组引用、其他点位引用不变，
-          // 避免 deviceIndex 重建和全组件 watcher 触发
-          const device = devices.value[existingIndex]
-          const pointIndex = device.points.findIndex(p => p.name === pointName)
-          if (pointIndex !== -1) {
-            device.points[pointIndex].currentValue = value
-          }
+        // 立即将保护值写入实时缓存，避免回读延迟期间显示旧值。
+        // device 是 byId 解析出的设备对象引用（与 devices.value 数组内同一对象，
+        // 且 byId 兼容 asset/设备名双索引），直接原地更新即可，
+        // 保留 device 引用、points 数组引用、其他点位引用不变，
+        // 避免 deviceIndex 重建和全组件 watcher 触发
+        const pointIndex = device.points.findIndex(p => p.name === pointName)
+        if (pointIndex !== -1) {
+          device.points[pointIndex].currentValue = value
         }
 
         // 复用同一 asset 的回读定时器：连续写值时只保留最后一次回读
