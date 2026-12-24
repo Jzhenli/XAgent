@@ -76,10 +76,14 @@ export interface ScadaPointReader {
   resolvePoint: (deviceId: string, pointName: string) => ScadaPointValue | null
   /** 注册设备需求（replace 语义）：订阅者声明所需资产，全新资产立即拉取一次 */
   registerAssets: (ownerId: string, assets: string[]) => void
+  /** 点位级注册（replace 语义）：ownerId 声明 设备→绑定点集；新需求立即按过滤条件拉取一次 */
+  registerPointDemands: (ownerId: string, demands: Map<string, Set<string>>) => void
   /** 注销订阅者的全部设备需求 */
   unregisterAssets: (ownerId: string) => void
   /** 当前所有订阅者需求的设备 asset 去重列表 */
   getDemandedAssets: () => string[]
+  /** 当前所有订阅者点位需求的并集：asset → Set<pointName>（轮询 pointFilter 用） */
+  getDemandedBindings: () => Map<string, Set<string>>
   /** 批量获取多台设备最新点位值：跨设备合并为一次 POST /api/data/points/latest；
    *  pointFilter 可选，命中时仅查询该设备被绑定的点位，未命中设备查询骨架全量点位 */
   fetchPointsBatch: (assets: string[], pointFilter?: Map<string, Set<string>>) => Promise<void>
@@ -168,6 +172,13 @@ const pendingDeviceInits = new Set<string>()
 
 /** 设备需求注册表：asset → 需要该资产的 ownerId 集合（引用计数），供订阅者（graphic 面板等）声明轮询需求 */
 const assetDemand = new Map<string, Set<string>>()
+
+/**
+ * 点位级需求注册表：asset → (pointName → Set<ownerId>)
+ * 订阅者声明"设备的哪些绑定点"，引用计数语义。轮询的 pointFilter 与 Graphic 图元绑定同源，
+ * 不再依赖 scada.currentPanel（避免残留上个面板的绑定，也让缓存按需创建点位）。
+ */
+const pointDemand = new Map<string, Map<string, Set<string>>>()
 
 /** 点位骨架缓存：asset → 点位定义（准静态数据，会话级缓存，clearDevices 清空），避免每轮重拉 listPoints */
 const skeletonCache = new Map<string, PointConfig[]>()
@@ -741,17 +752,83 @@ export function useScadaPointReader(): ScadaPointReader {
     }
   }
 
-  /** 注销订阅者的全部设备需求（引用计数减一，归零资产从需求表移除） */
+  /**
+   * 点位级注册（replace 语义）：ownerId 声明 设备 → 绑定点集
+   * - 先撤销该 owner 旧的点位引用（级联清空空集合）
+   * - 对"本次新出现的设备"立即按过滤条件拉取一次（fire-and-forget，复用 in-flight 去重）
+   * - 同时把设备级 assetDemand 补齐，保证 getDemandedAssets 能覆盖这些设备
+   */
+  function registerPointDemands(ownerId: string, demands: Map<string, Set<string>>): void {
+    // ① 撤销该 owner 旧点位引用
+    for (const [asset, pointMap] of pointDemand) {
+      for (const [pointName, owners] of pointMap) {
+        if (owners.delete(ownerId) && owners.size === 0) pointMap.delete(pointName)
+      }
+      if (pointMap.size === 0) pointDemand.delete(asset)
+    }
+
+    // ② 登记新需求
+    for (const [asset, points] of demands) {
+      if (!asset || !points?.size) continue
+      let pointMap = pointDemand.get(asset)
+      if (!pointMap) {
+        pointMap = new Map()
+        pointDemand.set(asset, pointMap)
+      }
+      for (const pointName of points) {
+        const owners = pointMap.get(pointName)
+        if (owners) owners.add(ownerId)
+        else pointMap.set(pointName, new Set([ownerId]))
+      }
+    }
+
+    // ③ 设备级需求同步（供 getDemandedAssets 轮询目标使用）
+    const newAssets: string[] = []
+    for (const asset of demands.keys()) {
+      let owners = assetDemand.get(asset)
+      if (!owners) {
+        owners = new Set()
+        assetDemand.set(asset, owners)
+        newAssets.push(asset)
+      }
+      owners.add(ownerId)
+    }
+
+    // ④ 新设备按点位过滤立即拉取一次（首次即为过滤查询，避免全量）
+    if (newAssets.length > 0) {
+      void fetchPointsBatch(newAssets, demands).catch(() => {})
+    }
+  }
+
+  /** 注销订阅者的全部设备需求（同时清掉其点位级需求引用） */
   function unregisterAssets(ownerId: string): void {
     for (const [asset, owners] of assetDemand) {
       owners.delete(ownerId)
       if (owners.size === 0) assetDemand.delete(asset)
+    }
+    // 同步清理点位级需求
+    for (const [asset, pointMap] of pointDemand) {
+      for (const [pointName, owners] of pointMap) {
+        if (owners.delete(ownerId) && owners.size === 0) pointMap.delete(pointName)
+      }
+      if (pointMap.size === 0) pointDemand.delete(asset)
     }
   }
 
   /** 当前所有订阅者需求的设备 asset 去重列表 */
   function getDemandedAssets(): string[] {
     return Array.from(assetDemand.keys())
+  }
+
+  /** 点位需求并集：asset → Set<pointName>（轮询 pointFilter 用） */
+  function getDemandedBindings(): Map<string, Set<string>> {
+    const merged = new Map<string, Set<string>>()
+    for (const [asset, pointMap] of pointDemand) {
+      const set = new Set<string>()
+      for (const pointName of pointMap.keys()) set.add(pointName)
+      merged.set(asset, set)
+    }
+    return merged
   }
 
   /**
@@ -770,6 +847,7 @@ export function useScadaPointReader(): ScadaPointReader {
     inflightDeviceFetches.clear()
     pendingDeviceInits.clear()
     assetDemand.clear()
+    pointDemand.clear()
     historyVersion.value = 0
 
     // 4. 清除延迟定时器（旧面板的写值回读不应触发）
@@ -816,6 +894,8 @@ export function useScadaPointReader(): ScadaPointReader {
       pendingDeviceInits,
       // 设备需求注册表：asset → ownerId 集合（引用计数语义）
       assetDemand,
+      // 点位级需求注册表：asset → (pointName → ownerId 集合)
+      pointDemand,
       // 写值保护表：pointKey → { value, expiresAt }（写后 10s 内优先使用保护值）
       writeProtectionMap,
       // 延迟回读定时器表：asset → setTimeout 句柄（连续写值仅保留最后一次回读）
@@ -836,8 +916,10 @@ export function useScadaPointReader(): ScadaPointReader {
     writePoint,
     resolvePoint,
     registerAssets,
+    registerPointDemands,
     unregisterAssets,
     getDemandedAssets,
+    getDemandedBindings,
     getCacheSnapshot,
     clearDevices,
     clearAll

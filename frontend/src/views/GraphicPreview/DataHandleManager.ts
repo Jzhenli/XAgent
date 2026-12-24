@@ -74,8 +74,8 @@ export default class DataHandleManager extends DataManager {
       return []
     }
 
-    // 注册设备需求：reader 对新资产立即拉取一次，回包后 watch 自然推送初值
-    this.reader.registerAssets(this.ownerId, this.collectAssets(subscriptions))
+    // 注册点位级需求：reader 对新设备按绑定点集立即拉取一次（过滤查询，避免全量）
+    this.reader.registerPointDemands(this.ownerId, this.collectBindingDemands(subscriptions))
 
     // 每点位 watch 响应式值：值变化（原始值 === 比较，天然去重）→ 归一化 → 推回调
     for (const subscription of subscriptions) {
@@ -119,9 +119,18 @@ export default class DataHandleManager extends DataManager {
     return Array.from(subscriptionMap.values())
   }
 
-  /** 提取订阅列表涉及的设备 asset（去重） */
-  private collectAssets(subscriptions: PointSubscription[]): string[] {
-    return Array.from(new Set(subscriptions.map(subscription => subscription.deviceId)))
+  /** 汇总订阅列表为点位级需求：asset → Set<pointName>（供 reader 过滤查询） */
+  private collectBindingDemands(subscriptions: PointSubscription[]): Map<string, Set<string>> {
+    const demands = new Map<string, Set<string>>()
+    for (const { deviceId, pointName } of subscriptions) {
+      let set = demands.get(deviceId)
+      if (!set) {
+        set = new Set<string>()
+        demands.set(deviceId, set)
+      }
+      set.add(pointName)
+    }
+    return demands
   }
 
   /** 订阅单点位值变化：布尔归一化后逐回调推送给 GraphicRender */

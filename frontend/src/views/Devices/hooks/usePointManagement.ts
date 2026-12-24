@@ -664,7 +664,11 @@ export function usePointManagement(
       )
 
       if (result.success) {
-        // BACnet priority 持久化到 metadata
+        // 写值成功：先关弹框 + 提示，避免后续优先级持久化的提前 return 把这两步吞掉
+        ElMessage.success(result.message)
+        showWriteDialog.value = false
+
+        // BACnet priority 持久化到 metadata（写值已成功，此处仅为补存，失败不影响主流程）
         if (writeForm.pluginName === 'bacnet' && writeForm.priority !== null && writeForm.priority !== undefined) {
           try {
             const currentPoint = pointStore.devices
@@ -681,9 +685,6 @@ export function usePointManagement(
             console.warn('Failed to persist BACnet priority to metadata:', metaErr)
           }
         }
-
-        ElMessage.success(result.message)
-        showWriteDialog.value = false
       } else {
         ElMessage.error(result.message)
       }

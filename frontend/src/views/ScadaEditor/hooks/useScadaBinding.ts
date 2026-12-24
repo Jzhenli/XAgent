@@ -310,8 +310,22 @@ export function useScadaPolling(options: UseScadaPollingOptions = {}) {
     if (targets.length === 0) return
 
     if (effectiveReader) {
+      // pointFilter 合并：scada 面板绑定（scada 链路）∪ reader 点位级需求（graphic 链路）
+      // 否则 graphic 页会残留上个 scada 面板的绑定，导致当前 graphic 绑定点不被轮询
+      const mergedFilters = new Map<string, Set<string>>()
+      for (const [asset, points] of boundBindings.value) {
+        mergedFilters.set(asset, new Set(points))
+      }
+      for (const [asset, points] of effectiveReader.getDemandedBindings()) {
+        const exist = mergedFilters.get(asset)
+        if (exist) {
+          points.forEach(p => exist.add(p))
+        } else {
+          mergedFilters.set(asset, new Set(points))
+        }
+      }
       // 跨设备合并为一次 POST /api/data/points/latest，且仅查询面板实际绑定的点位
-      await effectiveReader.fetchPointsBatch(targets, boundBindings.value)
+      await effectiveReader.fetchPointsBatch(targets, mergedFilters)
     } else {
       await Promise.allSettled(targets.map(asset => pointStore.fetchDevicePoints(asset)))
     }

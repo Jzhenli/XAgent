@@ -79,6 +79,9 @@ const currentPanel = ref<Project | null>(null);
 onMounted(async () => {
   // isEditing 默认 true 会短路 refreshBoundDevices，预览态需显式关闭
   scada.isEditing.value = false;
+  // Graphic 从不加载 scada 面板，清掉上一个 scada 预览残留的面板引用，
+  // 避免 useScadaPolling 的 boundBindings 误取它（filter 改由 reader 点位需求驱动）
+  scada.currentPanelId.value = null;
   await loadPanelData(true);  // 首次进入预览：强制从后端拿最新数据
 
   // 🆕 首屏加载完后，后台预加载所有项目进 IndexedDB（不阻塞遮罩）
