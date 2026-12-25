@@ -2024,6 +2024,7 @@
     "seriesItem": "序列",
     "seriesName": "序列名稱",
     "addSeriesItem": "添加序列",
+    "maxSeriesReached": "最多 {max} 個序列",
     "pieChartConfig": "餅狀圖配置",
     "pieShowDonut": "環形餅圖",
     "pieInnerRadius": "內半徑(%)",

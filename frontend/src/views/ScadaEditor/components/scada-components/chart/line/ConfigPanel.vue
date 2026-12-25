@@ -124,8 +124,15 @@
       </div>
     </div>
 
-    <div class="add-item-btn" @click="addSeriesItem">
+    <div
+      class="add-item-btn"
+      :class="{ 'add-item-btn--disabled': isMaxSeriesReached }"
+      @click="addSeriesItem"
+    >
       + {{ t('componentConfig.addSeriesItem') }}
+      <span v-if="isMaxSeriesReached" class="add-item-btn-hint">
+        {{ t('componentConfig.maxSeriesReached', { max: MAX_SERIES_COUNT }) }}
+      </span>
     </div>
 
     <!-- 全局线条样式 -->
@@ -293,6 +300,8 @@ const getSeriesDisplayName = (item: LineChartSeriesItem, index: number) => {
   return item.name?.trim() || `${t('componentConfig.seriesItem')} ${index + 1}`
 }
 
+const MAX_SERIES_COUNT = 8
+
 const DEFAULT_SERIES_COLORS = [
   '#3498db',
   '#e74c3c',
@@ -306,6 +315,8 @@ const DEFAULT_SERIES_COLORS = [
   '#c0392b',
 ]
 
+const isMaxSeriesReached = computed(() => seriesItems.value.length >= MAX_SERIES_COUNT)
+
 const updateSeriesItem = (index: number, patch: Partial<LineChartSeriesItem>) => {
   const items = [...seriesItems.value]
   items[index] = { ...items[index], ...patch }
@@ -313,6 +324,7 @@ const updateSeriesItem = (index: number, patch: Partial<LineChartSeriesItem>) =>
 }
 
 const addSeriesItem = () => {
+  if (seriesItems.value.length >= MAX_SERIES_COUNT) return
   const items = [...seriesItems.value]
   const colorIndex = items.length % DEFAULT_SERIES_COLORS.length
   const newItem: LineChartSeriesItem = {
@@ -616,5 +628,20 @@ const handleColorChange = (field: ColorField, val: string | null) => {
   border-color: var(--scada-cyan);
   color: var(--scada-cyan);
   background: rgba(34, 211, 238, 0.05);
+}
+
+.add-item-btn--disabled,
+.add-item-btn--disabled:hover {
+  opacity: 0.5;
+  cursor: not-allowed;
+  border-color: rgba(34, 211, 238, 0.15);
+  color: var(--text-tertiary);
+  background: transparent;
+}
+
+.add-item-btn-hint {
+  margin-left: 8px;
+  font-size: 11px;
+  color: var(--text-tertiary);
 }
 </style>

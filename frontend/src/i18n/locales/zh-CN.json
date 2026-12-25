@@ -2025,6 +2025,7 @@
     "seriesItem": "序列",
     "seriesName": "序列名称",
     "addSeriesItem": "添加序列",
+    "maxSeriesReached": "最多 {max} 个序列",
     "pieChartConfig": "饼状图配置",
     "pieShowDonut": "环形饼图",
     "pieInnerRadius": "内半径(%)",

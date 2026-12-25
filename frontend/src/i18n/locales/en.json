@@ -2024,6 +2024,7 @@
     "seriesItem": "Series",
     "seriesName": "Series Name",
     "addSeriesItem": "Add Series",
+    "maxSeriesReached": "Max {max} series",
     "pieChartConfig": "Pie Chart Config",
     "pieShowDonut": "Donut Chart",
     "pieInnerRadius": "Inner Radius (%)",
