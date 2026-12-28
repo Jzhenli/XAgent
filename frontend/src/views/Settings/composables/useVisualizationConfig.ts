@@ -10,8 +10,11 @@ const LAST_PREVIEW_URL_KEY = 'visualization.last_preview_url'
 const ALERT_POLLING_ENABLED_KEY = 'visualization.alert_polling_enabled'
 const WRITE_VALUE_PRIORITY_KEY = 'visualization.write_value_priority'
 const ENABLE_FLOATING_BALL_KEY = 'visualization.enable_floating_ball'
+const AUTO_REFRESH_ENABLED_KEY = 'visualization.auto_refresh_enabled'
+const AUTO_REFRESH_INTERVAL_HOURS_KEY = 'visualization.auto_refresh_interval_hours'
 const DEFAULT_POLLING_INTERVAL = 3000
 const DEFAULT_WRITE_VALUE_PRIORITY = 16
+const DEFAULT_AUTO_REFRESH_INTERVAL_HOURS = 24
 
 const createDefaultDraft = (): VisualizationConfig => ({
   pollingInterval: DEFAULT_POLLING_INTERVAL,
@@ -20,6 +23,8 @@ const createDefaultDraft = (): VisualizationConfig => ({
   alertPollingEnabled: false,
   writeValuePriority: DEFAULT_WRITE_VALUE_PRIORITY,
   enableFloatingBall: false,
+  autoRefreshEnabled: false,
+  autoRefreshIntervalHours: DEFAULT_AUTO_REFRESH_INTERVAL_HOURS,
 })
 
 export function useVisualizationConfig() {
@@ -70,6 +75,10 @@ export function useVisualizationConfig() {
         changedEntries.push([WRITE_VALUE_PRIORITY_KEY, d.writeValuePriority])
       if (d.enableFloatingBall !== s.enableFloatingBall)
         changedEntries.push([ENABLE_FLOATING_BALL_KEY, d.enableFloatingBall])
+      if (d.autoRefreshEnabled !== s.autoRefreshEnabled)
+        changedEntries.push([AUTO_REFRESH_ENABLED_KEY, d.autoRefreshEnabled])
+      if (d.autoRefreshIntervalHours !== s.autoRefreshIntervalHours)
+        changedEntries.push([AUTO_REFRESH_INTERVAL_HOURS_KEY, d.autoRefreshIntervalHours])
 
       // 2. 全部没变化 → 直接返回，不发请求也不弹 toast
       if (changedEntries.length === 0) return

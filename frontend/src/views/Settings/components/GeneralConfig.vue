@@ -198,6 +198,29 @@
             v-model="draft.enableFloatingBall"
           />
         </el-form-item>
+        <el-form-item :label="$t('settings.visualization.auto_refresh_enabled')">
+          <el-switch
+            v-model="draft.autoRefreshEnabled"
+          />
+          <span class="config-unit">
+            {{ $t("settings.visualization.auto_refresh_enabled_hint") }}
+          </span>
+        </el-form-item>
+        <el-form-item
+          v-if="draft.autoRefreshEnabled"
+          :label="$t('settings.visualization.auto_refresh_interval_hours')"
+        >
+          <el-input-number
+            v-model="draft.autoRefreshIntervalHours"
+            class="plain-input-number"
+            :min="1"
+            :max="168"
+            :step="1"
+          />
+          <span class="config-unit">
+            {{ $t("settings.visualization.unit_hours") }}
+          </span>
+        </el-form-item>
       </el-form>
     </div>
   </div>

@@ -947,7 +947,11 @@
       "alert_polling_enabled_hint": "周期性获取最新告警记录",
       "last_preview_url": "上次预览地址",
       "write_value_priority": "点位写值优先级",
-      "enable_floating_ball": "开启悬浮球"
+      "enable_floating_ball": "开启悬浮球",
+      "auto_refresh_enabled": "开启定时刷新页面",
+      "auto_refresh_enabled_hint": "开启后每隔设定小时数自动刷新一次页面",
+      "auto_refresh_interval_hours": "刷新间隔",
+      "unit_hours": "小时"
     },
     "config_saved": "其他配置已保存",
     "config_load_failed": "配置加载失败",

@@ -24,6 +24,7 @@ import App from './App.vue'
 import router from './router'
 import i18n from './i18n'
 import { useThemeStore } from './stores/theme'
+import { useAutoRefresh } from './composables/useAutoRefresh'
 import './style.css'
 
 import { i18nScope } from '@x-plateform-mono/common'
@@ -77,6 +78,13 @@ app.component('ElTooltip', GlobalTooltip)
  */
 const themeStore = useThemeStore()
 themeStore.setTheme(themeStore.theme)
+
+/**
+ * 启动定时整页刷新计时器（治理低端平板 WebView 长驻 CPU 升高问题）。
+ * 必须在 pinia 已 use 之后调用，因为 useAutoRefresh 内部读取 useSystemStore()。
+ * 模块级幂等，重复调用安全。
+ */
+useAutoRefresh()
 
 /**
  * Wait for router to be ready before mounting the app.

@@ -946,7 +946,11 @@
       "alert_polling_enabled_hint": "Periodically fetch latest alerts",
       "last_preview_url": "Last Preview URL",
       "write_value_priority": "Write Priority",
-      "enable_floating_ball": "Enable Floating Ball"
+      "enable_floating_ball": "Enable Floating Ball",
+      "auto_refresh_enabled": "Enable Scheduled Page Refresh",
+      "auto_refresh_enabled_hint": "Reload the page every configured hours",
+      "auto_refresh_interval_hours": "Refresh Interval",
+      "unit_hours": "hours"
     },
     "config_saved": "Other config saved",
     "config_load_failed": "Config Load Failed",

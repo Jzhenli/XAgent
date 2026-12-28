@@ -946,7 +946,11 @@
       "alert_polling_enabled_hint": "週期性取得最新告警記錄",
       "last_preview_url": "上次預覽地址",
       "write_value_priority": "點位寫值優先級",
-      "enable_floating_ball": "開啟懸浮球"
+      "enable_floating_ball": "開啟懸浮球",
+      "auto_refresh_enabled": "開啟定時刷新頁面",
+      "auto_refresh_enabled_hint": "開啟後每隔設定小時數自動刷新一次頁面",
+      "auto_refresh_interval_hours": "刷新間隔",
+      "unit_hours": "小時"
     },
     "config_saved": "其他配置已儲存",
     "config_load_failed": "設定載入失敗",

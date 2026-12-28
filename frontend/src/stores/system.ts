@@ -30,6 +30,10 @@ export interface VisualizationConfig {
   alertPollingEnabled: boolean
   writeValuePriority: number
   enableFloatingBall: boolean
+  /** 定时整页刷新总开关（治理低端平板 WebView 长驻 CPU 升高问题） */
+  autoRefreshEnabled: boolean
+  /** 定时刷新间隔（小时），默认 24 小时 */
+  autoRefreshIntervalHours: number
 }
 
 export const useSystemStore = defineStore('system', () => {
@@ -59,7 +63,9 @@ export const useSystemStore = defineStore('system', () => {
     lastPreviewUrl: '',
     alertPollingEnabled: false,
     writeValuePriority: 16,
-    enableFloatingBall: false
+    enableFloatingBall: false,
+    autoRefreshEnabled: false,
+    autoRefreshIntervalHours: 24
   })
 
   const loading = ref(false)
@@ -94,6 +100,12 @@ export const useSystemStore = defineStore('system', () => {
 
     const floatingBall = settings['visualization.enable_floating_ball']
     if (typeof floatingBall === 'boolean') cfg.enableFloatingBall = floatingBall
+
+    const autoRefresh = settings['visualization.auto_refresh_enabled']
+    if (typeof autoRefresh === 'boolean') cfg.autoRefreshEnabled = autoRefresh
+
+    const autoRefreshHours = settings['visualization.auto_refresh_interval_hours']
+    if (autoRefreshHours !== null && typeof autoRefreshHours === 'number') cfg.autoRefreshIntervalHours = autoRefreshHours
   }
 
   async function fetchSystemStats() {
