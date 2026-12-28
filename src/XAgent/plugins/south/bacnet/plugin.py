@@ -19,7 +19,9 @@
 
 import asyncio
 import logging
+import socket
 import time
+import zlib
 from typing import Any, Dict, List, Optional, Set
 
 from XAgent.xcore.plugins.south import SouthPluginBase
@@ -97,9 +99,103 @@ class BACnetAppManager:
     _reference_count: int = 0
 
     # COV subscriberProcessIdentifier 全局池（共享 app 的 _cov_contexts key
-    # 是 (address, pid)，多设备插件共存时 pid 必须全局唯一）
+    # 是 (address, pid)，多设备插件共存时 pid 必须全局唯一）。
+    # 跨部署（多台机器跑同一份代码订阅同一设备）时各进程的 pid 序列都会
+    # 从 1 开始计数，在按 pid（而非 地址+pid）索引订阅表的设备上会互相
+    # 覆盖订阅；connect 时由 seed_pid_base 按"本机到设备的实际出口源地址"
+    # 派生基数错开各机器的 pid 区间。派生失败（如开机网络未就绪）不置位，
+    # 后续 connect 自动重试。
     _cov_pids: Set[int] = set()
     _next_cov_pid: int = 1
+    _pid_base_seeded: bool = False
+    _pid_base_fail_logged: bool = False
+    _pid_base_lock: Optional[asyncio.Lock] = None
+    _PID_DERIVE_TIMEOUT: float = 5.0  # 派生封顶：getaddrinfo 阻塞不受 sock.settimeout 控制
+
+    @staticmethod
+    def _derive_pid_base(host: str, port: Any) -> int:
+        """按"本机到该设备的实际出口源地址"派生 pid 基数，失败返回 0。
+
+        对设备地址做 UDP connect 不发送任何报文，仅让内核按路由表选择
+        出口网卡并返回源地址 —— 多网卡（Wi-Fi/以太网/VPN/虚拟网卡）环境
+        下得到的正是设备实际看到的客户端源地址，不依赖网卡枚举顺序。
+        设备能按源地址区分的机器，派生的基数必然不同；设备无法区分的
+        机器（NAT 后同源地址），错开 pid 也无意义。
+
+        基数 = CRC32(源IP) 低 16 位 << 16，计数器占用低 16 位：单进程
+        累计分配超过 65536 个 pid 才会越过基数区间（仅长期异常重建场景
+        可能），合成值不超过 BACnet Unsigned32 上限。两台机器基数碰撞
+        概率约 1/65536。
+        """
+        try:
+            port_num = int(port)
+        except (TypeError, ValueError):
+            port_num = DEFAULT_PORT
+
+        candidates = []
+        try:
+            with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+                sock.settimeout(1.0)
+                sock.connect((host, port_num))
+                candidates.append(sock.getsockname()[0])
+        except OSError as exc:
+            logger.debug(f"pid base route probe failed for {host}:{port_num}: {exc}")
+        try:
+            candidates.append(socket.gethostbyname(socket.gethostname()))
+        except OSError:
+            pass
+
+        # 兜底：任何派生异常只降级为 base=0，绝不阻断 connect
+        try:
+            for ip in candidates:
+                if not ip or ip == "0.0.0.0" or ip.startswith(("127.", "169.254.")):
+                    continue
+                base = (zlib.crc32(socket.inet_aton(ip)) & 0xFFFF) << 16
+                logger.info(
+                    f"COV pid base {base} derived from local address {ip} "
+                    f"(device {host}:{port_num}); deployments get distinct "
+                    f"subscriberProcessIdentifier ranges"
+                )
+                return base
+        except Exception as exc:
+            logger.warning(f"COV pid base derivation error: {type(exc).__name__}: {exc}")
+        return 0
+
+    @classmethod
+    async def seed_pid_base(cls, host: str, port: Any) -> None:
+        """连接时建立 pid 基数（成功一次后进程内永久生效）。
+
+        派生涉及 DNS/路由探测（阻塞调用），放到线程执行避免卡住事件
+        循环，并以 _PID_DERIVE_TIMEOUT 封顶（getaddrinfo 阻塞不受
+        sock.settimeout 控制，超时视为本轮失败、下次 connect 重试）；
+        锁保证并发 connect 只派生一次。派生失败（如开机时网络未就绪）
+        不置位，避免修复静默失效。
+        """
+        if cls._pid_base_lock is None:
+            cls._pid_base_lock = asyncio.Lock()
+        async with cls._pid_base_lock:
+            if cls._pid_base_seeded:
+                return
+            try:
+                base = await asyncio.wait_for(
+                    asyncio.to_thread(cls._derive_pid_base, host, port),
+                    timeout=cls._PID_DERIVE_TIMEOUT,
+                )
+            except asyncio.TimeoutError:
+                base = 0
+            if base:
+                cls._next_cov_pid = base + 1
+                cls._pid_base_seeded = True
+                return
+            if cls._pid_base_fail_logged:
+                logger.debug("COV pid base still unavailable, will retry on next connect")
+                return
+            cls._pid_base_fail_logged = True
+            logger.warning(
+                "COV pid base unavailable, pids start at 1 (will retry on each "
+                "connect); multiple XAgent instances subscribing the same device "
+                "may overwrite each other's subscriptions on pid-keyed devices"
+            )
 
     @classmethod
     def acquire_cov_pid(cls) -> int:
@@ -433,6 +529,10 @@ class BACnetPlugin(SouthPluginBase):
         
         try:
             logger.info(f"Connecting to BACnet device at {self._host}:{self._port}...")
+
+            # 多台部署各自进程的 pid 都从 1 计数，先按本机出口地址错开
+            # pid 区间（见 _derive_pid_base），必须在任何 COV 订阅前完成
+            await BACnetAppManager.seed_pid_base(self._host, self._port)
 
             # 防御：若外部显式重复 connect（而没走 disconnect），先清理旧订阅，
             # 否则 _setup_point_mappings 清空 _cov_eligible 后旧 manager 无法重建。
