@@ -8,16 +8,14 @@ import { useSystemStore } from '@/stores/system'
  * 解决：按配置间隔 window.location.reload()，原地刷新当前页面（保留当前 URL），
  *       让 WebView 内核回收 DOM / 监听器 / Canvas 图层 / IndexedDB 缓存等长驻资源。
  *
- * 避让策略（避免打断用户操作 / 后台无谓刷新）：
+ * 策略（固定按配置间隔刷新）：
  *  - 开关关闭：不挂计时器。
- *  - document.hidden：跳过本次检查（页面切后台 / 锁屏）。
- *  - 最近 30s 内有 pointerdown / touchstart / keydown：把目标刷新时刻顺延 30s，
- *    直到用户停止操作 30s 后才真正 reload。
+ *  - document.hidden：跳过本次检查（页面切后台 / 锁屏时不 reload，
+ *    恢复前台后下一个 tick 若已到点则立即刷新，刷新时刻仍按配置间隔）。
  *
  * 幂等：模块级 started 标志保证 main.ts 多次调用不会重复挂 timer。
  */
 
-const INTERACTION_SKIP_MS = 30_000
 const TICK_MS = 30_000
 const HOUR_TO_MS = 3600_000
 
@@ -30,17 +28,6 @@ export function useAutoRefresh() {
   const systemStore = useSystemStore()
   let timer: number | null = null
   let nextRefreshAt = 0
-  let lastInteractionAt = Date.now()
-
-  function markInteraction() {
-    lastInteractionAt = Date.now()
-  }
-
-  function attachGlobalListeners() {
-    window.addEventListener('pointerdown', markInteraction, { passive: true })
-    window.addEventListener('touchstart', markInteraction, { passive: true })
-    window.addEventListener('keydown', markInteraction)
-  }
 
   function resetSchedule() {
     if (timer !== null) {
@@ -54,14 +41,8 @@ export function useAutoRefresh() {
     nextRefreshAt = Date.now() + cfg.autoRefreshIntervalHours * HOUR_TO_MS
 
     timer = window.setInterval(() => {
-      // 后台 / 锁屏：跳过本次检查，等到下次 tick 再判断
+      // 后台 / 锁屏：跳过本次检查，等到下次 tick 再判断（deadline 为绝对时间，不受影响）
       if (document.hidden) return
-
-      // 用户刚交互过：把目标时刻向后顺延 30s，避免正在写值/点击时被打断
-      if (Date.now() - lastInteractionAt < INTERACTION_SKIP_MS) {
-        nextRefreshAt = Date.now() + INTERACTION_SKIP_MS
-        return
-      }
 
       if (Date.now() >= nextRefreshAt) {
         window.location.reload()
@@ -77,6 +58,5 @@ export function useAutoRefresh() {
     resetSchedule,
   )
 
-  attachGlobalListeners()
   resetSchedule()
 }
