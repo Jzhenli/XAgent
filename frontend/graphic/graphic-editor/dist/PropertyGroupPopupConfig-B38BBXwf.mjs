@@ -1,7 +1,7 @@
 import { defineComponent as $, computed as V, ref as Q, watch as W, onMounted as Y, openBlock as r, createElementBlock as h, Fragment as N, renderList as B, createElementVNode as u, toDisplayString as v, unref as o, createVNode as f, createCommentVNode as D, createBlock as k } from "vue";
-import { t as l, b as y, a as S, c as Z, s as I, d as x, e as ee, f as ne } from "./index-sR0lq0O2.mjs";
+import { t as l, b as y, a as S, c as Z, s as I, d as x, e as ee, f as ne } from "./index-_6SoGUW0.mjs";
 import { XIconCpnt as oe, SelectSingle as L } from "@x-plateform-mono/common";
-import { g as ae } from "./http-Dp9t8gnt.mjs";
+import { g as ae } from "./http-BEwYTZjW.mjs";
 const te = { class: "point-bindings-render" }, le = { class: "binding-item-header" }, ie = { class: "binding-item-title" }, se = { class: "binding-item-body" }, ue = { class: "binding-row" }, re = { class: "binding-row" }, ce = { class: "binding-label" }, pe = { class: "binding-row" }, ge = { class: "binding-label" }, de = { class: "binding-row" }, fe = { class: "binding-label" }, he = { class: "binding-row" }, ve = { class: "binding-row" }, me = {
   key: 1,
   class: "binding-row"

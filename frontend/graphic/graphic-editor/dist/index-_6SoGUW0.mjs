@@ -3865,7 +3865,8 @@ const _hoisted_1$q = { class: "property-group-panel-title" }, _hoisted_2$m = { c
   __name: "TextPropertyRender",
   props: {
     label: {},
-    value: {}
+    value: {},
+    opt: {}
   },
   emits: ["changeValue"],
   setup(l, { emit: a }) {
@@ -5317,7 +5318,7 @@ const _hoisted_1$q = { class: "property-group-panel-title" }, _hoisted_2$m = { c
       ])
     ]));
   }
-}), PropertyGroupBinding = defineAsyncComponent(() => import("./PropertyGroupBinding-02QeZWu5.mjs")), PropertyGroupAlignItems = defineAsyncComponent(() => import("./PropertyGroupAlignItems-C4brLP01.mjs")), PropertyGroupOrderItems = defineAsyncComponent(() => import("./PropertyGroupOrderItems-D0NE4YIO.mjs")), PropertyGroupPopupConfig = defineAsyncComponent(() => import("./PropertyGroupPopupConfig-DMrcXL37.mjs"));
+}), PropertyGroupBinding = defineAsyncComponent(() => import("./PropertyGroupBinding--cr6kIgq.mjs")), PropertyGroupAlignItems = defineAsyncComponent(() => import("./PropertyGroupAlignItems-CFpMIfRR.mjs")), PropertyGroupOrderItems = defineAsyncComponent(() => import("./PropertyGroupOrderItems-BnGJIv-_.mjs")), PropertyGroupPopupConfig = defineAsyncComponent(() => import("./PropertyGroupPopupConfig-B38BBXwf.mjs"));
 var propertyGroupRenderType = /* @__PURE__ */ ((l) => (l.normal = "normal", l.binding = "binding", l.listBinding = "listBinding", l.alignItems = "alignItems", l.orderItems = "orderItems", l.bindingDashboard = "bindingDashboard", l.propertyGroupBackground = "propertyGroupBackground", l.propertyGroupText = "propertyGroupText", l.propertyGroupPositionSize = "propertyGroupPositionSize", l.propertyGroupViewPosition = "propertyGroupViewPosition", l.animationConfigGroup = "animationConfigGroup", l.iconPropertyConfig = "iconPropertyConfig", l.GlowEffectConfig = "GlowEffectConfig", l.popupConfigGroup = "popupConfigGroup", l))(propertyGroupRenderType || {}), brushTypes = /* @__PURE__ */ ((l) => (l.backgroundStyle = "backgroundStyle", l.textStyle = "textStyle", l.shadingColor = "shadingColor", l.iconStyle = "iconStyle", l))(brushTypes || {});
 const brushPropertiesMap = /* @__PURE__ */ new Map([
   ["backgroundStyle", [
@@ -5387,7 +5388,8 @@ const propertyGroupRenderDictionary = /* @__PURE__ */ new Map([
   ["selection", _sfc_main$z],
   ["bindingValue", _sfc_main$x],
   ["imageFile", _sfc_main$w],
-  ["text", _sfc_main$u]
+  ["text", _sfc_main$u],
+  ["bindingNavigation", defineAsyncComponent(() => import("./BindingNavButtonRender-ZjW7J7Dp.mjs"))]
 ]);
 class GMouseEvent {
   button = null;
@@ -10433,13 +10435,13 @@ function parseRichText(l, a) {
       Xt.contentHeight = getLineHeight(tr);
       var rr = retrieve2(Jt.height, Xt.contentHeight);
       if (Xt.innerHeight = rr, Qt && (rr += Qt[0] + Qt[2]), Xt.height = rr, Xt.lineHeight = retrieve3(Jt.lineHeight, a.lineHeight, rr), Xt.align = Jt && Jt.align || a.align, Xt.verticalAlign = Jt && Jt.verticalAlign || "middle", pt && f != null && Ge + Xt.lineHeight > f) {
-        var ar = n.lines.length;
-        Zt > 0 ? (Ht.tokens = Ht.tokens.slice(0, Zt), yt(Ht, Yt, Ut), n.lines = n.lines.slice(0, xt + 1)) : n.lines = n.lines.slice(0, xt), n.isTruncated = n.isTruncated || n.lines.length < ar;
+        var ir = n.lines.length;
+        Zt > 0 ? (Ht.tokens = Ht.tokens.slice(0, Zt), yt(Ht, Yt, Ut), n.lines = n.lines.slice(0, xt + 1)) : n.lines = n.lines.slice(0, xt), n.isTruncated = n.isTruncated || n.lines.length < ir;
         break e;
       }
-      var ir = Jt.width, or = ir == null || ir === "auto";
-      if (typeof ir == "string" && ir.charAt(ir.length - 1) === "%")
-        Xt.percentWidth = ir, K.push(Xt), Xt.contentWidth = getWidth(Xt.text, tr);
+      var ar = Jt.width, or = ar == null || ar === "auto";
+      if (typeof ar == "string" && ar.charAt(ar.length - 1) === "%")
+        Xt.percentWidth = ar, K.push(Xt), Xt.contentWidth = getWidth(Xt.text, tr);
       else {
         if (or) {
           var nr = Jt.backgroundColor, sr = nr && nr.image;
@@ -10864,8 +10866,8 @@ var PathProxy$1 = (function() {
           break;
         }
         case CMD$6.A:
-          var Jt = a[Ue++], Qt = a[Ue++], er = a[Ue++], tr = a[Ue++], rr = a[Ue++], ar = a[Ue++], ir = ar + rr;
-          Ue += 1, Je && (x = mathCos$4(rr) * er + Jt, R = mathSin$4(rr) * tr + Qt), pt = mathMax$9(er, tr) * mathMin$9(PI2$9, Math.abs(ar)), g = mathCos$4(ir) * er + Jt, v = mathSin$4(ir) * tr + Qt;
+          var Jt = a[Ue++], Qt = a[Ue++], er = a[Ue++], tr = a[Ue++], rr = a[Ue++], ir = a[Ue++], ar = ir + rr;
+          Ue += 1, Je && (x = mathCos$4(rr) * er + Jt, R = mathSin$4(rr) * tr + Qt), pt = mathMax$9(er, tr) * mathMin$9(PI2$9, Math.abs(ir)), g = mathCos$4(ar) * er + Jt, v = mathSin$4(ar) * tr + Qt;
           break;
         case CMD$6.R: {
           x = g = a[Ue++], R = v = a[Ue++];
@@ -10906,37 +10908,37 @@ var PathProxy$1 = (function() {
               }
               a.lineTo(Ge, Ue), V = Ge, K = Ue, Ht = 0;
             } else {
-              var ar = Qt * Qt + er * er;
-              ar > Ht && (Ut = Ge, Yt = Ue, Ht = ar);
+              var ir = Qt * Qt + er * er;
+              ir > Ht && (Ut = Ge, Yt = Ue, Ht = ir);
             }
             break;
           }
           case CMD$6.C: {
-            var ir = d[Zt++], or = d[Zt++], nr = d[Zt++], sr = d[Zt++], lr = d[Zt++], pr = d[Zt++];
+            var ar = d[Zt++], or = d[Zt++], nr = d[Zt++], sr = d[Zt++], lr = d[Zt++], pr = d[Zt++];
             if (Xe) {
               var tr = Je[yt++];
               if (ct + tr > xt) {
                 var rr = (xt - ct) / tr;
-                cubicSubdivide(V, ir, nr, lr, rr, tmpOutX$1), cubicSubdivide(K, or, sr, pr, rr, tmpOutY$1), a.bezierCurveTo(tmpOutX$1[1], tmpOutY$1[1], tmpOutX$1[2], tmpOutY$1[2], tmpOutX$1[3], tmpOutY$1[3]);
+                cubicSubdivide(V, ar, nr, lr, rr, tmpOutX$1), cubicSubdivide(K, or, sr, pr, rr, tmpOutY$1), a.bezierCurveTo(tmpOutX$1[1], tmpOutY$1[1], tmpOutX$1[2], tmpOutY$1[2], tmpOutX$1[3], tmpOutY$1[3]);
                 break e;
               }
               ct += tr;
             }
-            a.bezierCurveTo(ir, or, nr, sr, lr, pr), V = lr, K = pr;
+            a.bezierCurveTo(ar, or, nr, sr, lr, pr), V = lr, K = pr;
             break;
           }
           case CMD$6.Q: {
-            var ir = d[Zt++], or = d[Zt++], nr = d[Zt++], sr = d[Zt++];
+            var ar = d[Zt++], or = d[Zt++], nr = d[Zt++], sr = d[Zt++];
             if (Xe) {
               var tr = Je[yt++];
               if (ct + tr > xt) {
                 var rr = (xt - ct) / tr;
-                quadraticSubdivide(V, ir, nr, rr, tmpOutX$1), quadraticSubdivide(K, or, sr, rr, tmpOutY$1), a.quadraticCurveTo(tmpOutX$1[1], tmpOutY$1[1], tmpOutX$1[2], tmpOutY$1[2]);
+                quadraticSubdivide(V, ar, nr, rr, tmpOutX$1), quadraticSubdivide(K, or, sr, rr, tmpOutY$1), a.quadraticCurveTo(tmpOutX$1[1], tmpOutY$1[1], tmpOutX$1[2], tmpOutY$1[2]);
                 break e;
               }
               ct += tr;
             }
-            a.quadraticCurveTo(ir, or, nr, sr), V = nr, K = sr;
+            a.quadraticCurveTo(ar, or, nr, sr), V = nr, K = sr;
             break;
           }
           case CMD$6.A:
@@ -11620,9 +11622,9 @@ var DEFAULT_RICH_TEXT_COLOR = {
       x && this._renderBackground(n, n, Yt, Zt, K, V);
     }
     Ut += Xe / 2, f && (Ht = getTextXForPadding(pt, yt, f), xt === "top" ? Ut += f[0] : xt === "bottom" && (Ut -= f[2]));
-    for (var Xt = 0, Jt = !1, Qt = getFill("fill" in n ? n.fill : (Jt = !0, Je.fill)), er = getStroke("stroke" in n ? n.stroke : !R && (!Je.autoStroke || Jt) ? (Xt = DEFAULT_STROKE_LINE_WIDTH, Je.stroke) : null), tr = n.textShadowBlur > 0, rr = n.width != null && (n.overflow === "truncate" || n.overflow === "break" || n.overflow === "breakAll"), ar = v.calculatedLineHeight, ir = 0; ir < Ue.length; ir++) {
+    for (var Xt = 0, Jt = !1, Qt = getFill("fill" in n ? n.fill : (Jt = !0, Je.fill)), er = getStroke("stroke" in n ? n.stroke : !R && (!Je.autoStroke || Jt) ? (Xt = DEFAULT_STROKE_LINE_WIDTH, Je.stroke) : null), tr = n.textShadowBlur > 0, rr = n.width != null && (n.overflow === "truncate" || n.overflow === "break" || n.overflow === "breakAll"), ir = v.calculatedLineHeight, ar = 0; ar < Ue.length; ar++) {
       var or = this._getOrCreateChild(TSpan), nr = or.createStyle();
-      or.useStyle(nr), nr.text = Ue[ir], nr.x = Ht, nr.y = Ut, nr.textAlign = yt, nr.textBaseline = "middle", nr.opacity = n.opacity, nr.strokeFirst = !0, tr && (nr.shadowBlur = n.textShadowBlur || 0, nr.shadowColor = n.textShadowColor || "transparent", nr.shadowOffsetX = n.textShadowOffsetX || 0, nr.shadowOffsetY = n.textShadowOffsetY || 0), nr.stroke = er, nr.fill = Qt, er && (nr.lineWidth = n.lineWidth || Xt, nr.lineDash = n.lineDash, nr.lineDashOffset = n.lineDashOffset || 0), nr.font = d, setSeparateFont(nr, n), Ut += Xe, rr && or.setBoundingRect(new BoundingRect(adjustTextX(nr.x, Ge, nr.textAlign), adjustTextY(nr.y, ar, nr.textBaseline), Ge, ar));
+      or.useStyle(nr), nr.text = Ue[ar], nr.x = Ht, nr.y = Ut, nr.textAlign = yt, nr.textBaseline = "middle", nr.opacity = n.opacity, nr.strokeFirst = !0, tr && (nr.shadowBlur = n.textShadowBlur || 0, nr.shadowColor = n.textShadowColor || "transparent", nr.shadowOffsetX = n.textShadowOffsetX || 0, nr.shadowOffsetY = n.textShadowOffsetY || 0), nr.stroke = er, nr.fill = Qt, er && (nr.lineWidth = n.lineWidth || Xt, nr.lineDash = n.lineDash, nr.lineDashOffset = n.lineDashOffset || 0), nr.font = d, setSeparateFont(nr, n), Ut += Xe, rr && or.setBoundingRect(new BoundingRect(adjustTextX(nr.x, Ge, nr.textAlign), adjustTextY(nr.y, ir, nr.textBaseline), Ge, ir));
     }
   }, a.prototype._updateRichTexts = function() {
     var n = this.style, d = getStyleText(n), f = parseRichText(d, n), g = f.width, v = f.outerWidth, x = f.outerHeight, R = n.padding, V = n.x || 0, K = n.y || 0, Ge = this._defaultStyle, Ue = n.align || Ge.align, Xe = n.verticalAlign || Ge.verticalAlign;
@@ -11632,12 +11634,12 @@ var DEFAULT_RICH_TEXT_COLOR = {
     var xt = ct + g;
     needDrawBackground(n) && this._renderBackground(n, n, Je, pt, v, x);
     for (var Ht = !!n.backgroundColor, Ut = 0; Ut < f.lines.length; Ut++) {
-      for (var Yt = f.lines[Ut], Zt = Yt.tokens, Xt = Zt.length, Jt = Yt.lineHeight, Qt = Yt.width, er = 0, tr = ct, rr = xt, ar = Xt - 1, ir = void 0; er < Xt && (ir = Zt[er], !ir.align || ir.align === "left"); )
-        this._placeToken(ir, n, Jt, yt, tr, "left", Ht), Qt -= ir.width, tr += ir.width, er++;
-      for (; ar >= 0 && (ir = Zt[ar], ir.align === "right"); )
-        this._placeToken(ir, n, Jt, yt, rr, "right", Ht), Qt -= ir.width, rr -= ir.width, ar--;
-      for (tr += (g - (tr - ct) - (xt - rr) - Qt) / 2; er <= ar; )
-        ir = Zt[er], this._placeToken(ir, n, Jt, yt, tr + ir.width / 2, "center", Ht), tr += ir.width, er++;
+      for (var Yt = f.lines[Ut], Zt = Yt.tokens, Xt = Zt.length, Jt = Yt.lineHeight, Qt = Yt.width, er = 0, tr = ct, rr = xt, ir = Xt - 1, ar = void 0; er < Xt && (ar = Zt[er], !ar.align || ar.align === "left"); )
+        this._placeToken(ar, n, Jt, yt, tr, "left", Ht), Qt -= ar.width, tr += ar.width, er++;
+      for (; ir >= 0 && (ar = Zt[ir], ar.align === "right"); )
+        this._placeToken(ar, n, Jt, yt, rr, "right", Ht), Qt -= ar.width, rr -= ar.width, ir--;
+      for (tr += (g - (tr - ct) - (xt - rr) - Qt) / 2; er <= ir; )
+        ar = Zt[er], this._placeToken(ar, n, Jt, yt, tr + ar.width / 2, "center", Ht), tr += ar.width, er++;
       yt += Jt;
     }
   }, a.prototype._placeToken = function(n, d, f, g, v, x, R) {
@@ -12308,8 +12310,8 @@ function intersect(l, a, n, d, f, g, v, x) {
     return Ue = (K * (a - g) - Ge * (l - f)) / Ue, [l + Ue * R, a + Ue * V];
 }
 function computeCornerTangents(l, a, n, d, f, g, v) {
-  var x = l - n, R = a - d, V = (v ? g : -g) / mathSqrt(x * x + R * R), K = V * R, Ge = -V * x, Ue = l + K, Xe = a + Ge, Je = n + K, pt = d + Ge, ct = (Ue + Je) / 2, yt = (Xe + pt) / 2, xt = Je - Ue, Ht = pt - Xe, Ut = xt * xt + Ht * Ht, Yt = f - g, Zt = Ue * pt - Je * Xe, Xt = (Ht < 0 ? -1 : 1) * mathSqrt(mathMax$8(0, Yt * Yt * Ut - Zt * Zt)), Jt = (Zt * Ht - xt * Xt) / Ut, Qt = (-Zt * xt - Ht * Xt) / Ut, er = (Zt * Ht + xt * Xt) / Ut, tr = (-Zt * xt + Ht * Xt) / Ut, rr = Jt - ct, ar = Qt - yt, ir = er - ct, or = tr - yt;
-  return rr * rr + ar * ar > ir * ir + or * or && (Jt = er, Qt = tr), {
+  var x = l - n, R = a - d, V = (v ? g : -g) / mathSqrt(x * x + R * R), K = V * R, Ge = -V * x, Ue = l + K, Xe = a + Ge, Je = n + K, pt = d + Ge, ct = (Ue + Je) / 2, yt = (Xe + pt) / 2, xt = Je - Ue, Ht = pt - Xe, Ut = xt * xt + Ht * Ht, Yt = f - g, Zt = Ue * pt - Je * Xe, Xt = (Ht < 0 ? -1 : 1) * mathSqrt(mathMax$8(0, Yt * Yt * Ut - Zt * Zt)), Jt = (Zt * Ht - xt * Xt) / Ut, Qt = (-Zt * xt - Ht * Xt) / Ut, er = (Zt * Ht + xt * Xt) / Ut, tr = (-Zt * xt + Ht * Xt) / Ut, rr = Jt - ct, ir = Qt - yt, ar = er - ct, or = tr - yt;
+  return rr * rr + ir * ir > ar * ar + or * or && (Jt = er, Qt = tr), {
     cx: Jt,
     cy: Qt,
     x0: -K,
@@ -12344,13 +12346,13 @@ function buildPath$1(l, a) {
       else if (Xe > PI2$5 - e)
         l.moveTo(K + d * mathCos$2(R), Ge + d * mathSin$2(R)), l.arc(K, Ge, d, R, V, !Ue), f > e && (l.moveTo(K + f * mathCos$2(V), Ge + f * mathSin$2(V)), l.arc(K, Ge, f, V, R, Ue));
       else {
-        var pt = void 0, ct = void 0, yt = void 0, xt = void 0, Ht = void 0, Ut = void 0, Yt = void 0, Zt = void 0, Xt = void 0, Jt = void 0, Qt = void 0, er = void 0, tr = void 0, rr = void 0, ar = void 0, ir = void 0, or = d * mathCos$2(R), nr = d * mathSin$2(R), sr = f * mathCos$2(V), lr = f * mathSin$2(V), pr = Xe > e;
+        var pt = void 0, ct = void 0, yt = void 0, xt = void 0, Ht = void 0, Ut = void 0, Yt = void 0, Zt = void 0, Xt = void 0, Jt = void 0, Qt = void 0, er = void 0, tr = void 0, rr = void 0, ir = void 0, ar = void 0, or = d * mathCos$2(R), nr = d * mathSin$2(R), sr = f * mathCos$2(V), lr = f * mathSin$2(V), pr = Xe > e;
         if (pr) {
           var ur = a.cornerRadius;
           ur && (n = normalizeCornerRadius(ur), pt = n[0], ct = n[1], yt = n[2], xt = n[3]);
           var cr = mathAbs$2(d - f) / 2;
-          if (Ht = mathMin$8(cr, yt), Ut = mathMin$8(cr, xt), Yt = mathMin$8(cr, pt), Zt = mathMin$8(cr, ct), Qt = Xt = mathMax$8(Ht, Ut), er = Jt = mathMax$8(Yt, Zt), (Xt > e || Jt > e) && (tr = d * mathCos$2(V), rr = d * mathSin$2(V), ar = f * mathCos$2(R), ir = f * mathSin$2(R), Xe < PI$7)) {
-            var hr = intersect(or, nr, ar, ir, tr, rr, sr, lr);
+          if (Ht = mathMin$8(cr, yt), Ut = mathMin$8(cr, xt), Yt = mathMin$8(cr, pt), Zt = mathMin$8(cr, ct), Qt = Xt = mathMax$8(Ht, Ut), er = Jt = mathMax$8(Yt, Zt), (Xt > e || Jt > e) && (tr = d * mathCos$2(V), rr = d * mathSin$2(V), ir = f * mathCos$2(R), ar = f * mathSin$2(R), Xe < PI$7)) {
+            var hr = intersect(or, nr, ir, ar, tr, rr, sr, lr);
             if (hr) {
               var fr = or - hr[0], dr = nr - hr[1], gr = tr - hr[0], yr = rr - hr[1], Cr = 1 / mathSin$2(mathACos((fr * gr + dr * yr) / (mathSqrt(fr * fr + dr * dr) * mathSqrt(gr * gr + yr * yr))) / 2), br = mathSqrt(hr[0] * hr[0] + hr[1] * hr[1]);
               Qt = mathMin$8(Xt, (d - br) / (Cr + 1)), er = mathMin$8(Jt, (f - br) / (Cr - 1));
@@ -12360,14 +12362,14 @@ function buildPath$1(l, a) {
         if (!pr)
           l.moveTo(K + or, Ge + nr);
         else if (Qt > e) {
-          var vr = mathMin$8(yt, Qt), Sr = mathMin$8(xt, Qt), mr = computeCornerTangents(ar, ir, or, nr, d, vr, Ue), _r = computeCornerTangents(tr, rr, sr, lr, d, Sr, Ue);
+          var vr = mathMin$8(yt, Qt), Sr = mathMin$8(xt, Qt), mr = computeCornerTangents(ir, ar, or, nr, d, vr, Ue), _r = computeCornerTangents(tr, rr, sr, lr, d, Sr, Ue);
           l.moveTo(K + mr.cx + mr.x0, Ge + mr.cy + mr.y0), Qt < Xt && vr === Sr ? l.arc(K + mr.cx, Ge + mr.cy, Qt, mathATan2(mr.y0, mr.x0), mathATan2(_r.y0, _r.x0), !Ue) : (vr > 0 && l.arc(K + mr.cx, Ge + mr.cy, vr, mathATan2(mr.y0, mr.x0), mathATan2(mr.y1, mr.x1), !Ue), l.arc(K, Ge, d, mathATan2(mr.cy + mr.y1, mr.cx + mr.x1), mathATan2(_r.cy + _r.y1, _r.cx + _r.x1), !Ue), Sr > 0 && l.arc(K + _r.cx, Ge + _r.cy, Sr, mathATan2(_r.y1, _r.x1), mathATan2(_r.y0, _r.x0), !Ue));
         } else
           l.moveTo(K + or, Ge + nr), l.arc(K, Ge, d, R, V, !Ue);
         if (!(f > e) || !pr)
           l.lineTo(K + sr, Ge + lr);
         else if (er > e) {
-          var vr = mathMin$8(pt, er), Sr = mathMin$8(ct, er), mr = computeCornerTangents(sr, lr, tr, rr, f, -Sr, Ue), _r = computeCornerTangents(or, nr, ar, ir, f, -vr, Ue);
+          var vr = mathMin$8(pt, er), Sr = mathMin$8(ct, er), mr = computeCornerTangents(sr, lr, tr, rr, f, -Sr, Ue), _r = computeCornerTangents(or, nr, ir, ar, f, -vr, Ue);
           l.lineTo(K + mr.cx + mr.x0, Ge + mr.cy + mr.y0), er < Jt && vr === Sr ? l.arc(K + mr.cx, Ge + mr.cy, er, mathATan2(mr.y0, mr.x0), mathATan2(_r.y0, _r.x0), !Ue) : (Sr > 0 && l.arc(K + mr.cx, Ge + mr.cy, Sr, mathATan2(mr.y0, mr.x0), mathATan2(mr.y1, mr.x1), !Ue), l.arc(K, Ge, f, mathATan2(mr.cy + mr.y1, mr.cx + mr.x1), mathATan2(_r.cy + _r.y1, _r.cx + _r.x1), Ue), vr > 0 && l.arc(K + _r.cx, Ge + _r.cy, vr, mathATan2(_r.y1, _r.x1), mathATan2(_r.y0, _r.x0), !Ue));
         } else
           l.lineTo(K + sr, Ge + lr), l.arc(K, Ge, f, V, R, Ue);
@@ -14581,10 +14583,10 @@ echarts.use([` + rr + "]);" : "Unknown series " + tr));
             if (Xt && Xt.constructor === er)
               Xt.name = Yt.keyInfo.name, Xt.mergeOption(Jt, this), Xt.optionUpdated(Jt, !1);
             else {
-              var ar = extend({
+              var ir = extend({
                 componentIndex: Zt
               }, Yt.keyInfo);
-              Xt = new er(Jt, this, this, ar), extend(Xt, ar), Yt.brandNew && (Xt.__requireNewView = !0), Xt.init(Jt, this, this), Xt.optionUpdated(null, !0);
+              Xt = new er(Jt, this, this, ir), extend(Xt, ir), Yt.brandNew && (Xt.__requireNewView = !0), Xt.init(Jt, this, this), Xt.optionUpdated(null, !0);
             }
           }
           Xt ? (ct.push(Xt.option), yt.push(Xt), xt++) : (ct.push(void 0), yt.push(void 0));
@@ -18181,11 +18183,11 @@ function createOrUpdatePatternFromDecal(l, a) {
     }, Xt = Qt(), Jt;
     Yt && (Yt.width = Xt.width * n, Yt.height = Xt.height * n, Jt = Yt.getContext("2d")), er(), Ge && decalCache.put(Je, Yt || Zt), V.image = Yt, V.svgElement = Zt, V.svgWidth = Xt.width, V.svgHeight = Xt.height;
     function Qt() {
-      for (var tr = 1, rr = 0, ar = Ht.length; rr < ar; ++rr)
+      for (var tr = 1, rr = 0, ir = Ht.length; rr < ir; ++rr)
         tr = getLeastCommonMultiple(tr, Ht[rr]);
-      for (var ir = 1, rr = 0, ar = xt.length; rr < ar; ++rr)
-        ir = getLeastCommonMultiple(ir, xt[rr].length);
-      tr *= ir;
+      for (var ar = 1, rr = 0, ir = xt.length; rr < ir; ++rr)
+        ar = getLeastCommonMultiple(ar, xt[rr].length);
+      tr *= ar;
       var or = Ut * Ht.length * xt.length;
       if (process.env.NODE_ENV !== "production") {
         var nr = function(sr) {
@@ -18204,22 +18206,22 @@ function createOrUpdatePatternFromDecal(l, a) {
         tr += yt[rr];
       if (tr <= 0)
         return;
-      for (var ar = -Ut, ir = 0, or = 0, nr = 0; ar < Xt.height; ) {
-        if (ir % 2 === 0) {
+      for (var ir = -Ut, ar = 0, or = 0, nr = 0; ir < Xt.height; ) {
+        if (ar % 2 === 0) {
           for (var sr = or / 2 % xt.length, lr = 0, pr = 0, ur = 0; lr < Xt.width * 2; ) {
             for (var cr = 0, rr = 0; rr < ct[nr].length; ++rr)
               cr += ct[nr][rr];
             if (cr <= 0)
               break;
             if (pr % 2 === 0) {
-              var hr = (1 - v.symbolSize) * 0.5, fr = lr + ct[nr][pr] * hr, dr = ar + yt[ir] * hr, gr = ct[nr][pr] * v.symbolSize, yr = yt[ir] * v.symbolSize, Cr = ur / 2 % xt[sr].length;
+              var hr = (1 - v.symbolSize) * 0.5, fr = lr + ct[nr][pr] * hr, dr = ir + yt[ar] * hr, gr = ct[nr][pr] * v.symbolSize, yr = yt[ar] * v.symbolSize, Cr = ur / 2 % xt[sr].length;
               br(fr, dr, gr, yr, xt[sr][Cr]);
             }
             lr += ct[nr][pr], ++ur, ++pr, pr === ct[nr].length && (pr = 0);
           }
           ++nr, nr === ct.length && (nr = 0);
         }
-        ar += yt[ir], ++or, ++ir, ir === yt.length && (ir = 0);
+        ir += yt[ar], ++or, ++ar, ar === yt.length && (ar = 0);
       }
       function br(vr, Sr, mr, _r, Tr) {
         var wr = f ? 1 : n, xr = createSymbol$1(Tr, vr * wr, Sr * wr, mr * wr, _r * wr, v.color, v.symbolKeepAspect);
@@ -18920,20 +18922,20 @@ var prepare, prepareView, updateDirectly, updateMethods, doConvertPixel, updateS
         var Xe = this, Je = this.getModel(), pt = Ge.type, ct = Ge.escapeConnect, yt = actions[pt], xt = yt.actionInfo, Ht = (xt.update || "update").split(":"), Ut = Ht.pop(), Yt = Ht[0] != null && parseClassType(Ht[0]);
         this[IN_MAIN_PROCESS_KEY] = !0;
         var Zt = [Ge], Xt = !1;
-        Ge.batch && (Xt = !0, Zt = map$1(Ge.batch, function(ir) {
-          return ir = defaults(extend({}, ir), Ge), ir.batch = null, ir;
+        Ge.batch && (Xt = !0, Zt = map$1(Ge.batch, function(ar) {
+          return ar = defaults(extend({}, ar), Ge), ar.batch = null, ar;
         }));
         var Jt = [], Qt, er = isSelectChangePayload(Ge), tr = isHighDownPayload(Ge);
-        if (tr && allLeaveBlur(this._api), each$f(Zt, function(ir) {
-          if (Qt = yt.action(ir, Xe._model, Xe._api), Qt = Qt || extend({}, ir), Qt.type = xt.event || Qt.type, Jt.push(Qt), tr) {
+        if (tr && allLeaveBlur(this._api), each$f(Zt, function(ar) {
+          if (Qt = yt.action(ar, Xe._model, Xe._api), Qt = Qt || extend({}, ar), Qt.type = xt.event || Qt.type, Jt.push(Qt), tr) {
             var or = preParseFinder(Ge), nr = or.queryOptionMap, sr = or.mainTypeSpecified, lr = sr ? nr.keys()[0] : "series";
-            updateDirectly(Xe, Ut, ir, lr), markStatusToUpdate(Xe);
-          } else er ? (updateDirectly(Xe, Ut, ir, "series"), markStatusToUpdate(Xe)) : Yt && updateDirectly(Xe, Ut, ir, Yt.main, Yt.sub);
+            updateDirectly(Xe, Ut, ar, lr), markStatusToUpdate(Xe);
+          } else er ? (updateDirectly(Xe, Ut, ar, "series"), markStatusToUpdate(Xe)) : Yt && updateDirectly(Xe, Ut, ar, Yt.main, Yt.sub);
         }), Ut !== "none" && !tr && !er && !Yt)
           try {
             this[PENDING_UPDATE] ? (prepare(this), updateMethods.update.call(this, Ge), this[PENDING_UPDATE] = null) : updateMethods[Ut].call(this, Ge);
-          } catch (ir) {
-            throw this[IN_MAIN_PROCESS_KEY] = !1, ir;
+          } catch (ar) {
+            throw this[IN_MAIN_PROCESS_KEY] = !1, ar;
           }
         if (Xt ? Qt = {
           type: xt.event || pt,
@@ -18942,7 +18944,7 @@ var prepare, prepareView, updateDirectly, updateMethods, doConvertPixel, updateS
         } : Qt = Jt[0], this[IN_MAIN_PROCESS_KEY] = !1, !Ue) {
           var rr = this._messageCenter;
           if (rr.trigger(Qt.type, Qt), er) {
-            var ar = {
+            var ir = {
               type: "selectchanged",
               escapeConnect: ct,
               selected: getAllSelectedIndices(Je),
@@ -18950,7 +18952,7 @@ var prepare, prepareView, updateDirectly, updateMethods, doConvertPixel, updateS
               fromAction: Ge.type,
               fromActionPayload: Ge
             };
-            rr.trigger(ar.type, ar);
+            rr.trigger(ir.type, ir);
           }
         }
       }, flushPendingActions = function(Ge) {
@@ -19877,10 +19879,10 @@ function prepareSeriesDataSchema(l, a) {
     if (er < 0) {
       var tr = d[Qt], rr = isObject$3(tr) ? tr : {
         name: tr
-      }, ar = new SeriesDimensionDefine(), ir = rr.name;
-      ir != null && V.get(ir) != null && (ar.name = ar.displayName = ir), rr.type != null && (ar.type = rr.type), rr.displayName != null && (ar.displayName = rr.displayName);
+      }, ir = new SeriesDimensionDefine(), ar = rr.name;
+      ar != null && V.get(ar) != null && (ir.name = ir.displayName = ar), rr.type != null && (ir.type = rr.type), rr.displayName != null && (ir.displayName = rr.displayName);
       var or = g.length;
-      return Ue[Qt] = or, ar.storeDimIndex = Qt, g.push(ar), ar;
+      return Ue[Qt] = or, ir.storeDimIndex = Qt, g.push(ir), ir;
     }
     return g[er];
   }
@@ -19894,20 +19896,20 @@ function prepareSeriesDataSchema(l, a) {
       return;
     }
     var rr = Ge.set(er, []);
-    each$f(tr, function(ar, ir) {
-      var or = isString(ar) ? V.get(ar) : ar;
-      or != null && or < v && (rr[ir] = or, ct(Je(or), er, ir));
+    each$f(tr, function(ir, ar) {
+      var or = isString(ir) ? V.get(ir) : ir;
+      or != null && or < v && (rr[ar] = or, ct(Je(or), er, ar));
     });
   });
   var pt = 0;
   each$f(n, function(Qt) {
-    var er, tr, rr, ar;
+    var er, tr, rr, ir;
     if (isString(Qt))
-      er = Qt, ar = {};
+      er = Qt, ir = {};
     else {
-      ar = Qt, er = ar.name;
-      var ir = ar.ordinalMeta;
-      ar.ordinalMeta = null, ar = extend({}, ar), ar.ordinalMeta = ir, tr = ar.dimsDef, rr = ar.otherDims, ar.name = ar.coordDim = ar.coordDimIndex = ar.dimsDef = ar.otherDims = null;
+      ir = Qt, er = ir.name;
+      var ar = ir.ordinalMeta;
+      ir.ordinalMeta = null, ir = extend({}, ir), ir.ordinalMeta = ar, tr = ir.dimsDef, rr = ir.otherDims, ir.name = ir.coordDim = ir.coordDimIndex = ir.dimsDef = ir.otherDims = null;
     }
     var or = Ge.get(er);
     if (or !== !1) {
@@ -19919,7 +19921,7 @@ function prepareSeriesDataSchema(l, a) {
         }
       each$f(or, function(sr, lr) {
         var pr = Je(sr);
-        if (R && ar.type != null && (pr.type = ar.type), ct(defaults(pr, ar), er, lr), pr.name == null && tr) {
+        if (R && ir.type != null && (pr.type = ir.type), ct(defaults(pr, ir), er, lr), pr.name == null && tr) {
           var ur = tr[lr];
           !isObject$3(ur) && (ur = {
             name: ur
@@ -20571,31 +20573,31 @@ function createProgressiveLayout(l) {
         var n = a.getData(), d = a.coordinateSystem, f = d.getBaseAxis(), g = d.getOtherAxis(f), v = n.getDimensionIndex(n.mapDimension(g.dim)), x = n.getDimensionIndex(n.mapDimension(f.dim)), R = a.get("showBackground", !0), V = n.mapDimension(g.dim), K = n.getCalculationInfo("stackResultDimension"), Ge = isDimensionStacked(n, V) && !!n.getCalculationInfo("stackedOnSeries"), Ue = g.isHorizontal(), Xe = getValueAxisStart(f, g), Je = isInLargeMode(a), pt = a.get("barMinHeight") || 0, ct = K && n.getDimensionIndex(K), yt = n.getLayout("size"), xt = n.getLayout("offset");
         return {
           progress: function(Ht, Ut) {
-            for (var Yt = Ht.count, Zt = Je && createFloat32Array(Yt * 3), Xt = Je && R && createFloat32Array(Yt * 3), Jt = Je && createFloat32Array(Yt), Qt = d.master.getRect(), er = Ue ? Qt.width : Qt.height, tr, rr = Ut.getStore(), ar = 0; (tr = Ht.next()) != null; ) {
-              var ir = rr.get(Ge ? ct : v, tr), or = rr.get(x, tr), nr = Xe, sr = void 0;
-              Ge && (sr = +ir - rr.get(v, tr));
+            for (var Yt = Ht.count, Zt = Je && createFloat32Array(Yt * 3), Xt = Je && R && createFloat32Array(Yt * 3), Jt = Je && createFloat32Array(Yt), Qt = d.master.getRect(), er = Ue ? Qt.width : Qt.height, tr, rr = Ut.getStore(), ir = 0; (tr = Ht.next()) != null; ) {
+              var ar = rr.get(Ge ? ct : v, tr), or = rr.get(x, tr), nr = Xe, sr = void 0;
+              Ge && (sr = +ar - rr.get(v, tr));
               var lr = void 0, pr = void 0, ur = void 0, cr = void 0;
               if (Ue) {
-                var hr = d.dataToPoint([ir, or]);
+                var hr = d.dataToPoint([ar, or]);
                 if (Ge) {
                   var fr = d.dataToPoint([sr, or]);
                   nr = fr[0];
                 }
                 lr = nr, pr = hr[1] + xt, ur = hr[0] - nr, cr = yt, Math.abs(ur) < pt && (ur = (ur < 0 ? -1 : 1) * pt);
               } else {
-                var hr = d.dataToPoint([or, ir]);
+                var hr = d.dataToPoint([or, ar]);
                 if (Ge) {
                   var fr = d.dataToPoint([or, sr]);
                   nr = fr[1];
                 }
                 lr = hr[0] + xt, pr = nr, ur = yt, cr = hr[1] - nr, Math.abs(cr) < pt && (cr = (cr <= 0 ? -1 : 1) * pt);
               }
-              Je ? (Zt[ar] = lr, Zt[ar + 1] = pr, Zt[ar + 2] = Ue ? ur : cr, Xt && (Xt[ar] = Ue ? Qt.x : lr, Xt[ar + 1] = Ue ? pr : Qt.y, Xt[ar + 2] = er), Jt[tr] = tr) : Ut.setItemLayout(tr, {
+              Je ? (Zt[ir] = lr, Zt[ir + 1] = pr, Zt[ir + 2] = Ue ? ur : cr, Xt && (Xt[ir] = Ue ? Qt.x : lr, Xt[ir + 1] = Ue ? pr : Qt.y, Xt[ir + 2] = er), Jt[tr] = tr) : Ut.setItemLayout(tr, {
                 x: lr,
                 y: pr,
                 width: ur,
                 height: cr
-              }), ar += 3;
+              }), ir += 3;
             }
             Je && Ut.setLayout({
               largePoints: Zt,
@@ -20761,20 +20763,20 @@ function getFirstTimestampOfUnit(l, a, n) {
 }
 function getIntervalTicks(l, a, n, d) {
   var f = 1e4, g = timeUnits, v = 0;
-  function x(er, tr, rr, ar, ir, or, nr) {
-    for (var sr = new Date(tr), lr = tr, pr = sr[ar](); lr < rr && lr <= d[1]; )
+  function x(er, tr, rr, ir, ar, or, nr) {
+    for (var sr = new Date(tr), lr = tr, pr = sr[ir](); lr < rr && lr <= d[1]; )
       nr.push({
         value: lr
-      }), pr += er, sr[ir](pr), lr = sr.getTime();
+      }), pr += er, sr[ar](pr), lr = sr.getTime();
     nr.push({
       value: lr,
       notAdd: !0
     });
   }
   function R(er, tr, rr) {
-    var ar = [], ir = !tr.length;
+    var ir = [], ar = !tr.length;
     if (!isUnitValueSame(getPrimaryTimeUnit(er), d[0], d[1], n)) {
-      ir && (tr = [{
+      ar && (tr = [{
         // TODO Optimize. Not include so may ticks.
         value: getFirstTimestampOfUnit(new Date(d[0]), er, n)
       }, {
@@ -20814,14 +20816,14 @@ function getIntervalTicks(l, a, n, d) {
               lr = getMillisecondsInterval(a), pr = millisecondsGetterName(n), ur = millisecondsSetterName(n);
               break;
           }
-          x(lr, nr, sr, pr, ur, cr, ar), er === "year" && rr.length > 1 && or === 0 && rr.unshift({
+          x(lr, nr, sr, pr, ur, cr, ir), er === "year" && rr.length > 1 && or === 0 && rr.unshift({
             value: rr[0].value - lr
           });
         }
       }
-      for (var or = 0; or < ar.length; or++)
-        rr.push(ar[or]);
-      return ar;
+      for (var or = 0; or < ir.length; or++)
+        rr.push(ir[or]);
+      return ir;
     }
   }
   for (var V = [], K = [], Ge = 0, Ue = 0, Xe = 0; Xe < g.length && v++ < f; ++Xe) {
@@ -21887,16 +21889,16 @@ function shiftLayout(l, a, n, d, f, g) {
       Jt.push(rr), Qt += rr;
     }
     if (Qt) {
-      var ar = Math.min(Math.abs(Zt) / Qt, Xt);
+      var ir = Math.min(Math.abs(Zt) / Qt, Xt);
       if (Zt > 0)
         for (var er = 0; er < v - 1; er++) {
-          var ir = Jt[er] * ar;
-          Ht(ir, 0, er + 1);
+          var ar = Jt[er] * ir;
+          Ht(ar, 0, er + 1);
         }
       else
         for (var er = v - 1; er > 0; er--) {
-          var ir = Jt[er - 1] * ar;
-          Ht(-ir, er, v);
+          var ar = Jt[er - 1] * ir;
+          Ht(-ar, er, v);
         }
     }
   }
@@ -22459,31 +22461,31 @@ function createCSSAnimation(l, a, n, d) {
       var tr = Ht[er], rr = tr.targetName;
       rr ? rr === "shape" && Qt(tr, Zt) : !d && Qt(tr, Yt);
     }
-    for (var ar in Yt) {
-      var ir = {};
-      copyTransform(ir, l), extend(ir, Yt[ar]);
-      var or = getSRTTransformString(ir), nr = Yt[ar][Jt];
-      Xt[ar] = or ? {
+    for (var ir in Yt) {
+      var ar = {};
+      copyTransform(ar, l), extend(ar, Yt[ir]);
+      var or = getSRTTransformString(ar), nr = Yt[ir][Jt];
+      Xt[ir] = or ? {
         transform: or
-      } : {}, setTransformOrigin(Xt[ar], ir), nr && (Xt[ar][Jt] = nr);
+      } : {}, setTransformOrigin(Xt[ir], ar), nr && (Xt[ir][Jt] = nr);
     }
     var sr, lr = !0;
-    for (var ar in Zt) {
-      Xt[ar] = Xt[ar] || {};
-      var pr = !sr, nr = Zt[ar][Jt];
+    for (var ir in Zt) {
+      Xt[ir] = Xt[ir] || {};
+      var pr = !sr, nr = Zt[ir][Jt];
       pr && (sr = new PathProxy$1());
       var ur = sr.len();
-      sr.reset(), Xt[ar].d = buildPathString(l, Zt[ar], sr);
+      sr.reset(), Xt[ir].d = buildPathString(l, Zt[ir], sr);
       var cr = sr.len();
       if (!pr && ur !== cr) {
         lr = !1;
         break;
       }
-      nr && (Xt[ar][Jt] = nr);
+      nr && (Xt[ir][Jt] = nr);
     }
     if (!lr)
-      for (var ar in Xt)
-        delete Xt[ar].d;
+      for (var ir in Xt)
+        delete Xt[ir].d;
     if (!d)
       for (var er = 0; er < Ut; er++) {
         var tr = Ht[er], rr = tr.targetName;
@@ -22500,8 +22502,8 @@ function createCSSAnimation(l, a, n, d) {
       dr = Xt[gr][transformOriginKey];
     }
     if (fr && dr) {
-      for (var ar in Xt)
-        Xt[ar][transformOriginKey] && delete Xt[ar][transformOriginKey];
+      for (var ir in Xt)
+        Xt[ir][transformOriginKey] && delete Xt[ir][transformOriginKey];
       a[transformOriginKey] = dr;
     }
     if (filter(hr, function(br) {
@@ -22723,8 +22725,8 @@ function setPattern(l, a, n, d) {
     } else if (Ue == null || Xe == null) {
       var yt = function(er, tr) {
         if (er) {
-          var rr = er.elm, ar = Ue || tr.width, ir = Xe || tr.height;
-          er.tag === "pattern" && (V ? (ir = 1, ar /= g.width) : K && (ar = 1, ir /= g.height)), er.attrs.width = ar, er.attrs.height = ir, rr && (rr.setAttribute("width", ar), rr.setAttribute("height", ir));
+          var rr = er.elm, ir = Ue || tr.width, ar = Xe || tr.height;
+          er.tag === "pattern" && (V ? (ar = 1, ir /= g.width) : K && (ir = 1, ar /= g.height)), er.attrs.width = ir, er.attrs.height = ar, rr && (rr.setAttribute("width", ir), rr.setAttribute("height", ar));
         }
       }, xt = createOrUpdateImage(Je, null, l, function(er) {
         R || yt(Zt, er), yt(Ge, er);
@@ -23047,8 +23049,8 @@ var Layer = (function(l) {
               break;
             } else if (R) {
               V.copy(xt), V.union(Jt);
-              var er = xt.width * xt.height, tr = Jt.width * Jt.height, rr = V.width * V.height, ar = rr - er - tr;
-              ar < Yt && (Yt = ar, Zt = Xt);
+              var er = xt.width * xt.height, tr = Jt.width * Jt.height, rr = V.width * V.height, ir = rr - er - tr;
+              ir < Yt && (Yt = ir, Zt = Xt);
             }
           }
           if (R && (v[Zt].union(xt), Ut = !0), !Ut) {
@@ -23236,8 +23238,8 @@ var CanvasPainter = (function() {
         (!Xt.incremental || !Xt.notClear || d) && ct.clear(!1, Zt, xt);
       }
       Ht === -1 && (console.error("For some unknown reason. drawIndex is -1"), Ht = ct.__startIndex);
-      var Jt, Qt = function(ar) {
-        var ir = {
+      var Jt, Qt = function(ir) {
+        var ar = {
           inHover: !1,
           allClipped: !1,
           prevEl: null,
@@ -23246,13 +23248,13 @@ var CanvasPainter = (function() {
         };
         for (Jt = Ht; Jt < ct.__endIndex; Jt++) {
           var or = a[Jt];
-          if (or.__inHover && (Ge = !0), f._doPaintEl(or, ct, v, ar, ir, Jt === ct.__endIndex - 1), Ut) {
+          if (or.__inHover && (Ge = !0), f._doPaintEl(or, ct, v, ir, ar, Jt === ct.__endIndex - 1), Ut) {
             var nr = Date.now() - Yt;
             if (nr > 15)
               break;
           }
         }
-        ir.prevElClipPaths && yt.restore();
+        ar.prevElClipPaths && yt.restore();
       };
       if (xt)
         if (xt.length === 0)
@@ -23627,10 +23629,10 @@ var Symbol$1 = (
         return tr ? n.getName(or) : getDefaultLabel(n, or);
       }
       this._sizeX = f[0] / 2, this._sizeY = f[1] / 2;
-      var ar = x.ensureState("emphasis");
-      ar.style = V, x.ensureState("select").style = Ge, x.ensureState("blur").style = K;
-      var ir = ct == null || ct === !0 ? Math.max(1.1, 3 / this._sizeY) : isFinite(ct) && ct > 0 ? +ct : 1;
-      ar.scaleX = this._sizeX * ir, ar.scaleY = this._sizeY * ir, this.setSymbolScale(1), toggleHoverEmphasis(this, Ue, Xe, Je);
+      var ir = x.ensureState("emphasis");
+      ir.style = V, x.ensureState("select").style = Ge, x.ensureState("blur").style = K;
+      var ar = ct == null || ct === !0 ? Math.max(1.1, 3 / this._sizeY) : isFinite(ct) && ct > 0 ? +ct : 1;
+      ir.scaleX = this._sizeX * ar, ir.scaleY = this._sizeY * ar, this.setSymbolScale(1), toggleHoverEmphasis(this, Ue, Xe, Je);
     }, a.prototype.setSymbolScale = function(n) {
       this.scaleX = this.scaleY = n;
     }, a.prototype.fadeOut = function(n, d, f) {
@@ -23830,8 +23832,8 @@ function lineAnimationDiff(l, a, n, d, f, g, v, x) {
         (isNaN(Jt) || isNaN(Qt)) && (Jt = er, Qt = tr), V.push(Jt, Qt), K.push(er, tr), Ge.push(n[Zt], n[Zt + 1]), Ue.push(d[Xt], d[Xt + 1]), pt.push(a.getRawIndex(Ut.idx1));
         break;
       case "+":
-        var rr = Ut.idx, ar = ct.dataDimsForPoint, ir = f.dataToPoint([a.get(ar[0], rr), a.get(ar[1], rr)]);
-        Xt = rr * 2, V.push(ir[0], ir[1]), K.push(xt[Xt], xt[Xt + 1]);
+        var rr = Ut.idx, ir = ct.dataDimsForPoint, ar = f.dataToPoint([a.get(ir[0], rr), a.get(ir[1], rr)]);
+        Xt = rr * 2, V.push(ar[0], ar[1]), K.push(xt[Xt], xt[Xt + 1]);
         var or = getStackedOnPoint(ct, f, a, rr);
         Ge.push(or[0], or[1]), Ue.push(d[Xt], d[Xt + 1]), pt.push(a.getRawIndex(rr));
         break;
@@ -23886,24 +23888,24 @@ function drawSegment(l, a, n, d, f, g, v, x, R) {
         if (R)
           for (; isPointNull$1(Zt, Xt) && Jt < d; )
             Jt++, Yt += g, Zt = a[Yt * 2], Xt = a[Yt * 2 + 1];
-        var Qt = 0.5, er = 0, tr = 0, rr = void 0, ar = void 0;
+        var Qt = 0.5, er = 0, tr = 0, rr = void 0, ir = void 0;
         if (Jt >= d || isPointNull$1(Zt, Xt))
           Xe = yt, Je = xt;
         else {
           er = Zt - V, tr = Xt - K;
-          var ir = yt - V, or = Zt - yt, nr = xt - K, sr = Xt - xt, lr = void 0, pr = void 0;
+          var ar = yt - V, or = Zt - yt, nr = xt - K, sr = Xt - xt, lr = void 0, pr = void 0;
           if (x === "x") {
-            lr = Math.abs(ir), pr = Math.abs(or);
+            lr = Math.abs(ar), pr = Math.abs(or);
             var ur = er > 0 ? 1 : -1;
-            Xe = yt - ur * lr * v, Je = xt, rr = yt + ur * pr * v, ar = xt;
+            Xe = yt - ur * lr * v, Je = xt, rr = yt + ur * pr * v, ir = xt;
           } else if (x === "y") {
             lr = Math.abs(nr), pr = Math.abs(sr);
             var cr = tr > 0 ? 1 : -1;
-            Xe = yt, Je = xt - cr * lr * v, rr = yt, ar = xt + cr * pr * v;
+            Xe = yt, Je = xt - cr * lr * v, rr = yt, ir = xt + cr * pr * v;
           } else
-            lr = Math.sqrt(ir * ir + nr * nr), pr = Math.sqrt(or * or + sr * sr), Qt = pr / (pr + lr), Xe = yt - er * v * (1 - Qt), Je = xt - tr * v * (1 - Qt), rr = yt + er * v * Qt, ar = xt + tr * v * Qt, rr = mathMin$6(rr, mathMax$6(Zt, yt)), ar = mathMin$6(ar, mathMax$6(Xt, xt)), rr = mathMax$6(rr, mathMin$6(Zt, yt)), ar = mathMax$6(ar, mathMin$6(Xt, xt)), er = rr - yt, tr = ar - xt, Xe = yt - er * lr / pr, Je = xt - tr * lr / pr, Xe = mathMin$6(Xe, mathMax$6(V, yt)), Je = mathMin$6(Je, mathMax$6(K, xt)), Xe = mathMax$6(Xe, mathMin$6(V, yt)), Je = mathMax$6(Je, mathMin$6(K, xt)), er = yt - Xe, tr = xt - Je, rr = yt + er * pr / lr, ar = xt + tr * pr / lr;
+            lr = Math.sqrt(ar * ar + nr * nr), pr = Math.sqrt(or * or + sr * sr), Qt = pr / (pr + lr), Xe = yt - er * v * (1 - Qt), Je = xt - tr * v * (1 - Qt), rr = yt + er * v * Qt, ir = xt + tr * v * Qt, rr = mathMin$6(rr, mathMax$6(Zt, yt)), ir = mathMin$6(ir, mathMax$6(Xt, xt)), rr = mathMax$6(rr, mathMin$6(Zt, yt)), ir = mathMax$6(ir, mathMin$6(Xt, xt)), er = rr - yt, tr = ir - xt, Xe = yt - er * lr / pr, Je = xt - tr * lr / pr, Xe = mathMin$6(Xe, mathMax$6(V, yt)), Je = mathMin$6(Je, mathMax$6(K, xt)), Xe = mathMax$6(Xe, mathMin$6(V, yt)), Je = mathMax$6(Je, mathMin$6(K, xt)), er = yt - Xe, tr = xt - Je, rr = yt + er * pr / lr, ir = xt + tr * pr / lr;
         }
-        l.bezierCurveTo(Ge, Ue, Xe, Je, yt, xt), Ge = rr, Ue = ar;
+        l.bezierCurveTo(Ge, Ue, Xe, Je, yt, xt), Ge = rr, Ue = ir;
       } else
         l.lineTo(yt, xt);
     }
@@ -24316,11 +24318,11 @@ var LineView = (
         }), yt && this._initSymbolLabelAnimation(x, g, tr), er && (Yt && (Yt = turnPointsIntoStep(Yt, K, g, er, Xt)), K = turnPointsIntoStep(K, null, g, er, Xt)), Je = this._newPolyline(K), xt ? pt = this._newPolygon(K, Yt) : pt && (ct.remove(pt), pt = this._polygon = null), Ge || this._initOrUpdateEndLabel(n, g, convertToColorString(rr)), ct.setClipPath(createLineClipPath(this, g, !0, n));
       else {
         xt && !pt ? pt = this._newPolygon(K, Yt) : pt && !xt && (ct.remove(pt), pt = this._polygon = null), Ge || this._initOrUpdateEndLabel(n, g, convertToColorString(rr));
-        var ar = ct.getClipPath();
-        if (ar) {
-          var ir = createLineClipPath(this, g, !1, n);
-          initProps(ar, {
-            shape: ir.shape
+        var ir = ct.getClipPath();
+        if (ir) {
+          var ar = createLineClipPath(this, g, !1, n);
+          initProps(ir, {
+            shape: ar.shape
           }, n);
         } else
           ct.setClipPath(createLineClipPath(this, g, !0, n));
@@ -24511,8 +24513,8 @@ var LineView = (
               x: rr[0] + Yt,
               y: rr[1] + Zt
             });
-            var ar = Ue.getRawValue(Qt[0]), ir = Ue.getRawValue(Qt[1]);
-            v && (tr = interpolateRawValues(f, Je, ar, ir, Jt.t));
+            var ir = Ue.getRawValue(Qt[0]), ar = Ue.getRawValue(Qt[1]);
+            v && (tr = interpolateRawValues(f, Je, ir, ar, Jt.t));
           }
           g.lastFrameIndex = Qt[0];
         } else {
@@ -24950,23 +24952,23 @@ var BarView = (
       v.removeClipPath();
       var ct = n.get("roundCap", !0), yt = n.get("showBackground", !0), xt = n.getModel("backgroundStyle"), Ht = xt.get("borderRadius") || 0, Ut = [], Yt = this._backgroundEls, Zt = g && g.isInitSort, Xt = g && g.type === "changeAxisOrder";
       function Jt(tr) {
-        var rr = getLayout[V.type](x, tr), ar = createBackgroundEl(V, Ge, rr);
-        return ar.useStyle(xt.getItemStyle()), V.type === "cartesian2d" ? ar.setShape("r", Ht) : ar.setShape("cornerRadius", Ht), Ut[tr] = ar, ar;
+        var rr = getLayout[V.type](x, tr), ir = createBackgroundEl(V, Ge, rr);
+        return ir.useStyle(xt.getItemStyle()), V.type === "cartesian2d" ? ir.setShape("r", Ht) : ir.setShape("cornerRadius", Ht), Ut[tr] = ir, ir;
       }
       x.diff(R).add(function(tr) {
-        var rr = x.getItemModel(tr), ar = getLayout[V.type](x, tr, rr);
-        if (yt && Jt(tr), !(!x.hasValue(tr) || !isValidLayout[V.type](ar))) {
-          var ir = !1;
-          Je && (ir = clip[V.type](pt, ar));
-          var or = elementCreator[V.type](n, x, tr, ar, Ge, Ue, K.model, !1, ct);
-          Xe && (or.forceLabelAnimation = !0), updateStyle(or, x, tr, rr, ar, n, Ge, V.type === "polar"), Zt ? or.attr({
-            shape: ar
-          }) : Xe ? updateRealtimeAnimation(Xe, Ue, or, ar, tr, Ge, !1, !1) : initProps(or, {
-            shape: ar
-          }, n, tr), x.setItemGraphicEl(tr, or), v.add(or), or.ignore = ir;
+        var rr = x.getItemModel(tr), ir = getLayout[V.type](x, tr, rr);
+        if (yt && Jt(tr), !(!x.hasValue(tr) || !isValidLayout[V.type](ir))) {
+          var ar = !1;
+          Je && (ar = clip[V.type](pt, ir));
+          var or = elementCreator[V.type](n, x, tr, ir, Ge, Ue, K.model, !1, ct);
+          Xe && (or.forceLabelAnimation = !0), updateStyle(or, x, tr, rr, ir, n, Ge, V.type === "polar"), Zt ? or.attr({
+            shape: ir
+          }) : Xe ? updateRealtimeAnimation(Xe, Ue, or, ir, tr, Ge, !1, !1) : initProps(or, {
+            shape: ir
+          }, n, tr), x.setItemGraphicEl(tr, or), v.add(or), or.ignore = ar;
         }
       }).update(function(tr, rr) {
-        var ar = x.getItemModel(tr), ir = getLayout[V.type](x, tr, ar);
+        var ir = x.getItemModel(tr), ar = getLayout[V.type](x, tr, ir);
         if (yt) {
           var or = void 0;
           Yt.length === 0 ? or = Jt(rr) : (or = Yt[rr], or.useStyle(xt.getItemStyle()), V.type === "cartesian2d" ? or.setShape("r", Ht) : or.setShape("cornerRadius", Ht), Ut[tr] = or);
@@ -24976,23 +24978,23 @@ var BarView = (
           }, Ue, tr);
         }
         var lr = R.getItemGraphicEl(rr);
-        if (!x.hasValue(tr) || !isValidLayout[V.type](ir)) {
+        if (!x.hasValue(tr) || !isValidLayout[V.type](ar)) {
           v.remove(lr);
           return;
         }
         var pr = !1;
-        if (Je && (pr = clip[V.type](pt, ir), pr && v.remove(lr)), lr ? saveOldStyle(lr) : lr = elementCreator[V.type](n, x, tr, ir, Ge, Ue, K.model, !!lr, ct), Xe && (lr.forceLabelAnimation = !0), Xt) {
+        if (Je && (pr = clip[V.type](pt, ar), pr && v.remove(lr)), lr ? saveOldStyle(lr) : lr = elementCreator[V.type](n, x, tr, ar, Ge, Ue, K.model, !!lr, ct), Xe && (lr.forceLabelAnimation = !0), Xt) {
           var ur = lr.getTextContent();
           if (ur) {
             var cr = labelInner(ur);
             cr.prevValue != null && (cr.prevValue = cr.value);
           }
         } else
-          updateStyle(lr, x, tr, ar, ir, n, Ge, V.type === "polar");
+          updateStyle(lr, x, tr, ir, ar, n, Ge, V.type === "polar");
         Zt ? lr.attr({
-          shape: ir
-        }) : Xe ? updateRealtimeAnimation(Xe, Ue, lr, ir, tr, Ge, !0, Xt) : updateProps$1(lr, {
-          shape: ir
+          shape: ar
+        }) : Xe ? updateRealtimeAnimation(Xe, Ue, lr, ar, tr, Ge, !0, Xt) : updateProps$1(lr, {
+          shape: ar
         }, n, tr, null), x.setItemGraphicEl(tr, lr), lr.ignore = pr, v.add(lr);
       }).remove(function(tr) {
         var rr = R.getItemGraphicEl(tr);
@@ -25414,7 +25416,7 @@ function pieLayout(l, a, n) {
     normalizeArcAngles$1(Qt, !Ut), Ue = Qt[0], Xe = Qt[1];
     var tr = getSeriesLayoutData(d);
     tr.startAngle = Ue, tr.endAngle = Xe, tr.clockwise = Ut;
-    var rr = Math.abs(Xe - Ue), ar = rr, ir = 0, or = Ue;
+    var rr = Math.abs(Xe - Ue), ir = rr, ar = 0, or = Ue;
     if (f.setLayout({
       viewRect: v,
       r: K
@@ -25433,7 +25435,7 @@ function pieLayout(l, a, n) {
         });
         return;
       }
-      Yt !== "area" ? pr = xt === 0 && Zt ? Ht : sr * Ht : pr = rr / yt, pr < ct ? (pr = ct, ar -= ct) : ir += sr;
+      Yt !== "area" ? pr = xt === 0 && Zt ? Ht : sr * Ht : pr = rr / yt, pr < ct ? (pr = ct, ir -= ct) : ar += sr;
       var ur = or + Jt * pr, cr = 0, hr = 0;
       Je > pr ? (cr = or + Jt * pr / 2, hr = cr) : (cr = or + er, hr = ur - er), f.setItemLayout(lr, {
         angle: pr,
@@ -25445,8 +25447,8 @@ function pieLayout(l, a, n) {
         r0: Ge,
         r: Yt ? linearMap$2(sr, Xt, [Ge, K]) : K
       }), or = ur;
-    }), ar < PI2$2 && yt)
-      if (ar <= 1e-3) {
+    }), ir < PI2$2 && yt)
+      if (ir <= 1e-3) {
         var nr = rr / yt;
         f.each(g, function(sr, lr) {
           if (!isNaN(sr)) {
@@ -25457,7 +25459,7 @@ function pieLayout(l, a, n) {
           }
         });
       } else
-        Ht = ar / ir, or = Ue, f.each(g, function(sr, lr) {
+        Ht = ir / ar, or = Ue, f.each(g, function(sr, lr) {
           if (!isNaN(sr)) {
             var pr = f.getItemLayout(lr), ur = pr.angle === ct ? ct : sr * Ht, cr = 0, hr = 0;
             ur < Je ? (cr = or + Jt * ur / 2, hr = cr) : (cr = or + er, hr = or + Jt * ur - er), pr.startAngle = cr, pr.endAngle = hr, or += Jt * ur;
@@ -25584,7 +25586,7 @@ function pieLabelLayout(l) {
     return !1;
   }
   a.each(function(Zt) {
-    var Xt = a.getItemGraphicEl(Zt), Jt = Xt.shape, Qt = Xt.getTextContent(), er = Xt.getTextGuideLine(), tr = a.getItemModel(Zt), rr = tr.getModel("label"), ar = rr.get("position") || tr.get(["emphasis", "label", "position"]), ir = rr.get("distanceToLabelLine"), or = rr.get("alignTo"), nr = parsePercent(rr.get("edgeDistance"), V), sr = rr.get("bleedMargin"), lr = tr.getModel("labelLine"), pr = lr.get("length");
+    var Xt = a.getItemGraphicEl(Zt), Jt = Xt.shape, Qt = Xt.getTextContent(), er = Xt.getTextGuideLine(), tr = a.getItemModel(Zt), rr = tr.getModel("label"), ir = rr.get("position") || tr.get(["emphasis", "label", "position"]), ar = rr.get("distanceToLabelLine"), or = rr.get("alignTo"), nr = parsePercent(rr.get("edgeDistance"), V), sr = rr.get("bleedMargin"), lr = tr.getModel("labelLine"), pr = lr.get("length");
     pr = parsePercent(pr, V);
     var ur = lr.get("length2");
     if (ur = parsePercent(ur, V), Math.abs(Jt.endAngle - Jt.startAngle) < v) {
@@ -25594,26 +25596,26 @@ function pieLabelLayout(l) {
     if (Je(Qt)) {
       var cr = (Jt.startAngle + Jt.endAngle) / 2, hr = Math.cos(cr), fr = Math.sin(cr), dr, gr, yr, Cr;
       d = Jt.cx, f = Jt.cy;
-      var br = ar === "inside" || ar === "inner";
-      if (ar === "center")
+      var br = ir === "inside" || ir === "inner";
+      if (ir === "center")
         dr = Jt.cx, gr = Jt.cy, Cr = "center";
       else {
         var vr = (br ? (Jt.r + Jt.r0) / 2 * hr : Jt.r * hr) + d, Sr = (br ? (Jt.r + Jt.r0) / 2 * fr : Jt.r * fr) + f;
         if (dr = vr + hr * 3, gr = Sr + fr * 3, !br) {
           var mr = vr + hr * (pr + R - Jt.r), _r = Sr + fr * (pr + R - Jt.r), Tr = mr + (hr < 0 ? -1 : 1) * ur, wr = _r;
-          or === "edge" ? dr = hr < 0 ? K + nr : K + V - nr : dr = Tr + (hr < 0 ? -ir : ir), gr = wr, yr = [[vr, Sr], [mr, _r], [Tr, wr]];
+          or === "edge" ? dr = hr < 0 ? K + nr : K + V - nr : dr = Tr + (hr < 0 ? -ar : ar), gr = wr, yr = [[vr, Sr], [mr, _r], [Tr, wr]];
         }
         Cr = br ? "center" : or === "edge" ? hr > 0 ? "right" : "left" : hr > 0 ? "left" : "right";
       }
       var xr = Math.PI, Pr = 0, Ar = rr.get("rotate");
       if (isNumber(Ar))
         Pr = Ar * (xr / 180);
-      else if (ar === "center")
+      else if (ir === "center")
         Pr = 0;
       else if (Ar === "radial" || Ar === !0) {
         var Ir = hr < 0 ? -cr + xr : -cr;
         Pr = Ir;
-      } else if (Ar === "tangential" && ar !== "outside" && ar !== "outer") {
+      } else if (Ar === "tangential" && ir !== "outside" && ir !== "outer") {
         var Mr = Math.atan2(hr, fr);
         Mr < 0 && (Mr = xr * 2 + Mr);
         var Dr = fr > 0;
@@ -25634,7 +25636,7 @@ function pieLabelLayout(l) {
         Er.y -= $r / 2, Er.height += $r, n.push({
           label: Qt,
           labelLine: er,
-          position: ar,
+          position: ir,
           len: pr,
           len2: ur,
           minTurnAngle: lr.get("minTurnAngle"),
@@ -25642,7 +25644,7 @@ function pieLabelLayout(l) {
           surfaceNormal: new Point(hr, fr),
           linePoints: yr,
           textAlign: Cr,
-          labelDistance: ir,
+          labelDistance: ar,
           labelAlignTo: or,
           edgeDistance: nr,
           bleedMargin: sr,
@@ -27086,7 +27088,7 @@ function buildAxisLabel(l, a, n, d) {
         var Yt = Ge[yt];
         isObject$3(Yt) && Yt.textStyle && (Ut = new Model(Yt.textStyle, v, n.ecModel));
       }
-      var Zt = Ut.getTextColor() || n.get(["axisLine", "lineStyle", "color"]), Xt = f.dataToCoord(yt), Jt = Ut.getShallow("align", !0) || K.textAlign, Qt = retrieve2(Ut.getShallow("alignMinLabel", !0), Jt), er = retrieve2(Ut.getShallow("alignMaxLabel", !0), Jt), tr = Ut.getShallow("verticalAlign", !0) || Ut.getShallow("baseline", !0) || K.textVerticalAlign, rr = retrieve2(Ut.getShallow("verticalAlignMinLabel", !0), tr), ar = retrieve2(Ut.getShallow("verticalAlignMaxLabel", !0), tr), ir = new ZRText({
+      var Zt = Ut.getTextColor() || n.get(["axisLine", "lineStyle", "color"]), Xt = f.dataToCoord(yt), Jt = Ut.getShallow("align", !0) || K.textAlign, Qt = retrieve2(Ut.getShallow("alignMinLabel", !0), Jt), er = retrieve2(Ut.getShallow("alignMaxLabel", !0), Jt), tr = Ut.getShallow("verticalAlign", !0) || Ut.getShallow("baseline", !0) || K.textVerticalAlign, rr = retrieve2(Ut.getShallow("verticalAlignMinLabel", !0), tr), ir = retrieve2(Ut.getShallow("verticalAlignMaxLabel", !0), tr), ar = new ZRText({
         x: Xt,
         y: d.labelOffset + d.labelDirection * x,
         rotation: K.rotation,
@@ -27095,7 +27097,7 @@ function buildAxisLabel(l, a, n, d) {
         style: createTextStyle(Ut, {
           text: xt,
           align: ct === 0 ? Qt : ct === R.length - 1 ? er : Jt,
-          verticalAlign: ct === 0 ? rr : ct === R.length - 1 ? ar : tr,
+          verticalAlign: ct === 0 ? rr : ct === R.length - 1 ? ir : tr,
           fill: isFunction(Zt) ? Zt(
             // (1) In category axis with data zoom, tick is not the original
             // index of axis.data. So tick should not be exposed to user
@@ -27109,22 +27111,22 @@ function buildAxisLabel(l, a, n, d) {
           ) : Zt
         })
       });
-      if (ir.anid = "label_" + yt, setTooltipConfig({
-        el: ir,
+      if (ar.anid = "label_" + yt, setTooltipConfig({
+        el: ar,
         componentModel: n,
         itemName: xt,
         formatterParamsExtra: {
           isTruncated: function() {
-            return ir.isTruncated;
+            return ar.isTruncated;
           },
           value: Ht,
           tickIndex: ct
         }
       }), Je) {
         var or = AxisBuilder.makeAxisEventDataBase(n);
-        or.targetType = "axisLabel", or.value = Ht, or.tickIndex = ct, f.type === "category" && (or.dataIndex = yt), getECData(ir).eventData = or;
+        or.targetType = "axisLabel", or.value = Ht, or.tickIndex = ct, f.type === "category" && (or.dataIndex = yt), getECData(ar).eventData = or;
       }
-      a.add(ir), ir.updateTransform(), Ue.push(ir), l.add(ir), ir.decomposeTransform();
+      a.add(ar), ar.updateTransform(), Ue.push(ar), l.add(ar), ar.decomposeTransform();
     }), Ue;
   }
 }
@@ -27848,13 +27850,13 @@ var RadarModel = (
           }
           er = tr.slice().reverse();
         }
-      var ar = R.getLineStyle(), ir = V.getAreaStyle();
+      var ir = R.getLineStyle(), ar = V.getAreaStyle();
       each$f(yt, function(or, nr) {
         this.group.add(mergePath(or, {
           style: defaults({
             stroke: "none",
             fill: pt[nr % pt.length]
-          }, ir),
+          }, ar),
           silent: !0
         }));
       }, this), each$f(ct, function(or, nr) {
@@ -27862,7 +27864,7 @@ var RadarModel = (
           style: defaults({
             fill: "none",
             stroke: Je[nr % Je.length]
-          }, ar),
+          }, ir),
           silent: !0
         }));
       }, this);
@@ -29471,8 +29473,8 @@ function resizeGeo(l, a) {
         d = [1 / 0, 1 / 0], f = [-1 / 0, -1 / 0];
         var K = function(Zt, Xt, Jt, Qt) {
           for (var er = Jt - Zt, tr = Qt - Xt, rr = 0; rr <= 100; rr++) {
-            var ar = rr / 100, ir = g.project([Zt + er * ar, Xt + tr * ar]);
-            min$2(d, d, ir), max$2(f, f, ir);
+            var ir = rr / 100, ar = g.project([Zt + er * ir, Xt + tr * ir]);
+            min$2(d, d, ar), max$2(f, f, ar);
           }
         };
         K(v, x, R, x), K(R, x, R, V), K(R, V, v, V), K(v, V, R, x);
@@ -30058,11 +30060,11 @@ function updateNode(l, a, n, d, f) {
       origin: "center"
     }), tr.setStyle("verticalAlign", "middle"));
   }
-  var rr = x.get(["emphasis", "focus"]), ar = rr === "relative" ? concatArray(v.getAncestorsIndices(), v.getDescendantIndices()) : rr === "ancestor" ? v.getAncestorsIndices() : rr === "descendant" ? v.getDescendantIndices() : null;
-  ar && (getECData(n).focus = ar), drawEdge(f, v, K, n, Je, Xe, pt, d), n.__edge && (n.onHoverStateChange = function(ir) {
-    if (ir !== "blur") {
+  var rr = x.get(["emphasis", "focus"]), ir = rr === "relative" ? concatArray(v.getAncestorsIndices(), v.getDescendantIndices()) : rr === "ancestor" ? v.getAncestorsIndices() : rr === "descendant" ? v.getDescendantIndices() : null;
+  ir && (getECData(n).focus = ir), drawEdge(f, v, K, n, Je, Xe, pt, d), n.__edge && (n.onHoverStateChange = function(ar) {
+    if (ar !== "blur") {
       var or = v.parentNode && l.getItemGraphicEl(v.parentNode.dataIndex);
-      or && or.hoverState === HOVER_STATE_BLUR || setStatesFlag(n.__edge, ir);
+      or && or.hoverState === HOVER_STATE_BLUR || setStatesFlag(n.__edge, ar);
     }
   });
 }
@@ -31041,8 +31043,8 @@ var Group$2 = Group$3, Rect$1 = Rect$2, DRAG_THRESHOLD = 3, PATH_LABEL_NOAMAL = 
           return Qt.getId();
         }
         function Jt(Qt, er) {
-          var tr = Qt != null ? xt[Qt] : null, rr = er != null ? Ht[er] : null, ar = Ge(tr, rr, Ut, Zt);
-          ar && pt(tr && tr.viewChildren || [], rr && rr.viewChildren || [], ar, Yt, Zt + 1);
+          var tr = Qt != null ? xt[Qt] : null, rr = er != null ? Ht[er] : null, ir = Ge(tr, rr, Ut, Zt);
+          ir && pt(tr && tr.viewChildren || [], rr && rr.viewChildren || [], ir, Yt, Zt + 1);
         }
       }
       function ct(xt) {
@@ -31279,7 +31281,7 @@ function renderNode(l, a, n, d, f, g, v, x, R, V) {
     return tr;
   var rr = gr("background", Rect$1, V, Z2_BG);
   rr && ur(tr, rr, Yt && K.upperLabelHeight);
-  var ar = Ue.getModel("emphasis"), ir = ar.get("focus"), or = ar.get("blurScope"), nr = ar.get("disabled"), sr = ir === "ancestor" ? v.getAncestorsIndices() : ir === "descendant" ? v.getDescendantIndices() : ir;
+  var ir = Ue.getModel("emphasis"), ar = ir.get("focus"), or = ir.get("blurScope"), nr = ir.get("disabled"), sr = ar === "ancestor" ? v.getAncestorsIndices() : ar === "descendant" ? v.getDescendantIndices() : ar;
   if (Yt)
     isHighDownDispatcher(tr) && setAsHighDownDispatcher(tr, !1), rr && (setAsHighDownDispatcher(rr, !nr), Ge.setItemGraphicEl(v.dataIndex, rr), enableHoverFocus(rr, sr, or));
   else {
@@ -32280,8 +32282,8 @@ function forceLayout(l, a, n) {
         Qt.fixed || (sub(rr, Qt.p, Qt.pp), scaleAndAdd(Qt.p, Qt.p, rr, Xe), copy$2(Qt.pp, Qt.p));
       }
       Xe = Xe * 0.992;
-      var ar = Xe < 0.01;
-      pt && pt(d, f, ar), ct && ct(ar);
+      var ir = Xe < 0.01;
+      pt && pt(d, f, ir), ct && ct(ir);
     }
   };
 }
@@ -32482,8 +32484,8 @@ var Line = (
           for (var Jt = 0; Jt < SPECIAL_STATES.length; Jt++) {
             var Qt = SPECIAL_STATES[Jt], er = v.getState(Qt);
             if (er) {
-              var tr = er.style || {}, rr = Xt.ensureState(Qt), ar = rr.style || (rr.style = {});
-              tr.stroke != null && (ar[Xt.__isEmptyBrush ? "stroke" : "fill"] = tr.stroke), tr.opacity != null && (ar.opacity = tr.opacity);
+              var tr = er.style || {}, rr = Xt.ensureState(Qt), ir = rr.style || (rr.style = {});
+              tr.stroke != null && (ir[Xt.__isEmptyBrush ? "stroke" : "fill"] = tr.stroke), tr.opacity != null && (ir.opacity = tr.opacity);
             }
           }
           Xt.markRedraw();
@@ -32537,8 +32539,8 @@ var Line = (
       function Xe(er, tr) {
         var rr = er.__specifiedRotation;
         if (rr == null) {
-          var ar = R.tangentAt(tr);
-          er.attr("rotation", (tr === 1 ? -1 : 1) * Math.PI / 2 - Math.atan2(ar[1], ar[0]));
+          var ir = R.tangentAt(tr);
+          er.attr("rotation", (tr === 1 ? -1 : 1) * Math.PI / 2 - Math.atan2(ir[1], ir[0]));
         } else
           er.attr("rotation", rr);
       }
@@ -33368,13 +33370,13 @@ var GaugeView = (
       };
       this._renderTicks(n, d, f, Jt, v, V, K, R, ct), this._renderTitleAndDetail(n, d, f, Jt, v), this._renderAnchor(n, v), this._renderPointer(n, d, f, Jt, v, V, K, R, ct);
     }, a.prototype._renderTicks = function(n, d, f, g, v, x, R, V, K) {
-      for (var Ge = this.group, Ue = v.cx, Xe = v.cy, Je = v.r, pt = +n.get("min"), ct = +n.get("max"), yt = n.getModel("splitLine"), xt = n.getModel("axisTick"), Ht = n.getModel("axisLabel"), Ut = n.get("splitNumber"), Yt = xt.get("splitNumber"), Zt = parsePercent(yt.get("length"), Je), Xt = parsePercent(xt.get("length"), Je), Jt = x, Qt = (R - x) / Ut, er = Qt / Yt, tr = yt.getModel("lineStyle").getLineStyle(), rr = xt.getModel("lineStyle").getLineStyle(), ar = yt.get("distance"), ir, or, nr = 0; nr <= Ut; nr++) {
-        if (ir = Math.cos(Jt), or = Math.sin(Jt), yt.get("show")) {
-          var sr = ar ? ar + K : K, lr = new Line$1({
+      for (var Ge = this.group, Ue = v.cx, Xe = v.cy, Je = v.r, pt = +n.get("min"), ct = +n.get("max"), yt = n.getModel("splitLine"), xt = n.getModel("axisTick"), Ht = n.getModel("axisLabel"), Ut = n.get("splitNumber"), Yt = xt.get("splitNumber"), Zt = parsePercent(yt.get("length"), Je), Xt = parsePercent(xt.get("length"), Je), Jt = x, Qt = (R - x) / Ut, er = Qt / Yt, tr = yt.getModel("lineStyle").getLineStyle(), rr = xt.getModel("lineStyle").getLineStyle(), ir = yt.get("distance"), ar, or, nr = 0; nr <= Ut; nr++) {
+        if (ar = Math.cos(Jt), or = Math.sin(Jt), yt.get("show")) {
+          var sr = ir ? ir + K : K, lr = new Line$1({
             shape: {
-              x1: ir * (Je - sr) + Ue,
+              x1: ar * (Je - sr) + Ue,
               y1: or * (Je - sr) + Xe,
-              x2: ir * (Je - Zt - sr) + Ue,
+              x2: ar * (Je - Zt - sr) + Ue,
               y2: or * (Je - Zt - sr) + Xe
             },
             style: tr,
@@ -33385,14 +33387,14 @@ var GaugeView = (
           }), Ge.add(lr);
         }
         if (Ht.get("show")) {
-          var sr = Ht.get("distance") + ar, pr = formatLabel(round$3(nr / Ut * (ct - pt) + pt), Ht.get("formatter")), ur = g(nr / Ut), cr = ir * (Je - Zt - sr) + Ue, hr = or * (Je - Zt - sr) + Xe, fr = Ht.get("rotate"), dr = 0;
+          var sr = Ht.get("distance") + ir, pr = formatLabel(round$3(nr / Ut * (ct - pt) + pt), Ht.get("formatter")), ur = g(nr / Ut), cr = ar * (Je - Zt - sr) + Ue, hr = or * (Je - Zt - sr) + Xe, fr = Ht.get("rotate"), dr = 0;
           fr === "radial" ? (dr = -Jt + 2 * Math.PI, dr > Math.PI / 2 && (dr += Math.PI)) : fr === "tangential" ? dr = -Jt - Math.PI / 2 : isNumber(fr) && (dr = fr * Math.PI / 180), dr === 0 ? Ge.add(new ZRText({
             style: createTextStyle(Ht, {
               text: pr,
               x: cr,
               y: hr,
               verticalAlign: or < -0.8 ? "top" : or > 0.8 ? "bottom" : "middle",
-              align: ir < -0.4 ? "left" : ir > 0.4 ? "right" : "center"
+              align: ar < -0.4 ? "left" : ar > 0.4 ? "right" : "center"
             }, {
               inheritColor: ur
             }),
@@ -33417,12 +33419,12 @@ var GaugeView = (
           var sr = xt.get("distance");
           sr = sr ? sr + K : K;
           for (var gr = 0; gr <= Yt; gr++) {
-            ir = Math.cos(Jt), or = Math.sin(Jt);
+            ar = Math.cos(Jt), or = Math.sin(Jt);
             var yr = new Line$1({
               shape: {
-                x1: ir * (Je - sr) + Ue,
+                x1: ar * (Je - sr) + Ue,
                 y1: or * (Je - sr) + Xe,
-                x2: ir * (Je - Xt - sr) + Ue,
+                x2: ar * (Je - Xt - sr) + Ue,
                 y2: or * (Je - Xt - sr) + Xe
               },
               silent: !0,
@@ -33439,11 +33441,11 @@ var GaugeView = (
     }, a.prototype._renderPointer = function(n, d, f, g, v, x, R, V, K) {
       var Ge = this.group, Ue = this._data, Xe = this._progressEls, Je = [], pt = n.get(["pointer", "show"]), ct = n.getModel("progress"), yt = ct.get("show"), xt = n.getData(), Ht = xt.mapDimension("value"), Ut = +n.get("min"), Yt = +n.get("max"), Zt = [Ut, Yt], Xt = [x, R];
       function Jt(er, tr) {
-        var rr = xt.getItemModel(er), ar = rr.getModel("pointer"), ir = parsePercent(ar.get("width"), v.r), or = parsePercent(ar.get("length"), v.r), nr = n.get(["pointer", "icon"]), sr = ar.get("offsetCenter"), lr = parsePercent(sr[0], v.r), pr = parsePercent(sr[1], v.r), ur = ar.get("keepAspect"), cr;
-        return nr ? cr = createSymbol$1(nr, lr - ir / 2, pr - or, ir, or, null, ur) : cr = new PointerPath({
+        var rr = xt.getItemModel(er), ir = rr.getModel("pointer"), ar = parsePercent(ir.get("width"), v.r), or = parsePercent(ir.get("length"), v.r), nr = n.get(["pointer", "icon"]), sr = ir.get("offsetCenter"), lr = parsePercent(sr[0], v.r), pr = parsePercent(sr[1], v.r), ur = ir.get("keepAspect"), cr;
+        return nr ? cr = createSymbol$1(nr, lr - ar / 2, pr - or, ar, or, null, ur) : cr = new PointerPath({
           shape: {
             angle: -Math.PI / 2,
-            width: ir,
+            width: ar,
             r: or,
             x: lr,
             y: pr
@@ -33451,7 +33453,7 @@ var GaugeView = (
         }), cr.rotation = -(tr + Math.PI / 2), cr.x = v.cx, cr.y = v.cy, cr;
       }
       function Qt(er, tr) {
-        var rr = ct.get("roundCap"), ar = rr ? SausagePath : Sector, ir = ct.get("overlap"), or = ir ? ct.get("width") : K / xt.count(), nr = ir ? v.r - or : v.r - (er + 1) * or, sr = ir ? v.r : v.r - er * or, lr = new ar({
+        var rr = ct.get("roundCap"), ir = rr ? SausagePath : Sector, ar = ct.get("overlap"), or = ar ? ct.get("width") : K / xt.count(), nr = ar ? v.r - or : v.r - (er + 1) * or, sr = ar ? v.r : v.r - er * or, lr = new ir({
           shape: {
             startAngle: x,
             endAngle: tr,
@@ -33462,7 +33464,7 @@ var GaugeView = (
             r: sr
           }
         });
-        return ir && (lr.z2 = linearMap$2(xt.get(Ht, er), [Ut, Yt], [100, 0], !0)), lr;
+        return ar && (lr.z2 = linearMap$2(xt.get(Ht, er), [Ut, Yt], [100, 0], !0)), lr;
       }
       (yt || pt) && (xt.diff(Ue).add(function(er) {
         var tr = xt.get(Ht, er);
@@ -33473,18 +33475,18 @@ var GaugeView = (
           }, n), Ge.add(rr), xt.setItemGraphicEl(er, rr);
         }
         if (yt) {
-          var ar = Qt(er, x), ir = ct.get("clip");
-          initProps(ar, {
+          var ir = Qt(er, x), ar = ct.get("clip");
+          initProps(ir, {
             shape: {
-              endAngle: linearMap$2(tr, Zt, Xt, ir)
+              endAngle: linearMap$2(tr, Zt, Xt, ar)
             }
-          }, n), Ge.add(ar), setCommonECData(n.seriesIndex, xt.dataType, er, ar), Je[er] = ar;
+          }, n), Ge.add(ir), setCommonECData(n.seriesIndex, xt.dataType, er, ir), Je[er] = ir;
         }
       }).update(function(er, tr) {
         var rr = xt.get(Ht, er);
         if (pt) {
-          var ar = Ue.getItemGraphicEl(tr), ir = ar ? ar.rotation : x, or = Jt(er, ir);
-          or.rotation = ir, updateProps$1(or, {
+          var ir = Ue.getItemGraphicEl(tr), ar = ir ? ir.rotation : x, or = Jt(er, ar);
+          or.rotation = ar, updateProps$1(or, {
             rotation: -((isNaN(+rr) ? Xt[0] : linearMap$2(rr, Zt, Xt, !0)) + Math.PI / 2)
           }, n), Ge.add(or), xt.setItemGraphicEl(er, or);
         }
@@ -33497,7 +33499,7 @@ var GaugeView = (
           }, n), Ge.add(lr), setCommonECData(n.seriesIndex, xt.dataType, er, lr), Je[er] = lr;
         }
       }).execute(), xt.each(function(er) {
-        var tr = xt.getItemModel(er), rr = tr.getModel("emphasis"), ar = rr.get("focus"), ir = rr.get("blurScope"), or = rr.get("disabled");
+        var tr = xt.getItemModel(er), rr = tr.getModel("emphasis"), ir = rr.get("focus"), ar = rr.get("blurScope"), or = rr.get("disabled");
         if (pt) {
           var nr = xt.getItemGraphicEl(er), sr = xt.getItemVisual(er, "style"), lr = sr.fill;
           if (nr instanceof ZRImage) {
@@ -33511,11 +33513,11 @@ var GaugeView = (
             }, sr));
           } else
             nr.useStyle(sr), nr.type !== "pointer" && nr.setColor(lr);
-          nr.setStyle(tr.getModel(["pointer", "itemStyle"]).getItemStyle()), nr.style.fill === "auto" && nr.setStyle("fill", g(linearMap$2(xt.get(Ht, er), Zt, [0, 1], !0))), nr.z2EmphasisLift = 0, setStatesStylesFromModel(nr, tr), toggleHoverEmphasis(nr, ar, ir, or);
+          nr.setStyle(tr.getModel(["pointer", "itemStyle"]).getItemStyle()), nr.style.fill === "auto" && nr.setStyle("fill", g(linearMap$2(xt.get(Ht, er), Zt, [0, 1], !0))), nr.z2EmphasisLift = 0, setStatesStylesFromModel(nr, tr), toggleHoverEmphasis(nr, ir, ar, or);
         }
         if (yt) {
           var ur = Je[er];
-          ur.useStyle(xt.getItemVisual(er, "style")), ur.setStyle(tr.getModel(["progress", "itemStyle"]).getItemStyle()), ur.z2EmphasisLift = 0, setStatesStylesFromModel(ur, tr), toggleHoverEmphasis(ur, ar, ir, or);
+          ur.useStyle(xt.getItemVisual(er, "style")), ur.setStyle(tr.getModel(["progress", "itemStyle"]).getItemStyle()), ur.z2EmphasisLift = 0, setStatesStylesFromModel(ur, tr), toggleHoverEmphasis(ur, ir, ar, or);
         }
       }), this._progressEls = Je);
     }, a.prototype._renderAnchor = function(n, d) {
@@ -33553,12 +33555,12 @@ var GaugeView = (
         }
         var tr = xt.getModel("detail");
         if (tr.get("show")) {
-          var rr = tr.get("offsetCenter"), ar = v.cx + parsePercent(rr[0], v.r), ir = v.cy + parsePercent(rr[1], v.r), or = parsePercent(tr.get("width"), v.r), nr = parsePercent(tr.get("height"), v.r), sr = n.get(["progress", "show"]) ? R.getItemVisual(yt, "style").fill : Yt, er = Je[yt], lr = tr.get("formatter");
+          var rr = tr.get("offsetCenter"), ir = v.cx + parsePercent(rr[0], v.r), ar = v.cy + parsePercent(rr[1], v.r), or = parsePercent(tr.get("width"), v.r), nr = parsePercent(tr.get("height"), v.r), sr = n.get(["progress", "show"]) ? R.getItemVisual(yt, "style").fill : Yt, er = Je[yt], lr = tr.get("formatter");
           er.attr({
             z2: ct ? 0 : 2,
             style: createTextStyle(tr, {
-              x: ar,
-              y: ir,
+              x: ir,
+              y: ar,
               text: formatLabel(Ht, lr),
               width: isNaN(or) ? null : or,
               height: isNaN(nr) ? null : nr,
@@ -33927,9 +33929,9 @@ function funnelLayout(l, a) {
   l.eachSeriesByType("funnel", function(n) {
     var d = n.getData(), f = d.mapDimension("value"), g = n.get("sort"), v = getViewRect$2(n, a), x = n.get("orient"), R = v.width, V = v.height, K = getSortedIndices(d, g), Ge = v.x, Ue = v.y, Xe = x === "horizontal" ? [parsePercent(n.get("minSize"), V), parsePercent(n.get("maxSize"), V)] : [parsePercent(n.get("minSize"), R), parsePercent(n.get("maxSize"), R)], Je = d.getDataExtent(f), pt = n.get("min"), ct = n.get("max");
     pt == null && (pt = Math.min(Je[0], 0)), ct == null && (ct = Je[1]);
-    var yt = n.get("funnelAlign"), xt = n.get("gap"), Ht = x === "horizontal" ? R : V, Ut = (Ht - xt * (d.count() - 1)) / d.count(), Yt = function(ir, or) {
+    var yt = n.get("funnelAlign"), xt = n.get("gap"), Ht = x === "horizontal" ? R : V, Ut = (Ht - xt * (d.count() - 1)) / d.count(), Yt = function(ar, or) {
       if (x === "horizontal") {
-        var nr = d.get(f, ir) || 0, sr = linearMap$2(nr, [pt, ct], Xe, !0), lr = void 0;
+        var nr = d.get(f, ar) || 0, sr = linearMap$2(nr, [pt, ct], Xe, !0), lr = void 0;
         switch (yt) {
           case "top":
             lr = Ue;
@@ -33943,7 +33945,7 @@ function funnelLayout(l, a) {
         }
         return [[or, lr], [or, lr + sr]];
       }
-      var pr = d.get(f, ir) || 0, ur = linearMap$2(pr, [pt, ct], Xe, !0), cr;
+      var pr = d.get(f, ar) || 0, ur = linearMap$2(pr, [pt, ct], Xe, !0), cr;
       switch (yt) {
         case "left":
           cr = Ge;
@@ -33968,10 +33970,10 @@ function funnelLayout(l, a) {
           points: tr.concat(rr.slice().reverse())
         });
       } else {
-        var ar = Qt.get(["itemStyle", "height"]);
-        ar == null ? ar = Ut : (ar = parsePercent(ar, V), g === "ascending" && (ar = -ar));
-        var tr = Yt(Xt, Ue), rr = Yt(Jt, Ue + ar);
-        Ue += ar + xt, d.setItemLayout(Xt, {
+        var ir = Qt.get(["itemStyle", "height"]);
+        ir == null ? ir = Ut : (ir = parsePercent(ir, V), g === "ascending" && (ir = -ir));
+        var tr = Yt(Xt, Ue), rr = Yt(Jt, Ue + ir);
+        Ue += ir + xt, d.setItemLayout(Xt, {
           points: tr.concat(rr.slice().reverse())
         });
       }
@@ -35183,10 +35185,10 @@ var SankeyPathShape = (
       this._model = n, x.removeAll(), x.x = R.x, x.y = R.y, v.eachEdge(function(Je) {
         var pt = new SankeyPath(), ct = getECData(pt);
         ct.dataIndex = Je.dataIndex, ct.seriesIndex = n.seriesIndex, ct.dataType = "edge";
-        var yt = Je.getModel(), xt = yt.getModel("lineStyle"), Ht = xt.get("curveness"), Ut = Je.node1.getLayout(), Yt = Je.node1.getModel(), Zt = Yt.get("localX"), Xt = Yt.get("localY"), Jt = Je.node2.getLayout(), Qt = Je.node2.getModel(), er = Qt.get("localX"), tr = Qt.get("localY"), rr = Je.getLayout(), ar, ir, or, nr, sr, lr, pr, ur;
-        pt.shape.extent = Math.max(1, rr.dy), pt.shape.orient = Xe, Xe === "vertical" ? (ar = (Zt != null ? Zt * V : Ut.x) + rr.sy, ir = (Xt != null ? Xt * K : Ut.y) + Ut.dy, or = (er != null ? er * V : Jt.x) + rr.ty, nr = tr != null ? tr * K : Jt.y, sr = ar, lr = ir * (1 - Ht) + nr * Ht, pr = or, ur = ir * Ht + nr * (1 - Ht)) : (ar = (Zt != null ? Zt * V : Ut.x) + Ut.dx, ir = (Xt != null ? Xt * K : Ut.y) + rr.sy, or = er != null ? er * V : Jt.x, nr = (tr != null ? tr * K : Jt.y) + rr.ty, sr = ar * (1 - Ht) + or * Ht, lr = ir, pr = ar * Ht + or * (1 - Ht), ur = nr), pt.setShape({
-          x1: ar,
-          y1: ir,
+        var yt = Je.getModel(), xt = yt.getModel("lineStyle"), Ht = xt.get("curveness"), Ut = Je.node1.getLayout(), Yt = Je.node1.getModel(), Zt = Yt.get("localX"), Xt = Yt.get("localY"), Jt = Je.node2.getLayout(), Qt = Je.node2.getModel(), er = Qt.get("localX"), tr = Qt.get("localY"), rr = Je.getLayout(), ir, ar, or, nr, sr, lr, pr, ur;
+        pt.shape.extent = Math.max(1, rr.dy), pt.shape.orient = Xe, Xe === "vertical" ? (ir = (Zt != null ? Zt * V : Ut.x) + rr.sy, ar = (Xt != null ? Xt * K : Ut.y) + Ut.dy, or = (er != null ? er * V : Jt.x) + rr.ty, nr = tr != null ? tr * K : Jt.y, sr = ir, lr = ar * (1 - Ht) + nr * Ht, pr = or, ur = ar * Ht + nr * (1 - Ht)) : (ir = (Zt != null ? Zt * V : Ut.x) + Ut.dx, ar = (Xt != null ? Xt * K : Ut.y) + rr.sy, or = er != null ? er * V : Jt.x, nr = (tr != null ? tr * K : Jt.y) + rr.ty, sr = ir * (1 - Ht) + or * Ht, lr = ar, pr = ir * Ht + or * (1 - Ht), ur = nr), pt.setShape({
+          x1: ir,
+          y1: ar,
           x2: or,
           y2: nr,
           cpx1: sr,
@@ -36308,13 +36310,13 @@ var candlestickLayout = {
     };
     function Xe(pt, ct) {
       for (var yt, xt = ct.getStore(); (yt = pt.next()) != null; ) {
-        var Ht = xt.get(x, yt), Ut = xt.get(V, yt), Yt = xt.get(K, yt), Zt = xt.get(Ge, yt), Xt = xt.get(Ue, yt), Jt = Math.min(Ut, Yt), Qt = Math.max(Ut, Yt), er = sr(Jt, Ht), tr = sr(Qt, Ht), rr = sr(Zt, Ht), ar = sr(Xt, Ht), ir = [];
-        lr(ir, tr, 0), lr(ir, er, 1), ir.push(ur(ar), ur(tr), ur(rr), ur(er));
+        var Ht = xt.get(x, yt), Ut = xt.get(V, yt), Yt = xt.get(K, yt), Zt = xt.get(Ge, yt), Xt = xt.get(Ue, yt), Jt = Math.min(Ut, Yt), Qt = Math.max(Ut, Yt), er = sr(Jt, Ht), tr = sr(Qt, Ht), rr = sr(Zt, Ht), ir = sr(Xt, Ht), ar = [];
+        lr(ar, tr, 0), lr(ar, er, 1), ar.push(ur(ir), ur(tr), ur(rr), ur(er));
         var or = ct.getItemModel(yt), nr = !!or.get(["itemStyle", "borderColorDoji"]);
         ct.setItemLayout(yt, {
           sign: getSign(xt, yt, Ut, Yt, K, nr),
           initBaseline: Ut > Yt ? tr[g] : er[g],
-          ends: ir,
+          ends: ar,
           brushRect: pr(Zt, Xt, Ht)
         });
       }
@@ -36341,12 +36343,12 @@ var candlestickLayout = {
     }
     function Je(pt, ct) {
       for (var yt = createFloat32Array(pt.count * 4), xt = 0, Ht, Ut = [], Yt = [], Zt, Xt = ct.getStore(), Jt = !!l.get(["itemStyle", "borderColorDoji"]); (Zt = pt.next()) != null; ) {
-        var Qt = Xt.get(x, Zt), er = Xt.get(V, Zt), tr = Xt.get(K, Zt), rr = Xt.get(Ge, Zt), ar = Xt.get(Ue, Zt);
-        if (isNaN(Qt) || isNaN(rr) || isNaN(ar)) {
+        var Qt = Xt.get(x, Zt), er = Xt.get(V, Zt), tr = Xt.get(K, Zt), rr = Xt.get(Ge, Zt), ir = Xt.get(Ue, Zt);
+        if (isNaN(Qt) || isNaN(rr) || isNaN(ir)) {
           yt[xt++] = NaN, xt += 3;
           continue;
         }
-        yt[xt++] = getSign(Xt, Zt, er, tr, K, Jt), Ut[f] = Qt, Ut[g] = rr, Ht = a.dataToPoint(Ut, null, Yt), yt[xt++] = Ht ? Ht[0] : NaN, yt[xt++] = Ht ? Ht[1] : NaN, Ut[g] = ar, Ht = a.dataToPoint(Ut, null, Yt), yt[xt++] = Ht ? Ht[1] : NaN;
+        yt[xt++] = getSign(Xt, Zt, er, tr, K, Jt), Ut[f] = Qt, Ut[g] = rr, Ht = a.dataToPoint(Ut, null, Yt), yt[xt++] = Ht ? Ht[0] : NaN, yt[xt++] = Ht ? Ht[1] : NaN, Ut[g] = ir, Ht = a.dataToPoint(Ut, null, Yt), yt[xt++] = Ht ? Ht[1] : NaN;
       }
       ct.setLayout("largePoints", yt);
     }
@@ -37195,12 +37197,12 @@ var HeatmapView = (
         V = Xe.getBandWidth() + 0.5, K = Je.getBandWidth() + 0.5, Ge = Xe.scale.getExtent(), Ue = Je.scale.getExtent();
       }
       for (var pt = this.group, ct = n.getData(), yt = n.getModel(["emphasis", "itemStyle"]).getItemStyle(), xt = n.getModel(["blur", "itemStyle"]).getItemStyle(), Ht = n.getModel(["select", "itemStyle"]).getItemStyle(), Ut = n.get(["itemStyle", "borderRadius"]), Yt = getLabelStatesModels(n), Zt = n.getModel("emphasis"), Xt = Zt.get("focus"), Jt = Zt.get("blurScope"), Qt = Zt.get("disabled"), er = R ? [ct.mapDimension("x"), ct.mapDimension("y"), ct.mapDimension("value")] : [ct.mapDimension("time"), ct.mapDimension("value")], tr = f; tr < g; tr++) {
-        var rr = void 0, ar = ct.getItemVisual(tr, "style");
+        var rr = void 0, ir = ct.getItemVisual(tr, "style");
         if (R) {
-          var ir = ct.get(er[0], tr), or = ct.get(er[1], tr);
-          if (isNaN(ct.get(er[2], tr)) || isNaN(ir) || isNaN(or) || ir < Ge[0] || ir > Ge[1] || or < Ue[0] || or > Ue[1])
+          var ar = ct.get(er[0], tr), or = ct.get(er[1], tr);
+          if (isNaN(ct.get(er[2], tr)) || isNaN(ar) || isNaN(or) || ar < Ge[0] || ar > Ge[1] || or < Ue[0] || or > Ue[1])
             continue;
-          var nr = x.dataToPoint([ir, or]);
+          var nr = x.dataToPoint([ar, or]);
           rr = new Rect$2({
             shape: {
               x: nr[0] - V / 2,
@@ -37208,7 +37210,7 @@ var HeatmapView = (
               width: V,
               height: K
             },
-            style: ar
+            style: ir
           });
         } else {
           if (isNaN(ct.get(er[1], tr)))
@@ -37216,7 +37218,7 @@ var HeatmapView = (
           rr = new Rect$2({
             z2: 1,
             shape: x.dataToRect([ct.get(er[0], tr)]).contentShape,
-            style: ar
+            style: ir
           });
         }
         if (ct.hasItemOption) {
@@ -37228,7 +37230,7 @@ var HeatmapView = (
         pr && pr[2] != null && (ur = pr[2] + ""), setLabelStyle(rr, Yt, {
           labelFetcher: n,
           labelDataIndex: tr,
-          defaultOpacity: ar.opacity,
+          defaultOpacity: ir.opacity,
           defaultText: ur
         }), rr.ensureState("emphasis").style = yt, rr.ensureState("blur").style = xt, rr.ensureState("select").style = Ht, toggleHoverEmphasis(rr, Xt, Jt, Qt), rr.incremental = v, v && (rr.states.emphasis.hoverLayer = !0), pt.add(rr), ct.setItemGraphicEl(tr, rr), this._progressiveEls && this._progressiveEls.push(rr);
       }
@@ -37415,10 +37417,10 @@ function prepareLayoutInfo(l, a, n, d, f, g, v, x, R, V, K, Ge) {
   tr[Ue.index] = n[Ue.wh] / 2, tr[Xe.index] = v === "start" ? er : v === "end" ? R - er : R / 2, g && (tr[0] += g[0], tr[1] += g[1]);
   var rr = Ge.bundlePosition = [];
   rr[Ue.index] = n[Ue.xy], rr[Xe.index] = n[Xe.xy];
-  var ar = Ge.barRectShape = extend({}, n);
-  ar[Xe.wh] = Je * Math.max(Math.abs(n[Xe.wh]), Math.abs(tr[Xe.index] + er)), ar[Ue.wh] = n[Ue.wh];
-  var ir = Ge.clipShape = {};
-  ir[Ue.xy] = -n[Ue.xy], ir[Ue.wh] = K.ecSize[Ue.wh], ir[Xe.xy] = 0, ir[Xe.wh] = n[Xe.wh];
+  var ir = Ge.barRectShape = extend({}, n);
+  ir[Xe.wh] = Je * Math.max(Math.abs(n[Xe.wh]), Math.abs(tr[Xe.index] + er)), ir[Ue.wh] = n[Ue.wh];
+  var ar = Ge.clipShape = {};
+  ar[Ue.xy] = -n[Ue.xy], ar[Ue.wh] = K.ecSize[Ue.wh], ar[Xe.xy] = 0, ar[Xe.wh] = n[Xe.wh];
 }
 function createPath(l) {
   var a = l.symbolPatternSize, n = createSymbol$1(
@@ -37675,10 +37677,10 @@ var ThemeRiverView = (
           var Qt = g.getItemLayout(Xt[Jt]), er = Qt.x, tr = Qt.y0, rr = Qt.y;
           Ut.push(er, tr), Yt.push(er, tr + rr), Zt = g.getItemVisual(Xt[Jt], "style");
         }
-        var ar, ir = g.getItemLayout(Xt[0]), or = n.getModel("label"), nr = or.get("margin"), sr = n.getModel("emphasis");
+        var ir, ar = g.getItemLayout(Xt[0]), or = n.getModel("label"), nr = or.get("margin"), sr = n.getModel("emphasis");
         if (ct === "add") {
           var lr = Je[yt] = new Group$3();
-          ar = new ECPolygon({
+          ir = new ECPolygon({
             shape: {
               points: Ut,
               stackedOnPoints: Yt,
@@ -37687,19 +37689,19 @@ var ThemeRiverView = (
               smoothConstraint: !1
             },
             z2: 0
-          }), lr.add(ar), x.add(lr), n.isAnimationEnabled() && ar.setClipPath(createGridClipShape(ar.getBoundingRect(), n, function() {
-            ar.removeClipPath();
+          }), lr.add(ir), x.add(lr), n.isAnimationEnabled() && ir.setClipPath(createGridClipShape(ir.getBoundingRect(), n, function() {
+            ir.removeClipPath();
           }));
         } else {
           var lr = Ht[xt];
-          ar = lr.childAt(0), x.add(lr), Je[yt] = lr, updateProps$1(ar, {
+          ir = lr.childAt(0), x.add(lr), Je[yt] = lr, updateProps$1(ir, {
             shape: {
               points: Ut,
               stackedOnPoints: Yt
             }
-          }, n), saveOldStyle(ar);
+          }, n), saveOldStyle(ir);
         }
-        setLabelStyle(ar, getLabelStatesModels(n), {
+        setLabelStyle(ir, getLabelStatesModels(n), {
           labelDataIndex: Xt[Jt - 1],
           defaultText: g.getName(Xt[Jt - 1]),
           inheritColor: Zt.fill
@@ -37708,12 +37710,12 @@ var ThemeRiverView = (
             verticalAlign: "middle"
             // align: 'right'
           }
-        }), ar.setTextConfig({
+        }), ir.setTextConfig({
           position: null,
           local: !0
         });
-        var pr = ar.getTextContent();
-        pr && (pr.x = ir.x - nr, pr.y = ir.y0 + ir.y / 2), ar.useStyle(Zt), g.setItemGraphicEl(yt, ar), setStatesStylesFromModel(ar, n), toggleHoverEmphasis(ar, sr.get("focus"), sr.get("blurScope"), sr.get("disabled"));
+        var pr = ir.getTextContent();
+        pr && (pr.x = ar.x - nr, pr.y = ar.y0 + ar.y / 2), ir.useStyle(Zt), g.setItemGraphicEl(yt, ir), setStatesStylesFromModel(ir, n), toggleHoverEmphasis(ir, sr.get("focus"), sr.get("blurScope"), sr.get("disabled"));
       }
       this._layersSeries = R, this._layers = Je;
     }, a.type = "themeRiver", a;
@@ -37961,10 +37963,10 @@ var DEFAULT_SECTOR_Z = 2, DEFAULT_TEXT_Z = 4, SunburstPiece = (
           outsideFill: xt.get("color") === "inherit" ? Qt : null,
           inside: Xt !== "outside"
         };
-        var er, tr = ct(xt, "distance") || 0, rr = ct(xt, "align"), ar = ct(xt, "rotate"), ir = Math.PI * 0.5, or = Math.PI * 1.5, nr = normalizeRadian(ar === "tangential" ? Math.PI / 2 - R : R), sr = nr > ir && !isRadianAroundZero(nr - ir) && nr < or;
+        var er, tr = ct(xt, "distance") || 0, rr = ct(xt, "align"), ir = ct(xt, "rotate"), ar = Math.PI * 0.5, or = Math.PI * 1.5, nr = normalizeRadian(ir === "tangential" ? Math.PI / 2 - R : R), sr = nr > ar && !isRadianAroundZero(nr - ar) && nr < or;
         Xt === "outside" ? (er = v.r + tr, rr = sr ? "right" : "left") : !rr || rr === "center" ? (x === 2 * Math.PI && v.r0 === 0 ? er = 0 : er = (v.r + v.r0) / 2, rr = "center") : rr === "left" ? (er = v.r0 + tr, rr = sr ? "right" : "left") : rr === "right" && (er = v.r - tr, rr = sr ? "left" : "right"), Ut.style.align = rr, Ut.style.verticalAlign = ct(xt, "verticalAlign") || "middle", Ut.x = er * V + v.cx, Ut.y = er * K + v.cy;
         var lr = 0;
-        ar === "radial" ? lr = normalizeRadian(-R) + (sr ? Math.PI : 0) : ar === "tangential" ? lr = normalizeRadian(Math.PI / 2 - R) + (sr ? Math.PI : 0) : isNumber(ar) && (lr = ar * Math.PI / 180), Ut.rotation = normalizeRadian(lr);
+        ir === "radial" ? lr = normalizeRadian(-R) + (sr ? Math.PI : 0) : ir === "tangential" ? lr = normalizeRadian(Math.PI / 2 - R) + (sr ? Math.PI : 0) : isNumber(ir) && (lr = ir * Math.PI / 180), Ut.rotation = normalizeRadian(lr);
       });
       function ct(yt, xt) {
         var Ht = yt.get(xt);
@@ -38259,7 +38261,7 @@ function sunburstLayout(l, a, n) {
       }
     };
     if (Zt) {
-      var ar = Ge, ir = Ge + Jt, or = Math.PI * 2;
+      var ir = Ge, ar = Ge + Jt, or = Math.PI * 2;
       pt.setLayout({
         angle: or,
         startAngle: Xe,
@@ -38267,8 +38269,8 @@ function sunburstLayout(l, a, n) {
         clockwise: Qt,
         cx: V,
         cy: K,
-        r0: ar,
-        r: ir
+        r0: ir,
+        r: ar
       });
     }
     rr(ct, Xe);
@@ -38983,7 +38985,7 @@ function makeRenderItem(l, a, n, d) {
     visual: er,
     barLayout: tr,
     currentSeriesIndices: rr,
-    font: ar
+    font: ir
   }, v.api || {}), R = {
     // The life cycle of context: current round of rendering.
     // The global life cycle is probably not necessary, because
@@ -38999,37 +39001,37 @@ function makeRenderItem(l, a, n, d) {
     var ct = STATES[pt];
     Xe[ct] = l.getModel(PATH_ITEM_STYLE[ct]), Je[ct] = l.getModel(PATH_LABEL[ct]);
   }
-  function yt(ir) {
-    return ir === V ? K || (K = a.getItemModel(ir)) : a.getItemModel(ir);
+  function yt(ar) {
+    return ar === V ? K || (K = a.getItemModel(ar)) : a.getItemModel(ar);
   }
-  function xt(ir, or) {
-    return a.hasItemOption ? ir === V ? Ge[or] || (Ge[or] = yt(ir).getModel(PATH_ITEM_STYLE[or])) : yt(ir).getModel(PATH_ITEM_STYLE[or]) : Xe[or];
+  function xt(ar, or) {
+    return a.hasItemOption ? ar === V ? Ge[or] || (Ge[or] = yt(ar).getModel(PATH_ITEM_STYLE[or])) : yt(ar).getModel(PATH_ITEM_STYLE[or]) : Xe[or];
   }
-  function Ht(ir, or) {
-    return a.hasItemOption ? ir === V ? Ue[or] || (Ue[or] = yt(ir).getModel(PATH_LABEL[or])) : yt(ir).getModel(PATH_LABEL[or]) : Je[or];
+  function Ht(ar, or) {
+    return a.hasItemOption ? ar === V ? Ue[or] || (Ue[or] = yt(ar).getModel(PATH_LABEL[or])) : yt(ar).getModel(PATH_LABEL[or]) : Je[or];
   }
-  return function(ir, or) {
-    return V = ir, K = null, Ge = {}, Ue = {}, f && f(defaults({
-      dataIndexInside: ir,
-      dataIndex: a.getRawIndex(ir),
+  return function(ar, or) {
+    return V = ar, K = null, Ge = {}, Ue = {}, f && f(defaults({
+      dataIndexInside: ar,
+      dataIndex: a.getRawIndex(ar),
       // Can be used for optimization when zoom or roam.
       actionType: or ? or.type : null
     }, R), x);
   };
-  function Ut(ir, or) {
-    return or == null && (or = V), a.getStore().get(a.getDimensionIndex(ir || 0), or);
+  function Ut(ar, or) {
+    return or == null && (or = V), a.getStore().get(a.getDimensionIndex(ar || 0), or);
   }
-  function Yt(ir, or) {
-    or == null && (or = V), ir = ir || 0;
-    var nr = a.getDimensionInfo(ir);
+  function Yt(ar, or) {
+    or == null && (or = V), ar = ar || 0;
+    var nr = a.getDimensionInfo(ar);
     if (!nr) {
-      var sr = a.getDimensionIndex(ir);
+      var sr = a.getDimensionIndex(ar);
       return sr >= 0 ? a.getStore().get(sr, or) : void 0;
     }
     var lr = a.get(nr.name, or), pr = nr && nr.ordinalMeta;
     return pr ? pr.categories[lr] : lr;
   }
-  function Zt(ir, or) {
+  function Zt(ar, or) {
     process.env.NODE_ENV !== "production" && warnDeprecated("api.style", "Please write literal style directly instead."), or == null && (or = V);
     var nr = a.getItemVisual(or, "style"), sr = nr && nr.fill, lr = nr && nr.opacity, pr = xt(or, NORMAL).getItemStyle();
     sr != null && (pr.fill = sr), lr != null && (pr.opacity = lr);
@@ -39038,43 +39040,43 @@ function makeRenderItem(l, a, n, d) {
     }, cr = Ht(or, NORMAL), hr = createTextStyle(cr, null, ur, !1, !0);
     hr.text = cr.getShallow("show") ? retrieve2(l.getFormattedLabel(or, NORMAL), getDefaultLabel(a, or)) : null;
     var fr = createTextConfig(cr, ur, !1);
-    return Qt(ir, pr), pr = convertToEC4StyleForCustomSerise(pr, hr, fr), ir && Jt(pr, ir), pr.legacy = !0, pr;
+    return Qt(ar, pr), pr = convertToEC4StyleForCustomSerise(pr, hr, fr), ar && Jt(pr, ar), pr.legacy = !0, pr;
   }
-  function Xt(ir, or) {
+  function Xt(ar, or) {
     process.env.NODE_ENV !== "production" && warnDeprecated("api.styleEmphasis", "Please write literal style directly instead."), or == null && (or = V);
     var nr = xt(or, EMPHASIS).getItemStyle(), sr = Ht(or, EMPHASIS), lr = createTextStyle(sr, null, null, !0, !0);
     lr.text = sr.getShallow("show") ? retrieve3(l.getFormattedLabel(or, EMPHASIS), l.getFormattedLabel(or, NORMAL), getDefaultLabel(a, or)) : null;
     var pr = createTextConfig(sr, null, !0);
-    return Qt(ir, nr), nr = convertToEC4StyleForCustomSerise(nr, lr, pr), ir && Jt(nr, ir), nr.legacy = !0, nr;
+    return Qt(ar, nr), nr = convertToEC4StyleForCustomSerise(nr, lr, pr), ar && Jt(nr, ar), nr.legacy = !0, nr;
   }
-  function Jt(ir, or) {
+  function Jt(ar, or) {
     for (var nr in or)
-      hasOwn(or, nr) && (ir[nr] = or[nr]);
+      hasOwn(or, nr) && (ar[nr] = or[nr]);
   }
-  function Qt(ir, or) {
-    ir && (ir.textFill && (or.textFill = ir.textFill), ir.textPosition && (or.textPosition = ir.textPosition));
+  function Qt(ar, or) {
+    ar && (ar.textFill && (or.textFill = ar.textFill), ar.textPosition && (or.textPosition = ar.textPosition));
   }
-  function er(ir, or) {
-    if (or == null && (or = V), hasOwn(STYLE_VISUAL_TYPE, ir)) {
+  function er(ar, or) {
+    if (or == null && (or = V), hasOwn(STYLE_VISUAL_TYPE, ar)) {
       var nr = a.getItemVisual(or, "style");
-      return nr ? nr[STYLE_VISUAL_TYPE[ir]] : null;
+      return nr ? nr[STYLE_VISUAL_TYPE[ar]] : null;
     }
-    if (hasOwn(NON_STYLE_VISUAL_PROPS, ir))
-      return a.getItemVisual(or, ir);
+    if (hasOwn(NON_STYLE_VISUAL_PROPS, ar))
+      return a.getItemVisual(or, ar);
   }
-  function tr(ir) {
+  function tr(ar) {
     if (g.type === "cartesian2d") {
       var or = g.getBaseAxis();
       return getLayoutOnAxis(defaults({
         axis: or
-      }, ir));
+      }, ar));
     }
   }
   function rr() {
     return n.getCurrentSeriesIndices();
   }
-  function ar(ir) {
-    return getFont(ir, n);
+  function ir(ar) {
+    return getFont(ar, n);
   }
 }
 function wrapEncodeDef(l) {
@@ -40555,19 +40557,19 @@ function barLayoutPolar(l, a, n) {
         Ht
         /* , baseDim */
       ), Zt = R.dim !== "radius" || !g.get("roundCap", !0), Xt = Je.model, Jt = Xt.get("startValue"), Qt = Je.dataToCoord(Jt || 0), er = 0, tr = v.count(); er < tr; er++) {
-        var rr = v.get(Ht, er), ar = v.get(Ut, er), ir = rr >= 0 ? "p" : "n", or = Qt;
-        Yt && (d[K][ar] || (d[K][ar] = {
+        var rr = v.get(Ht, er), ir = v.get(Ut, er), ar = rr >= 0 ? "p" : "n", or = Qt;
+        Yt && (d[K][ir] || (d[K][ir] = {
           p: Qt,
           n: Qt
           // Negative stack
-        }), or = d[K][ar][ir]);
+        }), or = d[K][ir][ar]);
         var nr = void 0, sr = void 0, lr = void 0, pr = void 0;
         if (Je.dim === "radius") {
-          var ur = Je.dataToCoord(rr) - Qt, cr = R.dataToCoord(ar);
-          Math.abs(ur) < yt && (ur = (ur < 0 ? -1 : 1) * yt), nr = or, sr = or + ur, lr = cr - Ue, pr = lr - Xe, Yt && (d[K][ar][ir] = sr);
+          var ur = Je.dataToCoord(rr) - Qt, cr = R.dataToCoord(ir);
+          Math.abs(ur) < yt && (ur = (ur < 0 ? -1 : 1) * yt), nr = or, sr = or + ur, lr = cr - Ue, pr = lr - Xe, Yt && (d[K][ir][ar] = sr);
         } else {
-          var hr = Je.dataToCoord(rr, Zt) - Qt, fr = R.dataToCoord(ar);
-          Math.abs(hr) < xt && (hr = (hr < 0 ? -1 : 1) * xt), nr = fr + Ue, sr = nr + Xe, lr = or, pr = or + hr, Yt && (d[K][ar][ir] = pr);
+          var hr = Je.dataToCoord(rr, Zt) - Qt, fr = R.dataToCoord(ir);
+          Math.abs(hr) < xt && (hr = (hr < 0 ? -1 : 1) * xt), nr = fr + Ue, sr = nr + Xe, lr = or, pr = or + hr, Yt && (d[K][ir][ar] = pr);
         }
         v.setItemLayout(er, {
           cx: pt,
@@ -41542,14 +41544,14 @@ var GraphicComponentModel = (
           if (Qt) {
             var tr = R.clipPath;
             if (tr) {
-              var rr = tr.type, ar = void 0, Zt = !1;
+              var rr = tr.type, ir = void 0, Zt = !1;
               if (Ut) {
-                var ir = Qt.getClipPath();
-                Zt = !ir || inner$7(ir).type !== rr, ar = Zt ? newEl(rr) : ir;
-              } else Yt && (Zt = !0, ar = newEl(rr));
-              Qt.setClipPath(ar), applyUpdateTransition(ar, tr, n, {
+                var ar = Qt.getClipPath();
+                Zt = !ar || inner$7(ar).type !== rr, ir = Zt ? newEl(rr) : ar;
+              } else Yt && (Zt = !0, ir = newEl(rr));
+              Qt.setClipPath(ir), applyUpdateTransition(ir, tr, n, {
                 isInit: Zt
-              }), applyKeyframeAnimation(ar, tr.keyframeAnimation, n);
+              }), applyKeyframeAnimation(ir, tr.keyframeAnimation, n);
             }
             var or = inner$7(Qt);
             Qt.setTextConfig(ct), or.option = R, setEventData(Qt, n, R), setTooltipConfig({
@@ -42294,12 +42296,12 @@ var ToolboxView = (
               title: Zt[Qt]
             }
           }), er.__title = Zt[Qt], er.on("mouseover", function() {
-            var ar = xt.getItemStyle(), ir = R ? n.get("right") == null && n.get("left") !== "right" ? "right" : "left" : n.get("bottom") == null && n.get("top") !== "bottom" ? "bottom" : "top";
+            var ir = xt.getItemStyle(), ar = R ? n.get("right") == null && n.get("left") !== "right" ? "right" : "left" : n.get("bottom") == null && n.get("top") !== "bottom" ? "bottom" : "top";
             rr.setStyle({
-              fill: xt.get("textFill") || ar.fill || ar.stroke || "#000",
+              fill: xt.get("textFill") || ir.fill || ir.stroke || "#000",
               backgroundColor: xt.get("textBackgroundColor")
             }), er.setTextConfig({
-              position: xt.get("textPosition") || ir
+              position: xt.get("textPosition") || ar
             }), rr.ignore = !n.get("showTitle"), f.enterEmphasis(this);
           }).on("mouseout", function() {
             Je.get(["iconStatus", Qt]) !== "emphasis" && f.leaveEmphasis(this), rr.hide();
@@ -43671,12 +43673,12 @@ var proxyRect = new Rect$2({
                 tr.axisDim = Ht.axisDim, tr.axisIndex = Ht.axisIndex, tr.axisType = Ht.axisType, tr.axisId = Ht.axisId, tr.axisValue = getAxisRawValue(Ut.axis, {
                   value: Yt
                 }), tr.axisValueLabel = Zt, tr.marker = Ue.makeTooltipMarker("item", convertToColorString(tr.color), R);
-                var rr = normalizeTooltipFormatResult(Qt.formatTooltip(er, !0, null)), ar = rr.frag;
-                if (ar) {
-                  var ir = buildTooltipModel([Qt], g).get("valueFormatter");
-                  Xt.blocks.push(ir ? extend({
-                    valueFormatter: ir
-                  }, ar) : ar);
+                var rr = normalizeTooltipFormatResult(Qt.formatTooltip(er, !0, null)), ir = rr.frag;
+                if (ir) {
+                  var ar = buildTooltipModel([Qt], g).get("valueFormatter");
+                  Xt.blocks.push(ar ? extend({
+                    valueFormatter: ar
+                  }, ir) : ir);
                 }
                 rr.text && Ge.push(rr.text), V.push(tr);
               }
@@ -46021,9 +46023,9 @@ var getDefaultSelectorOptions = function(l, a) {
                 rr && rr[3] === 0 && (rr[3] = 0.2, er = extend(extend({}, er), {
                   fill: stringify(rr, "rgba")
                 }));
-                var ar = this._createItem(Xt, pt, Je, Xe, d, n, {}, er, tr, Ge, g);
-                ar.on("click", curry(dispatchSelectAction, null, pt, g, Ue)).on("mouseover", curry(dispatchHighlightAction, null, pt, g, Ue)).on("mouseout", curry(dispatchDownplayAction, null, pt, g, Ue)), f.ssr && ar.eachChild(function(ir) {
-                  var or = getECData(ir);
+                var ir = this._createItem(Xt, pt, Je, Xe, d, n, {}, er, tr, Ge, g);
+                ir.on("click", curry(dispatchSelectAction, null, pt, g, Ue)).on("mouseover", curry(dispatchHighlightAction, null, pt, g, Ue)).on("mouseout", curry(dispatchDownplayAction, null, pt, g, Ue)), f.ssr && ir.eachChild(function(ar) {
+                  var or = getECData(ar);
                   or.seriesIndex = Xt.seriesIndex, or.dataIndex = Je, or.ssrType = "legend";
                 }), K.set(pt, !0);
               }
@@ -46097,21 +46099,21 @@ var getDefaultSelectorOptions = function(l, a) {
           inheritColor: rr
         })
       }));
-      var ar = new Rect$2({
+      var ir = new Rect$2({
         shape: Yt.getBoundingRect(),
         style: {
           // Cannot use 'invisible' because SVG SSR will miss the node
           fill: "transparent"
         }
-      }), ir = g.getModel("tooltip");
-      return ir.get("show") && setTooltipConfig({
-        el: ar,
+      }), ar = g.getModel("tooltip");
+      return ar.get("show") && setTooltipConfig({
+        el: ir,
         componentModel: v,
         itemName: d,
-        itemTooltipOption: ir.option
-      }), Yt.add(ar), Yt.eachChild(function(or) {
+        itemTooltipOption: ar.option
+      }), Yt.add(ir), Yt.eachChild(function(or) {
         or.silent = !0;
-      }), ar.silent = !Ge, this.getContentGroup().add(Yt), enableHoverEmphasis(Yt), Yt.__legendDataIndex = f, Yt;
+      }), ir.silent = !Ge, this.getContentGroup().add(Yt), enableHoverEmphasis(Yt), Yt.__legendDataIndex = f, Yt;
     }, a.prototype.layoutInner = function(n, d, f, g, v, x) {
       var R = this.getContentGroup(), V = this.getSelectorGroup();
       box(n.get("orient"), R, n.get("itemGap"), f.width, f.height);
@@ -46896,7 +46898,7 @@ var SliderZoomModel = (
           style: er.getModel("areaStyle").getAreaStyle(),
           silent: !0,
           z2: -20
-        }), ar = new Polyline$1({
+        }), ir = new Polyline$1({
           shape: {
             points: K
           },
@@ -46905,7 +46907,7 @@ var SliderZoomModel = (
           silent: !0,
           z2: -19
         });
-        return tr.add(rr), tr.add(ar), tr;
+        return tr.add(rr), tr.add(ir), tr;
       }
       for (var Xt = 0; Xt < 3; Xt++) {
         var Jt = Zt(Xt === 1);
@@ -48406,19 +48408,19 @@ function ariaVisual(l, a) {
                 seriesName: Jt.get("name"),
                 seriesType: R(Jt.subType)
               });
-              var ar = Jt.getData();
-              if (ar.count() > Xe) {
-                var ir = Ge.get(["data", "partialData"]);
-                er += v(ir, {
+              var ir = Jt.getData();
+              if (ir.count() > Xe) {
+                var ar = Ge.get(["data", "partialData"]);
+                er += v(ar, {
                   displayCnt: Xe
                 });
               } else
                 er += Ge.get(["data", "allData"]);
-              for (var or = Ge.get(["data", "separator", "middle"]), nr = Ge.get(["data", "separator", "end"]), sr = Ge.get(["data", "excludeDimensionId"]), lr = [], pr = 0; pr < ar.count(); pr++)
+              for (var or = Ge.get(["data", "separator", "middle"]), nr = Ge.get(["data", "separator", "end"]), sr = Ge.get(["data", "excludeDimensionId"]), lr = [], pr = 0; pr < ir.count(); pr++)
                 if (pr < Xe) {
-                  var ur = ar.getName(pr), cr = sr ? filter(ar.getValues(pr), function(fr, dr) {
+                  var ur = ir.getName(pr), cr = sr ? filter(ir.getValues(pr), function(fr, dr) {
                     return indexOf(sr, dr) === -1;
-                  }) : ar.getValues(pr), hr = Ge.get(["data", ur ? "withName" : "withoutName"]);
+                  }) : ir.getValues(pr), hr = Ge.get(["data", ur ? "withName" : "withoutName"]);
                   lr.push(v(hr, {
                     name: ur,
                     value: cr.join(or)
@@ -48722,14 +48724,14 @@ function aroundEqual(l, a) {
 }
 function pathToBezierCurves(l) {
   var a = l.data, n = l.len(), d = [], f, g = 0, v = 0, x = 0, R = 0;
-  function V(ar, ir) {
-    f && f.length > 2 && d.push(f), f = [ar, ir];
+  function V(ir, ar) {
+    f && f.length > 2 && d.push(f), f = [ir, ar];
   }
-  function K(ar, ir, or, nr) {
-    aroundEqual(ar, or) && aroundEqual(ir, nr) || f.push(ar, ir, or, nr, or, nr);
+  function K(ir, ar, or, nr) {
+    aroundEqual(ir, or) && aroundEqual(ar, nr) || f.push(ir, ar, or, nr, or, nr);
   }
-  function Ge(ar, ir, or, nr, sr, lr) {
-    var pr = Math.abs(ir - ar), ur = Math.tan(pr / 4) * 4 / 3, cr = ir < ar ? -1 : 1, hr = Math.cos(ar), fr = Math.sin(ar), dr = Math.cos(ir), gr = Math.sin(ir), yr = hr * sr + or, Cr = fr * lr + nr, br = dr * sr + or, vr = gr * lr + nr, Sr = sr * ur * cr, mr = lr * ur * cr;
+  function Ge(ir, ar, or, nr, sr, lr) {
+    var pr = Math.abs(ar - ir), ur = Math.tan(pr / 4) * 4 / 3, cr = ar < ir ? -1 : 1, hr = Math.cos(ir), fr = Math.sin(ir), dr = Math.cos(ar), gr = Math.sin(ar), yr = hr * sr + or, Cr = fr * lr + nr, br = dr * sr + or, vr = gr * lr + nr, Sr = sr * ur * cr, mr = lr * ur * cr;
     f.push(yr - Sr * fr, Cr + mr * hr, br + Sr * gr, vr - mr * dr, br, vr);
   }
   for (var Ue, Xe, Je, pt, ct = 0; ct < n; ) {
@@ -49034,9 +49036,9 @@ function findBestMorphingRotation(l, a, n, d) {
     Ge[0] = x[yt] - V[0], Ge[1] = x[yt + 1] - V[1];
     for (var Yt = d / n, Zt = -d / 2; Zt <= d / 2; Zt += Yt) {
       for (var Xt = Math.sin(Zt), Jt = Math.cos(Zt), Qt = 0, Ht = 0; Ht < x.length; Ht += 2) {
-        var er = Ge[Ht], tr = Ge[Ht + 1], rr = R[Ht] - K[0], ar = R[Ht + 1] - K[1], ir = rr * Jt - ar * Xt, or = rr * Xt + ar * Jt;
-        pt[Ht] = ir, pt[Ht + 1] = or;
-        var nr = ir - er, sr = or - tr;
+        var er = Ge[Ht], tr = Ge[Ht + 1], rr = R[Ht] - K[0], ir = R[Ht + 1] - K[1], ar = rr * Jt - ir * Xt, or = rr * Xt + ir * Jt;
+        pt[Ht] = ar, pt[Ht + 1] = or;
+        var nr = ar - er, sr = or - tr;
         Qt += nr * nr + sr * sr;
       }
       if (Qt < Je) {
@@ -49091,14 +49093,14 @@ function prepareMorphPath(l, a) {
       var yt = K[ct], xt = yt.from, Ht = yt.to, Ut = yt.rotation * Xe, Yt = yt.fromCp, Zt = yt.toCp, Xt = Math.sin(Ut), Jt = Math.cos(Ut);
       lerp$1(pt, Yt, Zt, Xe);
       for (var Qt = 0; Qt < xt.length; Qt += 2) {
-        var er = xt[Qt], tr = xt[Qt + 1], rr = Ht[Qt], ar = Ht[Qt + 1], ir = er * Je + rr * Xe, or = tr * Je + ar * Xe;
-        Ge[Qt] = ir * Jt - or * Xt + pt[0], Ge[Qt + 1] = ir * Xt + or * Jt + pt[1];
+        var er = xt[Qt], tr = xt[Qt + 1], rr = Ht[Qt], ir = Ht[Qt + 1], ar = er * Je + rr * Xe, or = tr * Je + ir * Xe;
+        Ge[Qt] = ar * Jt - or * Xt + pt[0], Ge[Qt + 1] = ar * Xt + or * Jt + pt[1];
       }
       var nr = Ge[0], sr = Ge[1];
       Ue.moveTo(nr, sr);
       for (var Qt = 2; Qt < xt.length; ) {
-        var rr = Ge[Qt++], ar = Ge[Qt++], lr = Ge[Qt++], pr = Ge[Qt++], ur = Ge[Qt++], cr = Ge[Qt++];
-        nr === rr && sr === ar && lr === ur && pr === cr ? Ue.lineTo(ur, cr) : Ue.bezierCurveTo(rr, ar, lr, pr, ur, cr), nr = ur, sr = cr;
+        var rr = Ge[Qt++], ir = Ge[Qt++], lr = Ge[Qt++], pr = Ge[Qt++], ur = Ge[Qt++], cr = Ge[Qt++];
+        nr === rr && sr === ir && lr === ur && pr === cr ? Ue.lineTo(ur, cr) : Ue.bezierCurveTo(rr, ir, lr, pr, ur, cr), nr = ur, sr = cr;
       }
     }
   } });
@@ -49342,11 +49344,11 @@ function applyMorphAnimation(l, a, n, d, f, g) {
         individualDelay: x && function(sr, lr, pr, ur) {
           return x(sr + Ht, Ut);
         }
-      }, R), rr = xt ? combineMorph(Zt, Xt, tr) : separateMorph(Xt, Zt, tr), ar = rr.fromIndividuals, ir = rr.toIndividuals, or = ar.length, nr = 0; nr < or; nr++) {
+      }, R), rr = xt ? combineMorph(Zt, Xt, tr) : separateMorph(Xt, Zt, tr), ir = rr.fromIndividuals, ar = rr.toIndividuals, or = ir.length, nr = 0; nr < or; nr++) {
         var er = x ? defaults({
           delay: x(nr, or)
         }, R) : R;
-        g(ar[nr], ir[nr], xt ? Zt[nr] : yt.one, xt ? yt.one : Zt[nr], er);
+        g(ir[nr], ar[nr], xt ? Zt[nr] : yt.one, xt ? yt.one : Zt[nr], er);
       }
   }
   for (var Ue = V ? V === l : l.length > a.length, Xe = V ? prepareMorphBatches(K, V) : prepareMorphBatches(Ue ? a : l, [Ue ? l : a]), Je = 0, pt = 0; pt < Xe.length; pt++)
@@ -51025,11 +51027,11 @@ function renderMultiLine(l, a, n, d) {
     l.beginPath();
     for (let rr = 0; rr < Ut.length; rr++) {
       tr = Jt + rr * Zt;
-      const ar = {
+      const ir = {
         left: yt,
         center: yt - Ut[rr][1] / 2,
         right: yt - Ut[rr][1]
-      }[a.textAlign], ir = {
+      }[a.textAlign], ar = {
         left: yt + Ut[rr][1],
         center: yt + Ut[rr][1] / 2,
         right: yt
@@ -51038,7 +51040,7 @@ function renderMultiLine(l, a, n, d) {
         middle: tr + a.fontSize * 1.1 / 2,
         bottom: tr
       }[a.verticalAlign];
-      l.moveTo(ar, or), l.lineTo(ir, or);
+      l.moveTo(ir, or), l.lineTo(ar, or);
     }
     ColorTools.CRC2dStroke(l, a.color, pt, ct, a.fontSize / 12);
   }
@@ -51058,16 +51060,16 @@ function renderMultiLine(l, a, n, d) {
   }
   l.restore();
   function Qt(tr) {
-    let rr = tr, ar = rr.length, [ir, or, nr] = er(rr), sr = 0;
-    for (; ir < ar; )
-      Ut.push([or, nr]), sr++, rr = rr.substring(ir, ar), ar = rr.length, [ir, or, nr] = er(rr);
-    return ar > 0 ? (Ut.push([rr, nr]), sr + 1) : sr;
+    let rr = tr, ir = rr.length, [ar, or, nr] = er(rr), sr = 0;
+    for (; ar < ir; )
+      Ut.push([or, nr]), sr++, rr = rr.substring(ar, ir), ir = rr.length, [ar, or, nr] = er(rr);
+    return ir > 0 ? (Ut.push([rr, nr]), sr + 1) : sr;
   }
   function er(tr) {
-    let rr = tr.length, ar = tr.substring(0, rr), ir = l.measureText(ar).width;
-    for (; ir > pt && rr > 1; )
-      rr--, ar = tr.substring(0, rr), ir = l.measureText(ar).width;
-    return [rr, ar, ir];
+    let rr = tr.length, ir = tr.substring(0, rr), ar = l.measureText(ir).width;
+    for (; ar > pt && rr > 1; )
+      rr--, ir = tr.substring(0, rr), ar = l.measureText(ir).width;
+    return [rr, ir, ar];
   }
 }
 class BasicText extends BasicShapeAnimation {
@@ -51427,7 +51429,7 @@ class BasicText extends BasicShapeAnimation {
     };
   }
 }
-const imgThumb$1 =  (window.__dynamicBase__ || '') + '/subapps/graphic-editor-app'+"/deviceImages/basicItemImages/BasicValueBox.png";
+const imgThumb$2 =  (window.__dynamicBase__ || '') + '/subapps/graphic-editor-app'+"/deviceImages/basicItemImages/BasicValueBox.png";
 class BasicValueBox extends BasicText {
   constructor(a) {
     super(), this.initOpt = a;
@@ -51639,7 +51641,7 @@ class BasicValueBox extends BasicText {
     }
   }
   getDefaultImg() {
-    return imgThumb$1;
+    return imgThumb$2;
   }
   rawValue = "";
   valueReg = "";
@@ -53778,16 +53780,16 @@ class PathProxy {
           }
           case CMD$1.A:
             const Qt = d[Zt++], er = d[Zt++], tr = d[Zt++], rr = d[Zt++];
-            let ar = d[Zt++], ir = d[Zt++];
+            let ir = d[Zt++], ar = d[Zt++];
             const or = d[Zt++], nr = !d[Zt++], sr = tr > rr ? tr : rr, lr = mathAbs(tr - rr) > 1e-3;
-            let pr = ar + ir, ur = !1;
+            let pr = ir + ar, ur = !1;
             if (Xe) {
               const fr = Je[yt++];
-              ct + fr > xt && (pr = ar + ir * (xt - ct) / fr, ur = !0), ct += fr;
+              ct + fr > xt && (pr = ir + ar * (xt - ct) / fr, ur = !0), ct += fr;
             }
-            if (lr && a.ellipse ? a.ellipse(Qt, er, tr, rr, or, ar, pr, nr) : a.arc(Qt, er, sr, ar, pr, nr), ur)
+            if (lr && a.ellipse ? a.ellipse(Qt, er, tr, rr, or, ir, pr, nr) : a.arc(Qt, er, sr, ir, pr, nr), ur)
               break e;
-            Jt && (x = mathCos(ar) * tr + Qt, R = mathSin(ar) * rr + er), V = mathCos(pr) * tr + Qt, K = mathSin(pr) * rr + er;
+            Jt && (x = mathCos(ir) * tr + Qt, R = mathSin(ir) * rr + er), V = mathCos(pr) * tr + Qt, K = mathSin(pr) * rr + er;
             break;
           case CMD$1.R:
             x = V = d[Zt], R = K = d[Zt + 1], Ge = d[Zt++], Ue = d[Zt++];
@@ -62354,6 +62356,215 @@ class BasicButton extends BasicText {
     return !0;
   }
 }
+const imgThumb$1 =  (window.__dynamicBase__ || '') + '/subapps/graphic-editor-app'+"/deviceImages/basicItemImages/Button.png";
+class NavButton extends BasicButton {
+  /**
+   * 使用 BoundrayBoxRotate 替代 BasicText 的 controlLines 体系，
+   * 从而支持拖拽边缘控制点/边来改变按钮尺寸（与 BasicRectangle 行为一致）。
+   */
+  boundrayBoxRotate = new BoundrayBoxRotate();
+  constructor(a) {
+    super(a), this.boundrayBoxRotate.aspectRatioLocked = !1, this.boundrayBoxRotate.onControlsMove((n, d, f, g, v) => {
+      f === 0 || d === 0 || (this.options.center = n, this.options.width = d, this.options.height = f, this.options.rotation = g || 0, this.isInitDraw = !1, this.updateTransform(), this.updateControls());
+    });
+  }
+  postConstruct() {
+    this.options.center = this.initOpt?.center || this.options.center || { x: 0, y: 0 }, this.options.width = this.initOpt?.width || this.options.width || 160, this.options.height = this.initOpt?.height || this.options.height || 48, this.updateTransform(), this.updateControls();
+  }
+  displayName = t("导航按钮");
+  options = reactive({
+    className: "NavButton",
+    center: { x: 0, y: 0 },
+    width: 160,
+    height: 48,
+    rotation: 0,
+    borderRadius: 6,
+    enableBackground: !0,
+    backgroundColor: "#409eff",
+    showBorder: !1,
+    borderColor: "#409eff",
+    borderWidth: 0,
+    enableShadow: !1,
+    shadowColor: "rgb(89,89,89)",
+    shadowBlur: 20,
+    shadowOffset: { x: 0, y: 0 },
+    enableInnerShadow: !1,
+    innerShadowColor: "#000",
+    innerShadowBlur: 0,
+    text: t("导航按钮"),
+    fontFamily: "思源黑体",
+    fontSize: 28,
+    color: "#ffffff",
+    fontWeight: "normal",
+    fontStyle: "normal",
+    textDecoration: "none",
+    textAlign: "center",
+    paddingTop: 4,
+    paddingRight: 12,
+    paddingBottom: 4,
+    paddingLeft: 12,
+    enableTextShadow: !1,
+    textShadowOffset: { x: 0, y: 0 },
+    textShadowBlur: 10,
+    // 导航按钮的跳转配置（覆盖旧的 navBindingValue 结构，按 url / project 两种跳转模式组织）
+    bindingNavigation: {
+      jumpMode: "url",
+      targetUrl: "",
+      targetProjectId: "",
+      targetProjectName: "",
+      targetProjectType: ""
+    },
+    lastTextWidth: 10
+  });
+  propertyMeta = [
+    {
+      group: t("尺寸及位置"),
+      type: propertyGroupRenderType.propertyGroupPositionSize,
+      items: [],
+      opt: {
+        disableLockRatio: !0,
+        disableSize: !1
+      }
+    },
+    {
+      group: t("按钮文本"),
+      type: propertyGroupRenderType.normal,
+      items: [{
+        name: "text",
+        label: t("按钮文本"),
+        type: shapePropertyRenderType.text
+      }]
+    },
+    {
+      group: t("文字样式"),
+      type: propertyGroupRenderType.propertyGroupText,
+      items: [],
+      opt: {
+        disableLineHeight: !0,
+        disableVerticalAlign: !0
+      }
+    },
+    {
+      group: t("背景属性"),
+      type: propertyGroupRenderType.propertyGroupBackground,
+      items: []
+    },
+    {
+      group: t("排列"),
+      type: propertyGroupRenderType.orderItems,
+      items: []
+    },
+    {
+      group: t("导航配置"),
+      type: propertyGroupRenderType.binding,
+      opt: { hideInfoIcon: !0 },
+      items: [{
+        name: "bindingNavigation",
+        label: "",
+        type: shapePropertyRenderType.bindingNavigation,
+        opt: { isNavButton: !0 }
+      }]
+    }
+  ];
+  getDefaultImg() {
+    return imgThumb$1;
+  }
+  // ====== 以下方法重写 BasicText/BasicRectangle 的控制点体系，支持拖拽改尺寸 ======
+  contains(a, n) {
+    return this.boundrayBoxRotate.contains(a, n);
+  }
+  withinBound(a) {
+    return this.boundrayBoxRotate.withinBound(a);
+  }
+  getRectangle(a) {
+    return this.boundrayBoxRotate.getRectangle(a);
+  }
+  getControlPoints() {
+    return this.boundrayBoxRotate.points;
+  }
+  getControlLines() {
+    return this.boundrayBoxRotate.lines;
+  }
+  getControlRotations() {
+    return [this.boundrayBoxRotate.rotationCtrl];
+  }
+  updateTransform() {
+    let a = create();
+    scale(a, a, [this.options.width, this.options.height]), rotate(a, a, this.options.rotation), translate(a, a, [this.options.center.x, this.options.center.y]), this.transMatrix = a;
+  }
+  updateControls() {
+    const a = this.editorAnimationCtrl.currentMiddleFrame || this.editorAnimationCtrl.focusedFrame;
+    if (a) {
+      const n = this.createMatrixByRotateAndTranslate(this.options.center, this.options.rotation), d = this.createMatrixByRotateAndTranslate(a.offsetPosition, a.offsetRotation);
+      mul(n, n, d);
+      const f = this.implementPointTransform({ x: 0, y: 0 }, n);
+      this.boundrayBoxRotate.pointDragDisabled = !0, this.boundrayBoxRotate.lineDragDisabled = !0, this.boundrayBoxRotate.setPosition(f, this.options.width, this.options.height, this.options.rotation + a.offsetRotation);
+    } else
+      this.boundrayBoxRotate.pointDragDisabled = !1, this.boundrayBoxRotate.lineDragDisabled = !1, this.boundrayBoxRotate.setPosition(this.options.center, this.options.width, this.options.height, this.options.rotation);
+  }
+  set(a, n) {
+    const d = this.options.height, f = this.options.width;
+    super.set(a, n), a === "height" && this.options.keepAspectRatio && (this.options.width = this.options.height / d * f), a === "width" && this.options.keepAspectRatio && (this.options.height = this.options.width / f * d), [
+      "center",
+      "width",
+      "height",
+      "rotation",
+      "text",
+      "fontSize",
+      "fontFamily",
+      "textAlign",
+      "paddingTop",
+      "paddingRight",
+      "paddingBottom",
+      "paddingLeft"
+    ].indexOf(a) > -1 && (this.isInitDraw = !1, this.updateTransform(), this.updateControls());
+  }
+  drift(a, n) {
+    this.options.center = {
+      x: this.options.center.x + a,
+      y: this.options.center.y + n
+    }, this.updateTransform(), this.updateControls();
+  }
+  implementTransform(a, n, d) {
+    this.options.center = this.implementPointTransform(this.options.center, a), this.options.height = this.options.height * n, this.options.width = this.options.width * n, this.options.borderRadius = this.options.borderRadius * Math.abs(n), this.options.borderWidth = this.options.borderWidth * Math.abs(n), this.options.shadowBlur = this.options.shadowBlur * Math.abs(n), this.options.shadowOffset = {
+      x: this.options.shadowOffset?.x * Math.abs(n),
+      y: this.options.shadowOffset?.y * Math.abs(n)
+    }, this.options.innerShadowBlur = this.options.innerShadowBlur * Math.abs(n), this.options.fontSize = this.options.fontSize * Math.abs(n), this.options.textShadowBlur = this.options.textShadowBlur * Math.abs(n), this.options.textShadowOffset = {
+      x: this.options.textShadowOffset?.x * Math.abs(n),
+      y: this.options.textShadowOffset?.y * Math.abs(n)
+    }, this.options.paddingTop = this.options.paddingTop * Math.abs(n), this.options.paddingRight = this.options.paddingRight * Math.abs(n), this.options.paddingBottom = this.options.paddingBottom * Math.abs(n), this.options.paddingLeft = this.options.paddingLeft * Math.abs(n), this.options.rotation = this.options.rotation + d, this.updateTransform(), this.updateControls();
+  }
+  /**
+   * 重写 BasicText 的绘制逻辑：
+   * 背景按 options.width/height 绘制，文字在按钮内居中显示。
+   * 注意：不能用 this.transMatrix（它含 scale(width,height)），
+   * 否则 BackgroundRender(width,height) 会被二次放大 width*height 倍。
+   * 这里像 BasicRectangle 一样只做 rotate+translate 变换。
+   */
+  draw(a, n) {
+    const d = create();
+    rotate(d, d, this.options.rotation), translate(d, d, [this.options.center.x, this.options.center.y]), a.transform(d[0], d[1], d[2], d[3], d[4], d[5]);
+    const f = { ...this.options };
+    this.processDrawContext(a, f, this.calculateEditorAnimationTransform());
+    const g = this.options.width || 0, v = this.options.height || 0, [x, R] = measureSingleLine(a, f);
+    this.options.lastTextWidth = this.textWidth = x, f.lastTextWidth = x, a.save(), render(a, f, g, v, n), a.restore(), renderSingleLine(a, f, x, R, n, this.isEditingText), this.isInitDraw || (this.onInitDraw(), this.isInitDraw = !0);
+  }
+  /** 运行态渲染（与 draw 逻辑一致，使用用户设定的尺寸） */
+  drawRender(a, n) {
+    const d = create();
+    rotate(d, d, this.options.rotation), translate(d, d, [this.options.center.x, this.options.center.y]), a.transform(d[0], d[1], d[2], d[3], d[4], d[5]);
+    const f = { ...this.options };
+    this.processDrawContext(a, f, this.getCurrentRenderingFrame());
+    const g = this.options.width || 0, v = this.options.height || 0, [x, R] = measureSingleLine(a, f);
+    this.options.lastTextWidth = this.textWidth = x, f.lastTextWidth = x, a.save(), render(a, f, g, v, n), a.restore(), renderSingleLine(a, f, x, R, n, this.isEditingText), this.isInitDraw || (this.onInitDraw(), this.isInitDraw = !0);
+  }
+  avoidMergePropOnInit() {
+    return !0;
+  }
+  hasCustomBinding() {
+    return !1;
+  }
+}
 class BaseDamper extends BaseDevice {
   constructor(a) {
     super(a), delete this.options.colorShader, this.options.multiFrameAnimationConfig = new BaseDeviceUtils("5").getConfig(), this.options.primaryValue = {
@@ -66015,6 +66226,7 @@ const shapeDictionary = /* @__PURE__ */ new Map([
   //common
   ["BasicValueBox", BasicValueBox],
   ["BasicButton", BasicButton],
+  ["NavButton", NavButton],
   ["MultiPointCalculateCpnt", MultiPointCalculateCpnt],
   ["SpaceSection", SpaceSection],
   ["SpaceDoor", SpaceDoor],
@@ -68976,7 +69188,7 @@ const _hoisted_1$9 = {
     function rr() {
       Jt.value = !1, drawingArea.dispatch("closeTextEditorMultiLine", null);
     }
-    function ar(nr) {
+    function ir(nr) {
       nr.preventDefault();
       const sr = graphicItemManager.getCurrentLayerItems().concat([]);
       sr.reverse();
@@ -69060,19 +69272,19 @@ const _hoisted_1$9 = {
     onMounted(() => {
       if (pt.value !== null) {
         const nr = pt.value, sr = nr.getContext("2d");
-        drawingArea.context = sr, ir(), drawingArea.zoomFit(), window.addEventListener("resize", ir), document.body.addEventListener("mousemove", g), document.body.addEventListener("mouseup", v), document.body.addEventListener("keydown", x), document.body.addEventListener("keyup", R), nr.addEventListener("mousemove", V), nr.addEventListener("mousedown", K), nr.addEventListener("mouseup", Ge), nr.addEventListener("dblclick", Ue), nr.addEventListener("wheel", Xe), nr.addEventListener("contextmenu", ar), drawingArea.on("openTextEditorSingleLine", Yt), drawingArea.on(GMouseEventType.mousewheel, Xt), drawingArea.on("openTextEditorMultiLine", er), drawingArea.on(GMouseEventType.mousewheel, rr), window.addEventListener("contextmenu", Je), graphicItemManager.loadData(or.graphicData || []);
+        drawingArea.context = sr, ar(), drawingArea.zoomFit(), window.addEventListener("resize", ar), document.body.addEventListener("mousemove", g), document.body.addEventListener("mouseup", v), document.body.addEventListener("keydown", x), document.body.addEventListener("keyup", R), nr.addEventListener("mousemove", V), nr.addEventListener("mousedown", K), nr.addEventListener("mouseup", Ge), nr.addEventListener("dblclick", Ue), nr.addEventListener("wheel", Xe), nr.addEventListener("contextmenu", ir), drawingArea.on("openTextEditorSingleLine", Yt), drawingArea.on(GMouseEventType.mousewheel, Xt), drawingArea.on("openTextEditorMultiLine", er), drawingArea.on(GMouseEventType.mousewheel, rr), window.addEventListener("contextmenu", Je), graphicItemManager.loadData(or.graphicData || []);
       }
     }), onBeforeUnmount(() => {
       if (pt.value !== null) {
         const nr = pt.value;
-        document.body.removeEventListener("mousemove", g), document.body.removeEventListener("mouseup", v), document.body.removeEventListener("keydown", x), document.body.removeEventListener("keyup", R), nr.removeEventListener("mousemove", V), nr.removeEventListener("mousedown", K), nr.removeEventListener("mouseup", Ge), nr.removeEventListener("dblclick", Ue), nr.removeEventListener("wheel", Xe), nr.removeEventListener("contextmenu", ar), drawingArea.off("openTextEditorSingleLine", Yt), drawingArea.off(GMouseEventType.mousewheel, Xt), drawingArea.off("openTextEditorMultiLine", er), drawingArea.off(GMouseEventType.mousewheel, rr), window.removeEventListener("contextmenu", Je), graphicItemManager.deactivateCurrentSelected(), graphicItemManager.layers.splice(0, graphicItemManager.layers.length);
+        document.body.removeEventListener("mousemove", g), document.body.removeEventListener("mouseup", v), document.body.removeEventListener("keydown", x), document.body.removeEventListener("keyup", R), nr.removeEventListener("mousemove", V), nr.removeEventListener("mousedown", K), nr.removeEventListener("mouseup", Ge), nr.removeEventListener("dblclick", Ue), nr.removeEventListener("wheel", Xe), nr.removeEventListener("contextmenu", ir), drawingArea.off("openTextEditorSingleLine", Yt), drawingArea.off(GMouseEventType.mousewheel, Xt), drawingArea.off("openTextEditorMultiLine", er), drawingArea.off(GMouseEventType.mousewheel, rr), window.removeEventListener("contextmenu", Je), graphicItemManager.deactivateCurrentSelected(), graphicItemManager.layers.splice(0, graphicItemManager.layers.length);
       }
     });
-    function ir() {
+    function ar() {
       const nr = document.getElementById("editor-drawing-area");
       nr && (n.width = nr.offsetWidth, n.height = nr.offsetHeight, drawingArea.dispatch("resize", n));
     }
-    a({ updateCanvasSize: ir });
+    a({ updateCanvasSize: ar });
     const or = l;
     return (nr, sr) => (openBlock(), createElementBlock("div", _hoisted_1$9, [
       createElementVNode("canvas", {
@@ -69111,6 +69323,7 @@ const _hoisted_1$9 = {
     itemList: [
       "BasicValueBox",
       // "BasicButton",
+      "NavButton",
       "MultiPointCalculateCpnt"
       //"SpaceSection",
       //"SpaceDoor",
@@ -69451,6 +69664,7 @@ const _hoisted_1$9 = {
         withDirectives(createElementVNode("div", _hoisted_3$5, [
           (openBlock(!0), createElementBlock(Fragment, null, renderList(v.itemList, (x) => (openBlock(), createElementBlock("div", {
             class: "device-item-box",
+            draggable: "true",
             onDragstart: (R) => d(x)
           }, [
             createElementVNode("img", {
@@ -70806,7 +71020,7 @@ const MAXBITS = 15, ENOUGH_LENS$1 = 852, ENOUGH_DISTS$1 = 592, CODES$1 = 0, LENS
   const R = x.bits;
   let V = 0, K = 0, Ge = 0, Ue = 0, Xe = 0, Je = 0, pt = 0, ct = 0, yt = 0, xt = 0, Ht, Ut, Yt, Zt, Xt, Jt = null, Qt;
   const er = new Uint16Array(MAXBITS + 1), tr = new Uint16Array(MAXBITS + 1);
-  let rr = null, ar, ir, or;
+  let rr = null, ir, ar, or;
   for (V = 0; V <= MAXBITS; V++)
     er[V] = 0;
   for (K = 0; K < d; K++)
@@ -70829,9 +71043,9 @@ const MAXBITS = 15, ENOUGH_LENS$1 = 852, ENOUGH_DISTS$1 = 592, CODES$1 = 0, LENS
   if (l === CODES$1 ? (Jt = rr = v, Qt = 20) : l === LENS$1 ? (Jt = lbase, rr = lext, Qt = 257) : (Jt = dbase, rr = dext, Qt = 0), xt = 0, K = 0, V = Ge, Xt = g, Je = Xe, pt = 0, Yt = -1, yt = 1 << Xe, Zt = yt - 1, l === LENS$1 && yt > ENOUGH_LENS$1 || l === DISTS$1 && yt > ENOUGH_DISTS$1)
     return 1;
   for (; ; ) {
-    ar = V - pt, v[K] + 1 < Qt ? (ir = 0, or = v[K]) : v[K] >= Qt ? (ir = rr[v[K] - Qt], or = Jt[v[K] - Qt]) : (ir = 96, or = 0), Ht = 1 << V - pt, Ut = 1 << Je, Ge = Ut;
+    ir = V - pt, v[K] + 1 < Qt ? (ar = 0, or = v[K]) : v[K] >= Qt ? (ar = rr[v[K] - Qt], or = Jt[v[K] - Qt]) : (ar = 96, or = 0), Ht = 1 << V - pt, Ut = 1 << Je, Ge = Ut;
     do
-      Ut -= Ht, f[Xt + (xt >> pt) + Ut] = ar << 24 | ir << 16 | or | 0;
+      Ut -= Ht, f[Xt + (xt >> pt) + Ut] = ir << 24 | ar << 16 | or | 0;
     while (Ut !== 0);
     for (Ht = 1 << V - 1; xt & Ht; )
       Ht >>= 1;
@@ -71543,7 +71757,7 @@ const _hoisted_1$6 = { style: { position: "absolute", inset: "0", overflow: "hid
       graphicItemManager.mergeAllLayers(), graphicUndoManager.pushState(), R.value = graphicItemManager.layers.length > 1;
     }
     function Ht() {
-      const ur = n.value.map((fr) => fr.name), cr = ir(t("图层") + "-${idx}", ur), hr = new GLayer(cr);
+      const ur = n.value.map((fr) => fr.name), cr = ar(t("图层") + "-${idx}", ur), hr = new GLayer(cr);
       d.value.forEach((fr) => fr.isOpen = !1), d.value.splice(0, 0, { isOpen: !0 }), graphicItemManager.deactivateCurrentSelected(), graphicItemManager.addLayer(hr), graphicItemManager.activateLayer(hr), graphicUndoManager.pushState();
     }
     function Ut() {
@@ -71627,13 +71841,13 @@ const _hoisted_1$6 = { style: { position: "absolute", inset: "0", overflow: "hid
     }), onUnmounted(() => {
       graphicItemManager.off("activateLayer", Jt), graphicItemManager.off("activate", Qt), graphicItemManager.off("deactivate", er), graphicItemManager.off("deactivateFromTempGroup", tr), graphicItemManager.off("dataReload", rr);
     });
-    function ar(ur) {
+    function ir(ur) {
       if (g.value === ur)
         return !0;
       if (graphicItemManager.tempGroup !== null)
         return graphicItemManager.tempGroup?.containsItem(ur);
     }
-    function ir(ur, cr) {
+    function ar(ur, cr) {
       const hr = RegExp(ur.replace("${idx}", "(\\d+)")), fr = [];
       for (let gr = 0; gr < cr.length; gr++) {
         const yr = cr[gr];
@@ -71724,7 +71938,7 @@ const _hoisted_1$6 = { style: { position: "absolute", inset: "0", overflow: "hid
           withDirectives(createElementVNode("div", null, [
             (openBlock(!0), createElementBlock(Fragment, null, renderList(hr.items.slice().reverse(), (dr) => (openBlock(), createElementBlock(Fragment, null, [
               createElementVNode("div", {
-                class: normalizeClass(["layer-layer-item btn-ghost", { active: ar(dr) }]),
+                class: normalizeClass(["layer-layer-item btn-ghost", { active: ir(dr) }]),
                 draggable: !Ue.value || Xe.value !== dr,
                 onClick: (gr) => unref(clickHandler).item.click(gr, hr, dr),
                 onDragstart: (gr) => unref(draggingHandler).item.dragstart(hr, dr),
@@ -71735,7 +71949,7 @@ const _hoisted_1$6 = { style: { position: "absolute", inset: "0", overflow: "hid
               }, [
                 createVNode$1(unref(XIconCpnt), {
                   name: dr.icon,
-                  active: ar(dr),
+                  active: ir(dr),
                   size: 32,
                   style: { display: "inline-block", height: "32px", width: "32px", "vertical-align": "middle", "margin-right": "32px", "margin-left": "24px" }
                 }, null, 8, ["name", "active"]),
@@ -71764,7 +71978,7 @@ const _hoisted_1$6 = { style: { position: "absolute", inset: "0", overflow: "hid
               ], 42, _hoisted_5$2),
               dr.isGroup ? withDirectives((openBlock(), createElementBlock("div", _hoisted_7$1, [
                 (openBlock(!0), createElementBlock(Fragment, null, renderList(dr.itemList.slice().reverse(), (gr) => (openBlock(), createElementBlock("div", {
-                  class: normalizeClass(["layer-group-item btn-ghost", { active: ar(gr) }]),
+                  class: normalizeClass(["layer-group-item btn-ghost", { active: ir(gr) }]),
                   draggable: !Ue.value || Xe.value !== gr,
                   onClick: (yr) => unref(clickHandler).groupItem.click(yr, hr, dr, gr),
                   onDragstart: (yr) => unref(draggingHandler).groupItem.dragstart(hr, dr, gr),
@@ -71775,7 +71989,7 @@ const _hoisted_1$6 = { style: { position: "absolute", inset: "0", overflow: "hid
                 }, [
                   createVNode$1(unref(XIconCpnt), {
                     name: gr.icon,
-                    active: ar(gr),
+                    active: ir(gr),
                     size: 32,
                     style: { display: "inline-block", height: "32px", width: "32px", "vertical-align": "middle", "margin-right": "32px", "margin-left": "40px" }
                   }, null, 8, ["name", "active"]),

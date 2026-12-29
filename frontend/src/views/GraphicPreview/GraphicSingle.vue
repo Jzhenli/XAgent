@@ -21,6 +21,7 @@
 import { GraphicRender } from '@x-plateform/graphic-editor'
 import { ref, computed, watch, onUnmounted, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { controlApi } from '@/api/control'
 import DataHandleManager from './DataHandleManager'
@@ -31,6 +32,7 @@ import { useUserStore } from '@/stores/users'
 import { useSystemStore } from '@/stores/system'
 
 const { t } = useI18n()
+const router = useRouter()
 const userStore = useUserStore()
 
 const props = defineProps<{
@@ -86,6 +88,36 @@ const itemclick = (params: any) => {
   } else if (params.action === 'configPopup') {
     configParam.value = params.param || {}
     isShowConfigModal.value = true
+  } else if (params.action === 'navigation') {
+    handleNavigation(params.param)
+  }
+};
+
+const handleNavigation = (navConfig?: Record<string, any>) => {
+  if (!navConfig) return
+
+  if (navConfig.jumpMode === 'url') {
+    const url = navConfig.targetUrl?.trim()
+    if (!url) {
+      ElMessage.warning(t('componentConfig.pleaseEnterTargetUrl'))
+      return
+    }
+    if (url.startsWith('http://') || url.startsWith('https://')) {
+      window.location.href = url
+    } else if (url.startsWith('/')) {
+      router.push(url)
+    } else {
+      window.location.href = url
+    }
+  } else if (navConfig.jumpMode === 'project') {
+    const projectId = navConfig.targetProjectId
+    if (!projectId) {
+      ElMessage.warning(t('componentConfig.pleaseSelectProject'))
+      return
+    }
+    // Dashboard 走 ScadaPreview，Graphic 走 GraphicPreview（与 ProjectList 跳转保持一致）
+    const routeName = navConfig.targetProjectType === 'Graphic' ? 'GraphicPreview' : 'ScadaPreview'
+    router.push({ name: routeName, params: { id: projectId } })
   }
 };
 

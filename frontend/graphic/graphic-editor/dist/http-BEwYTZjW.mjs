@@ -14,10 +14,10 @@ const { toString: zt } = Object.prototype, { getPrototypeOf: Z } = Object, { ite
     n = Z(n);
   }
   return !1;
-}, $t = (e, t) => e != null && ie(e, t) ? e[t] : void 0, Ie = /* @__PURE__ */ ((e) => (t) => {
+}, $t = (e, t) => e != null && ie(e, t) ? e[t] : void 0, je = /* @__PURE__ */ ((e) => (t) => {
   const n = zt.call(t);
   return e[n] || (e[n] = n.slice(8, -1).toLowerCase());
-})(/* @__PURE__ */ Object.create(null)), B = (e) => (e = e.toLowerCase(), (t) => Ie(t) === e), ge = (e) => (t) => typeof t === e, { isArray: K } = Array, Y = ge("undefined");
+})(/* @__PURE__ */ Object.create(null)), B = (e) => (e = e.toLowerCase(), (t) => je(t) === e), ge = (e) => (t) => typeof t === e, { isArray: K } = Array, Y = ge("undefined");
 function ee(e) {
   return e !== null && !Y(e) && e.constructor !== null && !Y(e.constructor) && U(e.constructor.isBuffer) && e.constructor.isBuffer(e);
 }
@@ -51,7 +51,7 @@ const Qe = tn(), Ze = typeof Qe.FormData < "u" ? Qe.FormData : void 0, nn = (e) 
   if (Ze && e instanceof Ze) return !0;
   const t = Z(e);
   if (!t || t === Object.prototype || !U(e.append)) return !1;
-  const n = Ie(e);
+  const n = je(e);
   return n === "formdata" || // detect form-data instance
   n === "object" && U(e.toString) && e.toString() === "[object FormData]";
 }, rn = B("URLSearchParams"), [sn, on, an, cn] = [
@@ -88,12 +88,12 @@ function bt(e, t) {
   return null;
 }
 const J = typeof globalThis < "u" ? globalThis : typeof self < "u" ? self : typeof window < "u" ? window : global, Et = (e) => !Y(e) && e !== J;
-function Ue(...e) {
+function Le(...e) {
   const { caseless: t, skipUndefined: n } = Et(this) && this || {}, r = {}, s = (o, a) => {
     if (a === "__proto__" || a === "constructor" || a === "prototype")
       return;
     const c = t && typeof a == "string" && bt(r, a) || a, l = be(r, c) ? r[c] : void 0;
-    me(l) && me(o) ? r[c] = Ue(l, o) : me(o) ? r[c] = Ue({}, o) : K(o) ? r[c] = o.slice() : (!n || !Y(o)) && (r[c] = o);
+    me(l) && me(o) ? r[c] = Le(l, o) : me(o) ? r[c] = Le({}, o) : K(o) ? r[c] = o.slice() : (!n || !Y(o)) && (r[c] = o);
   };
   for (let o = 0, a = e.length; o < a; o++) {
     const c = e[o];
@@ -265,13 +265,13 @@ const Cn = (e) => {
   isTypedArray: yn,
   isFileList: Yt,
   forEach: ce,
-  merge: Ue,
+  merge: Le,
   extend: un,
   trim: ln,
   stripBOM: fn,
   inherits: dn,
   toFlatObject: pn,
-  kindOf: Ie,
+  kindOf: je,
   kindOfTest: B,
   endsWith: hn,
   toArray: mn,
@@ -343,10 +343,10 @@ function Bn(e) {
   return t === 0 && n === e.length ? e : e.slice(t, n);
 }
 const In = new RegExp("[\\u0000-\\u0008\\u000a-\\u001f\\u007f]+", "g"), jn = new RegExp("[^\\u0009\\u0020-\\u007e\\u0080-\\u00ff]+", "g");
-function je(e, t) {
-  return i.isArray(e) ? e.map((n) => je(n, t)) : Bn(String(e).replace(t, ""));
+function ke(e, t) {
+  return i.isArray(e) ? e.map((n) => ke(n, t)) : Bn(String(e).replace(t, ""));
 }
-const kn = (e) => je(e, In), qn = (e) => je(e, jn);
+const kn = (e) => ke(e, In), qn = (e) => ke(e, jn);
 function St(e) {
   const t = /* @__PURE__ */ Object.create(null);
   return i.forEach(e.toJSON(), (n, r) => {
@@ -368,7 +368,7 @@ function Hn(e) {
   return t;
 }
 const Mn = (e) => /^[-_a-zA-Z0-9^`|~,!#$%&'*+.]+$/.test(e.trim());
-function Ce(e, t, n, r, s) {
+function xe(e, t, n, r, s) {
   if (i.isFunction(r))
     return r.call(this, t, n);
   if (s && (t = n), !!i.isString(t)) {
@@ -445,7 +445,7 @@ let D = class {
   has(t, n) {
     if (t = oe(t), t) {
       const r = i.findKey(this, t);
-      return !!(r && this[r] !== void 0 && (!n || Ce(this, this[r], r, n)));
+      return !!(r && this[r] !== void 0 && (!n || xe(this, this[r], r, n)));
     }
     return !1;
   }
@@ -455,7 +455,7 @@ let D = class {
     function o(a) {
       if (a = oe(a), a) {
         const c = i.findKey(r, a);
-        c && (!n || Ce(r, r[c], c, n)) && (delete r[c], s = !0);
+        c && (!n || xe(r, r[c], c, n)) && (delete r[c], s = !0);
       }
     }
     return i.isArray(t) ? t.forEach(o) : o(t), s;
@@ -465,7 +465,7 @@ let D = class {
     let r = n.length, s = !1;
     for (; r--; ) {
       const o = n[r];
-      (!t || Ce(this, this[o], o, t, !0)) && (delete this[o], s = !0);
+      (!t || xe(this, this[o], o, t, !0)) && (delete this[o], s = !0);
     }
     return s;
   }
@@ -644,19 +644,19 @@ h.ERR_NOT_SUPPORT = "ERR_NOT_SUPPORT";
 h.ERR_INVALID_URL = "ERR_INVALID_URL";
 h.ERR_FORM_DATA_DEPTH_EXCEEDED = "ERR_FORM_DATA_DEPTH_EXCEEDED";
 const Wn = null, At = 100;
-function Le(e) {
+function Fe(e) {
   return i.isPlainObject(e) || i.isArray(e);
 }
 function Tt(e) {
   return i.endsWith(e, "[]") ? e.slice(0, -2) : e;
 }
-function xe(e, t, n) {
+function Ne(e, t, n) {
   return e ? e.concat(t).map(function(s, o) {
     return s = Tt(s), !n && o ? "[" + s + "]" : s;
   }).join(n ? "." : "") : t;
 }
 function Kn(e) {
-  return i.isArray(e) && !e.some(Le);
+  return i.isArray(e) && !e.some(Fe);
 }
 const Xn = i.toFlatObject(i, {}, null, function(t) {
   return /^is[A-Z]/.test(t);
@@ -718,7 +718,7 @@ function Oe(e, t, n) {
   function g(d, y, E) {
     let S = d;
     if (i.isReactNative(t) && i.isReactNativeBlob(d))
-      return t.append(xe(E, y, o), p(d)), !1;
+      return t.append(Ne(E, y, o), p(d)), !1;
     if (d && !E && typeof d == "object") {
       if (i.endsWith(y, "{}"))
         y = r ? y : y.slice(0, -2), d = b(d, 1);
@@ -726,17 +726,17 @@ function Oe(e, t, n) {
         return y = Tt(y), S.forEach(function(A, q) {
           !(i.isUndefined(A) || A === null) && t.append(
             // eslint-disable-next-line no-nested-ternary
-            a === !0 ? xe([y], q, o) : a === null ? y : y + "[]",
+            a === !0 ? Ne([y], q, o) : a === null ? y : y + "[]",
             p(A)
           );
         }), !1;
     }
-    return Le(d) ? !0 : (t.append(xe(E, y, o), p(d)), !1);
+    return Fe(d) ? !0 : (t.append(Ne(E, y, o), p(d)), !1);
   }
   const O = Object.assign(Xn, {
     defaultVisitor: g,
     convertValue: p,
-    isVisitable: Le
+    isVisitable: Fe
   });
   function m(d, y, E = 0) {
     if (!i.isUndefined(d)) {
@@ -764,10 +764,10 @@ function et(e) {
     return t[r];
   });
 }
-function ke(e, t) {
+function qe(e, t) {
   this._pairs = [], e && Oe(e, this, t);
 }
-const Pt = ke.prototype;
+const Pt = qe.prototype;
 Pt.append = function(t, n) {
   this._pairs.push([t, n]);
 };
@@ -788,7 +788,7 @@ function Ct(e, t, n) {
     serialize: n
   } : n, s = i.getSafeProp(r, "encode") || Gn, o = i.getSafeProp(r, "serialize");
   let a;
-  if (o ? a = o(t, r) : a = i.isURLSearchParams(t) ? t.toString() : new ke(t, r).toString(s), a) {
+  if (o ? a = o(t, r) : a = i.isURLSearchParams(t) ? t.toString() : new qe(t, r).toString(s), a) {
     const c = e.indexOf("#");
     c !== -1 && (e = e.slice(0, c)), e += (e.indexOf("?") === -1 ? "?" : "&") + a;
   }
@@ -849,14 +849,14 @@ class tt {
     });
   }
 }
-const qe = {
+const He = {
   silentJSONParsing: !0,
   forcedJSONParsing: !0,
   clarifyTimeoutError: !1,
   legacyInterceptorReqResOrdering: !0,
   advertiseZstdAcceptEncoding: !1,
   validateStatusUndefinedResolves: !0
-}, Qn = typeof URLSearchParams < "u" ? URLSearchParams : ke, Zn = typeof FormData < "u" ? FormData : null, Yn = typeof Blob < "u" ? Blob : null, er = {
+}, Qn = typeof URLSearchParams < "u" ? URLSearchParams : qe, Zn = typeof FormData < "u" ? FormData : null, Yn = typeof Blob < "u" ? Blob : null, er = {
   isBrowser: !0,
   classes: {
     URLSearchParams: Qn,
@@ -864,13 +864,13 @@ const qe = {
     Blob: Yn
   },
   protocols: ["http", "https", "file", "blob", "url", "data"]
-}, He = typeof window < "u" && typeof document < "u", Fe = typeof navigator == "object" && navigator || void 0, tr = He && (!Fe || ["ReactNative", "NativeScript", "NS"].indexOf(Fe.product) < 0), nr = typeof WorkerGlobalScope < "u" && // eslint-disable-next-line no-undef
-self instanceof WorkerGlobalScope && typeof self.importScripts == "function", rr = He && window.location.href || "http://localhost", sr = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+}, Me = typeof window < "u" && typeof document < "u", Be = typeof navigator == "object" && navigator || void 0, tr = Me && (!Be || ["ReactNative", "NativeScript", "NS"].indexOf(Be.product) < 0), nr = typeof WorkerGlobalScope < "u" && // eslint-disable-next-line no-undef
+self instanceof WorkerGlobalScope && typeof self.importScripts == "function", rr = Me && window.location.href || "http://localhost", sr = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  hasBrowserEnv: He,
+  hasBrowserEnv: Me,
   hasStandardBrowserEnv: tr,
   hasStandardBrowserWebWorkerEnv: nr,
-  navigator: Fe,
+  navigator: Be,
   origin: rr
 }, Symbol.toStringTag, { value: "Module" })), C = {
   ...sr,
@@ -936,7 +936,7 @@ function cr(e, t, n) {
   return (n || JSON.stringify)(e);
 }
 const le = {
-  transitional: qe,
+  transitional: He,
   adapter: ["xhr", "http", "fetch"],
   transformRequest: [
     function(t, n) {
@@ -1009,7 +1009,7 @@ const le = {
 i.forEach(["delete", "get", "head", "post", "put", "patch", "query"], (e) => {
   le.headers[e] = {};
 });
-function Ne(e, t) {
+function De(e, t) {
   const n = this || le, r = t || n, s = D.from(r.headers);
   let o = r.data;
   return i.forEach(e, function(c) {
@@ -1348,7 +1348,7 @@ const Sr = typeof XMLHttpRequest < "u", _r = Sr && function(e) {
       A.event = S || null, r(A), O(), m = null;
     }, m.ontimeout = function() {
       let S = s.timeout ? "timeout of " + s.timeout + "ms exceeded" : "timeout exceeded";
-      const x = s.transitional || qe;
+      const x = s.transitional || He;
       s.timeoutErrorMessage && (S = s.timeoutErrorMessage), r(
         new h(
           S,
@@ -1499,7 +1499,7 @@ function Nr(e) {
   }
   return o;
 }
-const Me = "1.18.1", ct = 64 * 1024, { isFunction: he } = i, Dr = (e) => encodeURIComponent(e).replace(
+const ze = "1.18.1", ct = 64 * 1024, { isFunction: he } = i, Dr = (e) => encodeURIComponent(e).replace(
   /%([0-9A-F]{2})/gi,
   (t, n) => String.fromCharCode(parseInt(n, 16))
 ), lt = (e) => {
@@ -1586,8 +1586,8 @@ const Me = "1.18.1", ct = 64 * 1024, { isFunction: he } = i, Dr = (e) => encodeU
       signal: x,
       cancelToken: A,
       timeout: q,
-      onDownloadProgress: _e,
-      onUploadProgress: Ae,
+      onDownloadProgress: Ae,
+      onUploadProgress: Te,
       responseType: H,
       headers: M,
       withCredentials: fe = "same-origin",
@@ -1595,7 +1595,7 @@ const Me = "1.18.1", ct = 64 * 1024, { isFunction: he } = i, Dr = (e) => encodeU
       maxContentLength: I,
       maxBodyLength: de
     } = Ft(d);
-    const ne = i.isNumber(I) && I > -1, Te = i.isNumber(de) && de > -1, qt = (_) => i.hasOwnProp(d, _) ? d[_] : void 0;
+    const ne = i.isNumber(I) && I > -1, Pe = i.isNumber(de) && de > -1, qt = (_) => i.hasOwnProp(d, _) ? d[_] : void 0;
     let Ve = s || fetch;
     H = H ? (H + "").toLowerCase() : "text";
     let z = Ar(
@@ -1643,22 +1643,22 @@ const Me = "1.18.1", ct = 64 * 1024, { isFunction: he } = i, Dr = (e) => encodeU
           d,
           P
         );
-      if (Te && E !== "get" && E !== "head") {
+      if (Pe && E !== "get" && E !== "head") {
         const R = await O(S);
         if (typeof R == "number" && isFinite(R) && (G = R, R > de))
           throw Je();
       }
-      const pe = Te && (i.isReadableStream(S) || i.isStream(S)), We = (R, L, $) => at(
+      const pe = Pe && (i.isReadableStream(S) || i.isStream(S)), We = (R, L, $) => at(
         R,
         ct,
         (V) => {
-          if (Te && V > de)
+          if (Pe && V > de)
             throw re = Je();
           L && L(V);
         },
         $
       );
-      if (w && E !== "get" && E !== "head" && (Ae || pe)) {
+      if (w && E !== "get" && E !== "head" && (Te || pe)) {
         if (G = G ?? await m(M, S), G !== 0 || pe) {
           let R = new o(y, {
             method: "POST",
@@ -1666,9 +1666,9 @@ const Me = "1.18.1", ct = 64 * 1024, { isFunction: he } = i, Dr = (e) => encodeU
             duplex: "half"
           }), L;
           if (i.isFormData(S) && (L = R.headers.get("content-type")) && M.setContentType(L), R.body) {
-            const [$, V] = Ae && rt(
+            const [$, V] = Te && rt(
               G,
-              Ee(st(Ae))
+              Ee(st(Te))
             ) || [];
             S = We(R.body, $, V);
           }
@@ -1688,7 +1688,7 @@ const Me = "1.18.1", ct = 64 * 1024, { isFunction: he } = i, Dr = (e) => encodeU
         const R = M.getContentType();
         R && /^multipart\/form-data/i.test(R) && !/boundary=/i.test(R) && M.delete("content-type");
       }
-      M.set("User-Agent", "axios/" + Me, !1);
+      M.set("User-Agent", "axios/" + ze, !1);
       const Ke = {
         ...ve,
         signal: z,
@@ -1711,15 +1711,15 @@ const Me = "1.18.1", ct = 64 * 1024, { isFunction: he } = i, Dr = (e) => encodeU
             P
           );
       }
-      const Pe = b && (H === "stream" || H === "response");
-      if (b && j.body && (_e || ne || Pe && v)) {
+      const Ce = b && (H === "stream" || H === "response");
+      if (b && j.body && (Ae || ne || Ce && v)) {
         const R = {};
         ["status", "statusText", "headers"].forEach((se) => {
           R[se] = j[se];
         });
-        const L = i.toFiniteNumber(Xe.getContentLength()), [$, V] = _e && rt(
+        const L = i.toFiniteNumber(Xe.getContentLength()), [$, V] = Ae && rt(
           L,
-          Ee(st(_e), !0)
+          Ee(st(Ae), !0)
         ) || [];
         let Ge = 0;
         const Mt = (se) => {
@@ -1744,7 +1744,7 @@ const Me = "1.18.1", ct = 64 * 1024, { isFunction: he } = i, Dr = (e) => encodeU
         j,
         d
       );
-      if (ne && !b && !Pe) {
+      if (ne && !b && !Ce) {
         let R;
         if (k != null && (typeof k.byteLength == "number" ? R = k.byteLength : typeof k.size == "number" ? R = k.size : typeof k == "string" && (R = typeof r == "function" ? new r().encode(k).byteLength : k.length)), typeof R == "number" && R > I)
           throw new h(
@@ -1754,7 +1754,7 @@ const Me = "1.18.1", ct = 64 * 1024, { isFunction: he } = i, Dr = (e) => encodeU
             P
           );
       }
-      return !Pe && v && v(), await new Promise((R, L) => {
+      return !Ce && v && v(), await new Promise((R, L) => {
         Ut(R, L, {
           data: k,
           headers: D.from(j.headers),
@@ -1807,14 +1807,14 @@ const Me = "1.18.1", ct = 64 * 1024, { isFunction: he } = i, Dr = (e) => encodeU
   return f;
 };
 Bt();
-const ze = {
+const $e = {
   http: Wn,
   xhr: _r,
   fetch: {
     get: Bt
   }
 };
-i.forEach(ze, (e, t) => {
+i.forEach($e, (e, t) => {
   if (e) {
     try {
       Object.defineProperty(e, "name", { __proto__: null, value: t });
@@ -1832,7 +1832,7 @@ function Ir(e, t) {
   for (let a = 0; a < n; a++) {
     r = e[a];
     let c;
-    if (s = r, !Br(r) && (s = ze[(c = String(r)).toLowerCase()], s === void 0))
+    if (s = r, !Br(r) && (s = $e[(c = String(r)).toLowerCase()], s === void 0))
       throw new h(`Unknown adapter '${c}'`);
     if (s && (i.isFunction(s) || (s = s.get(t))))
       break;
@@ -1862,28 +1862,28 @@ const It = {
    * Exposes all known adapters
    * @type {Object<string, Function|Object>}
    */
-  adapters: ze
+  adapters: $e
 };
-function De(e) {
+function Ue(e) {
   if (e.cancelToken && e.cancelToken.throwIfRequested(), e.signal && e.signal.aborted)
     throw new ue(null, e);
 }
 function dt(e) {
-  return De(e), e.headers = D.from(e.headers), e.data = Ne.call(e, e.transformRequest), ["post", "put", "patch"].indexOf(e.method) !== -1 && e.headers.setContentType("application/x-www-form-urlencoded", !1), It.getAdapter(e.adapter || le.adapter, e)(e).then(
+  return Ue(e), e.headers = D.from(e.headers), e.data = De.call(e, e.transformRequest), ["post", "put", "patch"].indexOf(e.method) !== -1 && e.headers.setContentType("application/x-www-form-urlencoded", !1), It.getAdapter(e.adapter || le.adapter, e)(e).then(
     function(r) {
-      De(e), e.response = r;
+      Ue(e), e.response = r;
       try {
-        r.data = Ne.call(e, e.transformResponse, r);
+        r.data = De.call(e, e.transformResponse, r);
       } finally {
         delete e.response;
       }
       return r.headers = D.from(r.headers), r;
     },
     function(r) {
-      if (!Dt(r) && (De(e), r && r.response)) {
+      if (!Dt(r) && (Ue(e), r && r.response)) {
         e.response = r.response;
         try {
-          r.response.data = Ne.call(
+          r.response.data = De.call(
             e,
             e.transformResponse,
             r.response
@@ -1906,7 +1906,7 @@ const Se = {};
 const pt = {};
 Se.transitional = function(t, n, r) {
   function s(o, a) {
-    return "[Axios v" + Me + "] Transitional option '" + o + "'" + a + (r ? ". " + r : "");
+    return "[Axios v" + ze + "] Transitional option '" + o + "'" + a + (r ? ". " + r : "");
   }
   return (o, a, c) => {
     if (t === !1)
@@ -2035,7 +2035,7 @@ let W = class {
       if (typeof O.runWhen == "function" && O.runWhen(n) === !1)
         return;
       l = l && O.synchronous;
-      const m = n.transitional || qe;
+      const m = n.transitional || He;
       m && m.legacyInterceptorReqResOrdering ? c.unshift(O.fulfilled, O.rejected) : c.push(O.fulfilled, O.rejected);
     });
     const f = [];
@@ -2184,7 +2184,7 @@ function qr(e) {
 function Hr(e) {
   return i.isObject(e) && e.isAxiosError === !0;
 }
-const Be = {
+const Ie = {
   Continue: 100,
   SwitchingProtocols: 101,
   Processing: 102,
@@ -2255,8 +2255,8 @@ const Be = {
   SslHandshakeFailed: 525,
   InvalidSslCertificate: 526
 };
-Object.entries(Be).forEach(([e, t]) => {
-  Be[t] = e;
+Object.entries(Ie).forEach(([e, t]) => {
+  Ie[t] = e;
 });
 function kt(e) {
   const t = new W(e), n = ht(W.prototype.request, t);
@@ -2269,7 +2269,7 @@ T.Axios = W;
 T.CanceledError = ue;
 T.CancelToken = kr;
 T.isCancel = Dt;
-T.VERSION = Me;
+T.VERSION = ze;
 T.toFormData = Oe;
 T.AxiosError = h;
 T.Cancel = T.CanceledError;
@@ -2282,7 +2282,7 @@ T.mergeConfig = X;
 T.AxiosHeaders = D;
 T.formToJSON = (e) => Nt(i.isHTMLForm(e) ? new FormData(e) : e);
 T.getAdapter = It.getAdapter;
-T.HttpStatusCode = Be;
+T.HttpStatusCode = Ie;
 T.default = T;
 const {
   Axios: Kr,
@@ -2302,20 +2302,20 @@ const {
   getAdapter: cs,
   mergeConfig: ls,
   create: us
-} = T, Mr = "http://" + window.location.hostname + ":18080/api", zr = !1, $r = () => (console.log("getUrl", zr), Mr), $e = T.create({
+} = T, Mr = "http://" + window.location.hostname + ":18080/api", zr = !1, $r = () => (console.log("getUrl", zr), Mr), _e = T.create({
   baseURL: $r(),
   // 从 .env 文件读取
   timeout: 1e4
 });
-$e.interceptors.request.use(
+_e.interceptors.request.use(
   (e) => e,
   (e) => Promise.reject(e)
 );
-$e.interceptors.response.use(
+_e.interceptors.response.use(
   (e) => Promise.resolve(e.data),
   (e) => Promise.reject(e)
 );
-const vr = (e, t) => $e({
+const vr = (e, t) => _e({
   url: e,
   method: "get",
   params: t
@@ -2325,7 +2325,20 @@ const vr = (e, t) => $e({
   } catch (e) {
     throw e;
   }
+}, ds = async () => {
+  try {
+    return await _e({
+      url: "/panels/brief",
+      method: "get",
+      headers: {
+        Authorization: "Bearer xagent_47808"
+      }
+    });
+  } catch (e) {
+    throw e;
+  }
 };
 export {
-  fs as g
+  fs as g,
+  ds as l
 };
